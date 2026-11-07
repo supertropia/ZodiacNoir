@@ -3,6 +3,7 @@
 // para que un problema de correo nunca rompa el cobro ni la entrega.
 
 import type { ReadingOrder } from "@prisma/client";
+import { loadServiceNames } from "@/lib/reading-services";
 import {
   READING_DELIVERY_WINDOW,
   formatArgentinaDateTime,
@@ -11,7 +12,6 @@ import {
   formatUsd,
   getBirthTimeLabel,
   getFocusLabel,
-  getReadingService,
 } from "./lecturas";
 import { getSiteUrl } from "./lecturas-mp";
 import { CONTACT_EMAIL } from "./site";
@@ -29,8 +29,8 @@ function fromAddress(): string {
   return process.env.NEWSLETTER_FROM || "Zodiac Noir <onboarding@resend.dev>";
 }
 
-function serviceName(order: ReadingOrder): string {
-  return getReadingService(order.service)?.name ?? "Lectura personalizada";
+function serviceName(order: ReadingOrder, names: Map<string, string>): string {
+  return names.get(order.service) ?? "Lectura personalizada";
 }
 
 function firstName(order: ReadingOrder): string {
@@ -83,9 +83,9 @@ async function sendEmail(params: { to: string; subject: string; html: string; re
   }
 }
 
-function detailsTable(order: ReadingOrder): string {
+function detailsTable(order: ReadingOrder, names: Map<string, string>): string {
   const rows: [string, string][] = [
-    ["Lectura", serviceName(order)],
+    ["Lectura", serviceName(order, names)],
     ["Nombre", order.name],
     ["Nacimiento", formatBirthDate(order.birthDate)],
     ["Hora", getBirthTimeLabel(order.birthTimeMode, order.birthTime)],
@@ -93,6 +93,12 @@ function detailsTable(order: ReadingOrder): string {
   ];
   if (order.solarYear) rows.push(["Año a interpretar", String(order.solarYear)]);
   if (order.solarPlace) rows.push(["Lugar el día del cumpleaños", order.solarPlace]);
+  if (order.partnerName) {
+    rows.push(["Segunda persona", order.partnerName]);
+    if (order.partnerBirthDate) rows.push(["Nacimiento (2.ª persona)", formatBirthDate(order.partnerBirthDate)]);
+    rows.push(["Hora (2.ª persona)", getBirthTimeLabel(order.partnerBirthTimeMode ?? "unknown", order.partnerBirthTime)]);
+    if (order.partnerBirthPlace) rows.push(["Lugar (2.ª persona)", order.partnerBirthPlace]);
+  }
   rows.push(["Área de interés", getFocusLabel(order.focus)]);
 
   return `<table style="border-collapse:collapse;width:100%;font-family:Arial,Helvetica,sans-serif;font-size:14px;">
@@ -110,6 +116,7 @@ ${rows
  * pueda avisar si hay un error) y aviso a CONTACT_TO_EMAIL con todo lo necesario para escribir la lectura.
  */
 export async function sendReadingPaidEmails(order: ReadingOrder): Promise<void> {
+  const names = await loadServiceNames();
   const siteUrl = getSiteUrl();
   const contactEmail = process.env.CONTACT_TO_EMAIL;
   const deadline = order.deliverBy ? formatArgentinaDateTime(order.deliverBy) : null;
@@ -117,14 +124,14 @@ export async function sendReadingPaidEmails(order: ReadingOrder): Promise<void> 
   await sendEmail({
     to: order.email,
     replyTo: CONTACT_EMAIL,
-    subject: `Recibimos tu pago: tu ${serviceName(order).toLowerCase()} llega en un plazo de ${READING_DELIVERY_WINDOW}`,
+    subject: `Recibimos tu pago: tu ${serviceName(order, names).toLowerCase()} llega en un plazo de ${READING_DELIVERY_WINDOW}`,
     html: layout(
       `Gracias, ${escapeHtml(firstName(order))}. Ya estamos con tu lectura`,
-      `<p>Confirmamos tu pedido de <strong>${escapeHtml(serviceName(order))}</strong>. La estamos preparando y te llegará a este mismo correo${
+      `<p>Confirmamos tu pedido de <strong>${escapeHtml(serviceName(order, names))}</strong>. La estamos preparando y te llegará a este mismo correo${
         deadline ? `, a más tardar el <strong>${escapeHtml(deadline)}</strong> (hora de Argentina)` : ""
       }.</p>
       <p>Estos son los datos que cargaste. Si ves algún error, responde este correo cuanto antes y lo corregimos:</p>
-      ${detailsTable(order)}
+      ${detailsTable(order, names)}
       <p style="margin-top:20px;">También puedes seguir tu pedido en <a href="${siteUrl}/mi-cuenta" style="color:#5B34B0;">Mi cuenta</a>.</p>`
     ),
   });
@@ -132,13 +139,13 @@ export async function sendReadingPaidEmails(order: ReadingOrder): Promise<void> 
   if (contactEmail) {
     await sendEmail({
       to: contactEmail,
-      subject: `Nueva lectura para entregar: ${serviceName(order)} — ${order.name}`,
+      subject: `Nueva lectura para entregar: ${serviceName(order, names)} — ${order.name}`,
       html: layout(
         "Hay una lectura nueva para entregar",
         `<p>Plazo prometido a la clienta: <strong>${READING_DELIVERY_WINDOW}</strong> desde la confirmación del pago.${
           deadline ? ` Fecha límite de entrega: <strong>${escapeHtml(deadline)}</strong> (hora de Argentina).` : ""
         }</p>
-        ${detailsTable(order)}
+        ${detailsTable(order, names)}
         ${
           order.about
             ? `<p style="margin-top:16px;font-family:Arial,Helvetica,sans-serif;font-size:13px;color:#6A5C85;">Lo que contó sobre sí:</p>
@@ -159,15 +166,16 @@ export async function sendReadingPaidEmails(order: ReadingOrder): Promise<void> 
 /** Entrega del PDF a la persona. Devuelve true si el correo salió. */
 export async function sendReadingDeliveredEmail(order: ReadingOrder): Promise<boolean> {
   if (!order.fileUrl) return false;
+  const names = await loadServiceNames();
   const siteUrl = getSiteUrl();
 
   return sendEmail({
     to: order.email,
     replyTo: CONTACT_EMAIL,
-    subject: `Tu ${serviceName(order).toLowerCase()} está lista`,
+    subject: `Tu ${serviceName(order, names).toLowerCase()} está lista`,
     html: layout(
       `${escapeHtml(firstName(order))}, tu lectura está lista`,
-      `<p>Aquí tienes tu <strong>${escapeHtml(serviceName(order))}</strong> en PDF. Tómate un momento tranquilo para leerla; las lecturas simbólicas se disfrutan mejor sin prisa.</p>
+      `<p>Aquí tienes tu <strong>${escapeHtml(serviceName(order, names))}</strong> en PDF. Tómate un momento tranquilo para leerla; las lecturas simbólicas se disfrutan mejor sin prisa.</p>
       <p style="margin:24px 0;">
         <a href="${escapeHtml(order.fileUrl)}" style="background:#C8961B;color:#1E1233;text-decoration:none;font-family:Arial,Helvetica,sans-serif;font-size:14px;font-weight:bold;letter-spacing:1px;text-transform:uppercase;padding:13px 26px;border-radius:999px;display:inline-block;">Descargar mi lectura</a>
       </p>
