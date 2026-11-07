@@ -33,7 +33,30 @@ export function addBusinessDays(from: Date, days: number): Date {
   return new Date(local.getTime() + OFFSET_MS);
 }
 
-export type ReadingServiceKey = "carta-natal" | "revolucion-solar";
+/** Identificador (slug) de un servicio. Los servicios se administran desde el panel, así que puede ser cualquiera. */
+export type ReadingServiceKey = string;
+
+/**
+ * Qué datos pide el formulario de pedido de cada servicio:
+ * - natal: los datos de nacimiento de una persona.
+ * - solar: lo anterior + el año del cumpleaños y la ciudad donde estará ese día (revolución solar).
+ * - synastry: los datos de dos personas (sinastría).
+ * - year: lo del natal + el año que se quiere analizar (ventanas de oportunidad).
+ */
+export type ReadingFormType = "natal" | "solar" | "synastry" | "year";
+
+export const READING_FORM_TYPES: { value: ReadingFormType; label: string; hint: string }[] = [
+  { value: "natal", label: "Una persona (datos de nacimiento)", hint: "Para carta natal, carta dracónica y similares." },
+  { value: "solar", label: "Una persona + año y ciudad del cumpleaños", hint: "Para la revolución solar." },
+  { value: "synastry", label: "Dos personas (pareja, familia, socios)", hint: "Para sinastrías: se piden los datos de las dos personas." },
+  { value: "year", label: "Una persona + año a analizar", hint: "Para informes de un año puntual, como las ventanas de oportunidad." },
+];
+
+export function isReadingFormType(value: unknown): value is ReadingFormType {
+  return READING_FORM_TYPES.some((t) => t.value === value);
+}
+
+export type ReadingFaqItem = { question: string; answer: string };
 
 export type ReadingService = {
   key: ReadingServiceKey;
@@ -43,15 +66,43 @@ export type ReadingService = {
   priceUsd: number;
   /** Una o dos frases que explican qué es. */
   summary: string;
+  /** Descripción detallada. Los párrafos se separan con una línea en blanco. */
+  description: string;
   /** Qué incluye. Cada línea es un punto de la lista. */
   includes: string[];
   /** Para quién es. */
   idealFor: string;
   /** Texto del botón de la tarjeta. */
   cta: string;
+  formType: ReadingFormType;
+  coverImage: string | null;
+  coverImageAlt: string | null;
+  /** Imágenes de muestra del servicio. */
+  sampleImages: string[];
+  /** Páginas del informe de ejemplo (la última se difumina con puntos suspensivos). */
+  samplePages: string[];
+  /** Preguntas frecuentes del servicio (se ven como segmentos desplegables). */
+  faq: ReadingFaqItem[];
+  // SEO (opcionales: si están vacíos se usan el nombre y el resumen)
+  metaTitle: string | null;
+  metaDescription: string | null;
+  focusKeyword: string | null;
+  tags: string[];
+  published: boolean;
+  sortOrder: number;
 };
 
-export const READING_SERVICES: ReadingService[] = [
+type DefaultService = Pick<
+  ReadingService,
+  "key" | "name" | "eyebrow" | "priceUsd" | "summary" | "description" | "includes" | "idealFor" | "cta" | "formType" | "faq"
+> & { published: boolean };
+
+/**
+ * Servicios con los que arranca el sitio. Se cargan en la base de datos la primera vez que se abre
+ * Admin › Lecturas › Servicios; desde ahí se editan, se ordenan y se agregan más sin tocar el código.
+ * Los tres últimos arrancan ocultos, con precios provisorios: revísalos y publícalos.
+ */
+export const DEFAULT_READING_SERVICES: DefaultService[] = [
   {
     key: "carta-natal",
     name: "Carta natal arquetípica",
@@ -59,6 +110,8 @@ export const READING_SERVICES: ReadingService[] = [
     priceUsd: 35,
     summary:
       "Una lectura en profundidad de tu carta de nacimiento desde la astrología humanista y la psicología junguiana: quién eres, qué te mueve y qué te pide integrar.",
+    description:
+      "Tu carta natal es una fotografía simbólica del cielo en el momento exacto en que naciste. No dice qué te va a pasar: describe cómo estás hecho, qué te mueve, dónde fluyes con facilidad y dónde la vida te pide trabajo interior.\n\nEsta lectura la escribo para ti, desde la astrología humanista y la psicología junguiana. Los planetas y los signos se leen como arquetipos, es decir, como modos de ser que todos llevamos dentro y que cada persona vive a su manera.\n\nRecibes un informe en PDF, ilustrado con tu carta, con un lenguaje cercano y sin jerga innecesaria, pensado para releerlo en distintos momentos de tu vida.",
     includes: [
       "Tu carta natal ilustrada, con planetas, signos, casas y aspectos principales",
       "Sol, Luna y Ascendente: los tres pilares de tu identidad, leídos como arquetipos",
@@ -70,6 +123,13 @@ export const READING_SERVICES: ReadingService[] = [
     ],
     idealFor: "Para quien empieza con la astrología o quiere una mirada profunda y honesta de sí mismo.",
     cta: "Pedir mi carta natal",
+    formType: "natal",
+    faq: [
+      { question: "¿Qué datos necesito?", answer: "Tu fecha, tu hora y tu ciudad de nacimiento. La hora exacta suele figurar en el acta o certificado de nacimiento." },
+      { question: "¿Y si no conozco mi hora de nacimiento?", answer: "Puedes pedirla igual. Sin la hora no se calculan el Ascendente ni las casas, así que la lectura se centra en los planetas en los signos y en sus aspectos." },
+      { question: "¿Cuánto tarda y cómo la recibo?", answer: `La recibes en PDF por correo en un plazo de ${READING_DELIVERY_WINDOW} desde la confirmación del pago.` },
+    ],
+    published: true,
   },
   {
     key: "revolucion-solar",
@@ -78,6 +138,8 @@ export const READING_SERVICES: ReadingService[] = [
     priceUsd: 65,
     summary:
       "La revolución solar es la carta del instante en que el Sol vuelve a su posición exacta de nacimiento. Es el mapa simbólico del año que comienza en tu cumpleaños.",
+    description:
+      "Una vez al año, el Sol regresa al grado exacto donde estaba cuando naciste. La carta de ese instante se llama revolución solar y funciona como un mapa simbólico del año que empieza en tu cumpleaños: qué temas se activan, qué pide atención y qué ciclos se cruzan con tu carta natal.\n\nSe calcula para el lugar donde estarás el día de tu cumpleaños, por eso te pido esa ciudad al hacer el pedido.\n\nEl informe te ayuda a ordenar el año en etapas, entender su clima emocional y aprovechar mejor los momentos de impulso, pausa y revisión.",
     includes: [
       "Tu carta de revolución solar ilustrada, calculada para el lugar donde estarás en tu cumpleaños",
       "El tema central del año: Ascendente de la revolución y casa donde cae el Sol",
@@ -89,12 +151,94 @@ export const READING_SERVICES: ReadingService[] = [
     ],
     idealFor: "Para quien quiere orientarse en su próximo año, antes o después de su cumpleaños.",
     cta: "Pedir mi revolución solar",
+    formType: "solar",
+    faq: [
+      { question: "¿Qué es una revolución solar?", answer: "Es la carta del momento en que el Sol vuelve al lugar exacto donde estaba cuando naciste. La astrología la usa como un mapa del año que comienza en tu cumpleaños." },
+      { question: "¿Por qué piden la ciudad donde estaré en mi cumpleaños?", answer: "Porque la revolución solar cambia según el lugar donde estés ese día. El Ascendente y las casas dependen de la ubicación." },
+      { question: "¿Predice lo que va a pasar?", answer: "No. Ofrece un lenguaje simbólico para entender tendencias y decidir mejor qué hacer con ellas. No anuncia sucesos ni reemplaza el consejo médico, psicológico o legal." },
+    ],
+    published: true,
+  },
+  {
+    key: "sinastria",
+    name: "Sinastría",
+    eyebrow: "Cómo dialogan dos cartas",
+    priceUsd: 55,
+    summary:
+      "La comparación de dos cartas natales para entender cómo se encuentran, qué se potencian y qué se tensionan dos personas: pareja, familia, amistad o socios.",
+    description:
+      "La sinastría es el arte de poner dos cartas natales frente a frente. No dice si una relación \"funciona\" o \"no funciona\": muestra dónde dos personas se reconocen, dónde se estimulan y dónde chocan, para que puedan comprenderse mejor.\n\nSe analizan los aspectos entre los planetas de ambas cartas, las casas donde cae cada persona en la carta de la otra y la carta compuesta, que describe el vínculo como si fuera un tercer ser.\n\nPara pedirla necesito los datos de nacimiento de las dos personas. Es importante que ambas estén de acuerdo en compartirlos.",
+    includes: [
+      "Las dos cartas natales ilustradas, una junto a la otra",
+      "Los aspectos principales entre los planetas de ambas personas",
+      "Dónde cae cada persona en la carta de la otra (casas superpuestas)",
+      "La carta compuesta: el carácter del vínculo en sí mismo",
+      "Fortalezas, desafíos y recursos para la convivencia o el trabajo en común",
+      "Preguntas de reflexión para conversar entre ambos",
+    ],
+    idealFor: "Para parejas, familias, amistades y socios que quieren entenderse mejor.",
+    cta: "Pedir mi sinastría",
+    formType: "synastry",
+    faq: [
+      { question: "¿Qué datos necesito de la otra persona?", answer: "Su nombre, fecha, hora y ciudad de nacimiento. Si no conoces su hora, la sinastría se hace igual, sin las casas ni el Ascendente de esa persona." },
+      { question: "¿Tiene que saberlo la otra persona?", answer: "Sí. Los datos de nacimiento son personales: pide siempre su consentimiento antes de compartirlos." },
+      { question: "¿Me dirá si la relación va a durar?", answer: "No. La sinastría muestra la dinámica entre dos personas, no el futuro de la relación. Lo que ocurra depende de lo que cada uno haga con lo que ve." },
+    ],
+    published: false,
+  },
+  {
+    key: "carta-draconica",
+    name: "Carta dracónica",
+    eyebrow: "Tu alma y tu propósito",
+    priceUsd: 40,
+    summary:
+      "Una carta derivada de tu carta natal que se lee como el mapa del alma: tu propósito, tus talentos de fondo y aquello que viniste a desarrollar.",
+    description:
+      "La carta dracónica se construye a partir de tu carta natal, pero tomando como punto de partida el Nodo Norte de la Luna en lugar del Aries tropical. El resultado es una segunda carta que la tradición astrológica asocia con la dimensión más profunda de la persona: el alma, el propósito y las motivaciones de fondo.\n\nSe lee en diálogo con la carta natal. La natal muestra cómo te presentas y cómo vives; la dracónica sugiere para qué, qué hay detrás.\n\nEs una lectura para quien ya conoce su carta natal y quiere ir un paso más hacia adentro.",
+    includes: [
+      "Tu carta dracónica ilustrada",
+      "Tus planetas dracónicos y su relación con tu carta natal",
+      "Las conjunciones entre ambas cartas: dónde se alinean alma y personalidad",
+      "El Ascendente dracónico y el tema central de tu propósito",
+      "Pistas para integrar lo que descubres en tu vida cotidiana",
+    ],
+    idealFor: "Para quien ya conoce su carta natal y busca una mirada más profunda sobre su propósito.",
+    cta: "Pedir mi carta dracónica",
+    formType: "natal",
+    faq: [
+      { question: "¿En qué se diferencia de la carta natal?", answer: "La natal describe tu personalidad y tu vida. La dracónica se lee como el mapa del alma: el propósito y las motivaciones de fondo. Funcionan mejor juntas." },
+      { question: "¿Necesito la hora de nacimiento?", answer: "Es muy recomendable: el Ascendente dracónico depende de ella. Sin hora, la lectura se centra en los planetas." },
+      { question: "¿Es una técnica tradicional?", answer: "Es una técnica de la astrología moderna que algunas escuelas usan como complemento. La presento como un lenguaje simbólico, no como una verdad cerrada." },
+    ],
+    published: false,
+  },
+  {
+    key: "ventanas-de-oportunidad",
+    name: "Ventanas de oportunidad del año",
+    eyebrow: "Cuándo actuar, cuándo esperar",
+    priceUsd: 45,
+    summary:
+      "Un informe que ordena tu año en momentos favorables para actuar, pausar o revisar, según los tránsitos que tocan tu carta natal.",
+    description:
+      "Cada año tiene momentos más fértiles para empezar algo, para cerrar ciclos o para detenerse a revisar. Este informe recorre los tránsitos de los planetas lentos y los eclipses sobre tu carta natal para señalar esas ventanas, mes a mes.\n\nNo es una predicción: es un calendario simbólico que te ayuda a elegir mejor cuándo mover cada ficha, en trabajo, vínculos, dinero, salud o proyectos personales.\n\nEl informe cubre el año que elijas al hacer el pedido.",
+    includes: [
+      "Un calendario del año con las ventanas de impulso, pausa y revisión",
+      "Los tránsitos más importantes sobre tu carta natal, explicados en lenguaje simple",
+      "Eclipses y retrogradaciones que te tocan personalmente",
+      "Recomendaciones por área: trabajo, vínculos, dinero y proyectos",
+      "Un resumen de una página para tener a mano durante todo el año",
+    ],
+    idealFor: "Para quien quiere planificar su año con más conciencia del momento.",
+    cta: "Pedir mis ventanas del año",
+    formType: "year",
+    faq: [
+      { question: "¿Qué año cubre?", answer: "El año que elijas al hacer el pedido, de enero a diciembre." },
+      { question: "¿Es lo mismo que la revolución solar?", answer: "No. La revolución solar se centra en el año de cumpleaños a cumpleaños y en una carta propia. Las ventanas de oportunidad se centran en los tránsitos del calendario sobre tu carta natal." },
+      { question: "¿Puedo pedirla y la revolución solar juntas?", answer: "Sí. Se complementan: una da el tema del año y la otra los momentos para actuar." },
+    ],
+    published: false,
   },
 ];
-
-export function getReadingService(key: unknown): ReadingService | undefined {
-  return READING_SERVICES.find((s) => s.key === key);
-}
 
 /** Áreas que la persona puede pedir que se profundicen. */
 export const READING_FOCUS_OPTIONS: { value: string; label: string }[] = [
