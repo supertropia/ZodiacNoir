@@ -6,10 +6,11 @@ import { normalizeName } from "./name-validation";
 import {
   BIRTH_TIME_OPTIONS,
   READING_FOCUS_OPTIONS,
-  getReadingService,
   type BirthTimeMode,
+  type ReadingService,
   type ReadingServiceKey,
 } from "./lecturas";
+import { findReadingService } from "./reading-services";
 
 export const ABOUT_MAX_LENGTH = 1500;
 export const PLACE_MAX_LENGTH = 100;
@@ -26,9 +27,16 @@ export type ReadingRequest = {
   about: string | null;
   solarYear: number | null;
   solarPlace: string | null;
+  partnerName: string | null;
+  partnerBirthDate: string | null;
+  partnerBirthTime: string | null;
+  partnerBirthTimeMode: BirthTimeMode | null;
+  partnerBirthPlace: string | null;
 };
 
-export type ReadingValidation = { ok: true; data: ReadingRequest } | { ok: false; error: string };
+export type ReadingValidationOk = { ok: true; data: ReadingRequest; service: ReadingService };
+
+export type ReadingValidation = ReadingValidationOk | { ok: false; error: string };
 
 const NAME_RE = /^\p{L}[\p{L}\p{M}'’.\- ]{1,79}$/u;
 const DATE_RE = /^(\d{4})-(\d{2})-(\d{2})$/;
@@ -60,7 +68,7 @@ function isValidBirthDate(value: string): boolean {
 }
 
 export async function validateReadingRequest(body: any, now = new Date()): Promise<ReadingValidation> {
-  const service = getReadingService(body?.service);
+  const service = await findReadingService(body?.service);
   if (!service) return fail("Elige una lectura para continuar.");
 
   const name = normalizeName(typeof body?.name === "string" ? body.name : "");
@@ -106,22 +114,55 @@ export async function validateReadingRequest(body: any, now = new Date()): Promi
 
   let solarYear: number | null = null;
   let solarPlace: string | null = null;
-  if (service.key === "revolucion-solar") {
+  if (service.formType === "solar" || service.formType === "year") {
     const year = Number(body?.solarYear);
     const currentYear = now.getUTCFullYear();
     if (!Number.isInteger(year) || year < currentYear - 1 || year > currentYear + 1) {
-      return fail("Elige el año de tu cumpleaños que quieres interpretar.");
+      return fail(
+        service.formType === "solar"
+          ? "Elige el año de tu cumpleaños que quieres interpretar."
+          : "Elige el año que quieres analizar."
+      );
     }
     solarYear = year;
+  }
+  if (service.formType === "solar") {
     const placeText = cleanLine(body?.solarPlace);
     if (!validPlace(placeText)) return fail("Indica en qué ciudad estarás el día de tu cumpleaños.");
     solarPlace = placeText;
+  }
+
+  // Sinastría: datos de la segunda persona.
+  let partnerName: string | null = null;
+  let partnerBirthDate: string | null = null;
+  let partnerBirthTime: string | null = null;
+  let partnerBirthTimeMode: BirthTimeMode | null = null;
+  let partnerBirthPlace: string | null = null;
+  if (service.formType === "synastry") {
+    const pName = normalizeName(typeof body?.partnerName === "string" ? body.partnerName : "");
+    if (!NAME_RE.test(pName)) return fail("Escribe el nombre de la segunda persona.");
+    partnerName = pName;
+    const pDate = typeof body?.partnerBirthDate === "string" ? body.partnerBirthDate.trim() : "";
+    if (!isValidBirthDate(pDate)) return fail("Revisa la fecha de nacimiento de la segunda persona.");
+    partnerBirthDate = pDate;
+    const pMode = BIRTH_TIME_OPTIONS.find((o) => o.value === body?.partnerBirthTimeMode)?.value;
+    if (!pMode) return fail("Indica si conoces la hora de nacimiento de la segunda persona.");
+    partnerBirthTimeMode = pMode;
+    if (pMode !== "unknown") {
+      const pTime = typeof body?.partnerBirthTime === "string" ? body.partnerBirthTime.trim() : "";
+      if (!TIME_RE.test(pTime)) return fail("Escribe la hora de nacimiento de la segunda persona (por ejemplo 14:30).");
+      partnerBirthTime = pTime;
+    }
+    const pPlace = cleanLine(body?.partnerBirthPlace);
+    if (!validPlace(pPlace)) return fail("Escribe la ciudad y el país donde nació la segunda persona.");
+    partnerBirthPlace = pPlace;
   }
 
   if (body?.consent !== true) return fail("Debes aceptar los términos para continuar.");
 
   return {
     ok: true,
+    service,
     data: {
       service: service.key,
       name,
@@ -134,6 +175,11 @@ export async function validateReadingRequest(body: any, now = new Date()): Promi
       about,
       solarYear,
       solarPlace,
+      partnerName,
+      partnerBirthDate,
+      partnerBirthTime,
+      partnerBirthTimeMode,
+      partnerBirthPlace,
     },
   };
 }
