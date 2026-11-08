@@ -2,6 +2,7 @@
 
 import { useState, type FormEvent, type ChangeEvent } from "react";
 import Link from "next/link";
+import { upload } from "@vercel/blob/client";
 import { useRouter } from "next/navigation";
 import { slugify } from "@/lib/slugify";
 import { ProductSeoSection } from "@/components/admin/ProductSeoSection";
@@ -161,9 +162,34 @@ export function ProductForm({
   const onPdfFileChange = async (e: ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     if (!file) return;
-    const url = await uploadFile(file, "pdf");
-    if (url) set("fileUrl", url);
     e.target.value = "";
+    if (file.type !== "application/pdf" && !file.name.toLowerCase().endsWith(".pdf")) {
+      setError("El archivo debe ser un PDF.");
+      return;
+    }
+    if (file.size > 100 * 1024 * 1024) {
+      setError("Ese PDF pesa más de 100 MB. Comprímelo antes de subirlo.");
+      return;
+    }
+    // El PDF se sube directo a Vercel Blob (así entran archivos grandes); no pasa por el servidor.
+    setUploading("pdf");
+    setError("");
+    try {
+      const safeName = file.name.replace(/[^a-zA-Z0-9.\-_]/g, "_");
+      const blob = await upload(`zodiac-noir/${Date.now()}-${safeName}`, file, {
+        access: "public",
+        handleUploadUrl: "/api/admin/upload-pdf",
+        multipart: true,
+        contentType: "application/pdf",
+      });
+      set("fileUrl", blob.url);
+    } catch (err) {
+      console.error("Error subiendo el PDF:", err);
+      const detail = err instanceof Error && err.message.includes("No autorizado") ? " Vuelve a ingresar al panel." : "";
+      setError(`No se pudo subir el PDF. Revisa tu conexión e inténtalo de nuevo.${detail}`);
+    } finally {
+      setUploading(null);
+    }
   };
 
   const onGalleryFileChange = async (e: ChangeEvent<HTMLInputElement>) => {
