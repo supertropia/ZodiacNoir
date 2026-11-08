@@ -8,14 +8,15 @@ import { ChartWheel } from "@/components/lecturas/ChartWheel";
 import { LecturasShop, type ShopService } from "@/components/lecturas/LecturasShop";
 import { getUsdArsQuote, usdToArs } from "@/lib/exchange-rate";
 import { getPaypalVisibility } from "@/lib/paypal-access";
-import { READING_DELIVERY_WINDOW, READING_SERVICES, getReadingService, type ReadingServiceKey } from "@/lib/lecturas";
+import { READING_DELIVERY_WINDOW, type ReadingServiceKey } from "@/lib/lecturas";
+import { loadReadingServices } from "@/lib/reading-services";
 import { serializeJsonLd } from "@/lib/seo";
 
 const SITE_URL = process.env.NEXTAUTH_URL || "https://zodiacnoirweb.com";
 
-const PAGE_TITLE = "Lecturas personalizadas: carta natal y revolución solar";
+const PAGE_TITLE = "Lecturas personalizadas de astrología";
 const PAGE_DESCRIPTION =
-  "Carta natal arquetípica y revolución solar, escritas para ti desde la astrología humanista y la psicología junguiana. Las recibes en PDF por correo en un plazo de 5 a 7 días hábiles desde la confirmación del pago.";
+  "Lecturas astrológicas escritas para ti desde la astrología humanista y la psicología junguiana: carta natal, revolución solar, sinastría y más. Las recibes en PDF por correo en un plazo de 5 a 7 días hábiles desde la confirmación del pago.";
 
 export const dynamic = "force-dynamic";
 
@@ -46,7 +47,7 @@ export async function generateMetadata(): Promise<Metadata> {
 const STEPS = [
   {
     title: "Eliges tu lectura",
-    text: "Carta natal para conocerte a fondo, o revolución solar para orientar tu próximo año.",
+    text: "Cada lectura responde a una pregunta distinta. Lee su descripción, sus preguntas frecuentes y mira un ejemplo antes de decidir.",
   },
   {
     title: "Me cuentas tus datos",
@@ -111,7 +112,7 @@ export default async function LecturasPage({
           Muy <span className="italic text-gold">pronto</span>
         </h1>
         <p className="mt-6 font-body text-xl leading-relaxed text-gold-pale/85">
-          Estamos preparando las lecturas de carta natal y revolución solar. Mientras tanto, puedes seguir explorando el
+          Estamos preparando nuestras lecturas personalizadas. Mientras tanto, puedes seguir explorando el
           sitio.
         </p>
         <div className="mt-8 flex flex-wrap justify-center gap-3">
@@ -135,20 +136,29 @@ export default async function LecturasPage({
   const quote = await getUsdArsQuote();
   const paypal = await getPaypalVisibility();
 
-  const services: ShopService[] = READING_SERVICES.map((s) => ({
+  // El público ve los servicios publicados; la administración también ve los ocultos, para probarlos.
+  const readingServices = await loadReadingServices({ includeHidden: isAdmin });
+  const services: ShopService[] = readingServices.map((s) => ({
     key: s.key,
     name: s.name,
     eyebrow: s.eyebrow,
     priceUsd: s.priceUsd,
     priceArs: quote ? usdToArs(s.priceUsd, quote.rate) : null,
     summary: s.summary,
+    description: s.description,
     includes: s.includes,
     idealFor: s.idealFor,
     cta: s.cta,
+    formType: s.formType,
+    coverImage: s.coverImage,
+    coverImageAlt: s.coverImageAlt,
+    sampleImages: s.sampleImages,
+    samplePages: s.samplePages,
+    faq: s.faq,
   }));
 
-  const initial = getReadingService(searchParams?.servicio);
-  const initialService: ReadingServiceKey | null = initial?.key ?? null;
+  const requested = searchParams?.servicio;
+  const initialService: ReadingServiceKey | null = readingServices.find((s) => s.key === requested)?.key ?? null;
 
   const now = new Date();
   const pageUrl = `${SITE_URL}/lecturas`;
@@ -165,11 +175,12 @@ export default async function LecturasPage({
         inLanguage: "es",
         isPartOf: { "@type": "WebSite", name: "Zodiac Noir", url: SITE_URL },
       },
-      ...READING_SERVICES.map((s) => ({
+      ...readingServices.filter((s) => s.published).map((s) => ({
         "@type": "Service",
         "@id": `${pageUrl}#${s.key}`,
-        name: s.name,
-        description: s.summary,
+        name: s.metaTitle || s.name,
+        description: s.metaDescription || s.summary,
+        ...(s.coverImage ? { image: s.coverImage } : {}),
         serviceType: "Lectura astrológica personalizada",
         provider: { "@type": "Organization", name: "Zodiac Noir", url: SITE_URL },
         offers: {
@@ -182,7 +193,7 @@ export default async function LecturasPage({
       })),
       {
         "@type": "FAQPage",
-        mainEntity: FAQ.map((item) => ({
+        mainEntity: [...FAQ.map((item) => ({ q: item.q, a: item.a })), ...readingServices.filter((s) => s.published).flatMap((s) => s.faq.map((f) => ({ q: f.question, a: f.answer })))].map((item) => ({
           "@type": "Question",
           name: item.q,
           acceptedAnswer: { "@type": "Answer", text: item.a },
@@ -252,10 +263,10 @@ export default async function LecturasPage({
       {/* Elegir y pedir */}
       <section id="elige" className="mx-auto max-w-6xl scroll-mt-24 px-5 py-14">
         <header className="mb-8 max-w-2xl">
-          <h2 className="font-display text-2xl text-gold-pale sm:text-3xl">Dos lecturas, dos preguntas distintas</h2>
+          <h2 className="font-display text-2xl text-gold-pale sm:text-3xl">Elige tu lectura</h2>
           <p className="mt-3 font-body text-lg leading-relaxed text-gold-pale/85">
-            La carta natal responde a «¿quién soy?». La revolución solar, a «¿qué me pide este año?». Se piden por
-            separado, y se complementan.
+            Cada lectura responde a una pregunta distinta y se pide por separado. Abre cada segmento con el «+» para ver la
+            descripción, qué incluye y las preguntas frecuentes.
           </p>
         </header>
 
