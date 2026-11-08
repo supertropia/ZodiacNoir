@@ -22,6 +22,8 @@ export type ArticleFormValues = {
   published: boolean;
   featuredProductId: string;
   isPremium: boolean;
+  // Link de un video de YouTube (opcional).
+  videoUrl?: string;
   // --- SEO ---
   metaTitle: string;
   metaDescription: string;
@@ -194,6 +196,7 @@ export function ArticleForm({
       published: false,
       featuredProductId: "",
       isPremium: false,
+      videoUrl: "",
       metaTitle: "",
       metaDescription: "",
       focusKeyword: "",
@@ -840,6 +843,36 @@ export function ArticleForm({
           </SeoField>
 
           <SeoChecklist checks={seoChecks} />
+        </div>
+      </section>
+
+      <section
+        aria-labelledby="video-heading"
+        className="overflow-hidden rounded-2xl border-2 border-gold/60 bg-noir-surface2/40 shadow-sm"
+      >
+        <div className="border-b-2 border-gold/40 bg-noir-surface2 px-5 py-4 sm:px-6">
+          <p className="font-ui text-xs font-semibold uppercase tracking-widest text-gold">Video</p>
+          <h2 id="video-heading" className="mt-1 font-display text-xl text-gold-pale sm:text-2xl">
+            Video de YouTube del artículo (opcional)
+          </h2>
+          <p className="mt-2 font-ui text-sm leading-relaxed text-gold-pale/85">
+            Pega el link del video. En el artículo se verá como una miniatura grande con botón de play, debajo del índice y antes del texto.
+          </p>
+        </div>
+        <div className="p-4 sm:p-6">
+          <label className={labelClass} htmlFor="videoUrl">
+            Link del video de YouTube
+          </label>
+          <input
+            id="videoUrl"
+            type="url"
+            inputMode="url"
+            className={inputClass}
+            value={values.videoUrl ?? ""}
+            onChange={(e) => set("videoUrl", e.target.value)}
+            placeholder="https://www.youtube.com/watch?v=..."
+          />
+          <p className="mt-1 font-ui text-xs text-gold-dim">Sirven los links largos, los cortos (youtu.be) y los de Shorts. Déjalo vacío si no hay video.</p>
         </div>
       </section>
 
