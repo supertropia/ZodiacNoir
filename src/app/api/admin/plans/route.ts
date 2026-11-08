@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { requireAdminSession } from "@/lib/require-admin";
 import { formatUsdAmount, parseUsdInput } from "@/lib/pricing";
+import { cleanDiscountPct } from "@/lib/member-discount";
 
 export async function GET() {
   const session = await requireAdminSession();
@@ -17,7 +18,7 @@ export async function POST(req: Request) {
 
   try {
     const body = await req.json();
-    const { slug, name, description, priceLabel, interval, lemonVariantId, priceArs, priceUsd, featured, benefits } = body;
+    const { slug, name, description, priceLabel, interval, lemonVariantId, priceArs, priceUsd, featured, benefits, storeDiscountPct, readingsDiscountPct } = body;
 
     const usd = parseUsdInput(priceUsd);
     // Si no se escribió un texto de precio, se arma solo con el precio en USD.
@@ -46,6 +47,8 @@ export async function POST(req: Request) {
         priceUsd: usd,
         featured: Boolean(featured),
         benefits: benefits || "",
+        storeDiscountPct: cleanDiscountPct(storeDiscountPct),
+        readingsDiscountPct: cleanDiscountPct(readingsDiscountPct),
       },
     });
 
