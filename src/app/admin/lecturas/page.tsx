@@ -12,8 +12,8 @@ import {
   formatUsd,
   getBirthTimeLabel,
   getFocusLabel,
-  getReadingService,
 } from "@/lib/lecturas";
+import { loadServiceNames } from "@/lib/reading-services";
 
 export const metadata = { title: "Lecturas · Panel" };
 export const dynamic = "force-dynamic";
@@ -44,15 +44,14 @@ function Row({ label, value }: { label: string; value: string }) {
   );
 }
 
-function OrderCard({ order, now }: { order: Order; now: Date }) {
-  const service = getReadingService(order.service);
+function OrderCard({ order, now, serviceNames }: { order: Order; now: Date; serviceNames: Map<string, string> }) {
   const left = order.status === "paid" ? timeLeft(order.deliverBy, now) : null;
 
   return (
     <article className="rounded-2xl border border-gold/25 bg-noir-surface/50 p-6">
       <header className="flex flex-wrap items-start justify-between gap-3">
         <div>
-          <h3 className="font-display text-lg text-gold-pale">{service?.name ?? order.service}</h3>
+          <h3 className="font-display text-lg text-gold-pale">{serviceNames.get(order.service) ?? order.service}</h3>
           <p className="mt-0.5 font-ui text-sm text-gold-pale/85">
             {order.name} · <a href={`mailto:${order.email}`} className="text-gold underline">{order.email}</a>
           </p>
@@ -70,8 +69,18 @@ function OrderCard({ order, now }: { order: Order; now: Date }) {
       <dl className="mt-5 space-y-2.5">
         <Row label="Nació" value={`${formatBirthDate(order.birthDate)} · ${getBirthTimeLabel(order.birthTimeMode, order.birthTime)}`} />
         <Row label="Lugar" value={order.birthPlace} />
-        {order.service === "revolucion-solar" && (
-          <Row label="Revolución" value={`Año ${order.solarYear ?? "—"} · en ${order.solarPlace ?? "—"}`} />
+        {order.solarYear && (
+          <Row label="Año" value={order.solarPlace ? `Año ${order.solarYear} · en ${order.solarPlace}` : `Año ${order.solarYear}`} />
+        )}
+        {order.partnerName && (
+          <>
+            <Row label="Segunda persona" value={order.partnerName} />
+            <Row
+              label="Nació (2.ª)"
+              value={`${order.partnerBirthDate ? formatBirthDate(order.partnerBirthDate) : "—"} · ${getBirthTimeLabel(order.partnerBirthTimeMode ?? "unknown", order.partnerBirthTime)}`}
+            />
+            <Row label="Lugar (2.ª)" value={order.partnerBirthPlace ?? "—"} />
+          </>
         )}
         <Row label="Profundizar" value={getFocusLabel(order.focus)} />
         <Row
@@ -114,6 +123,7 @@ export default async function AdminLecturasPage() {
   const now = new Date();
   const orders = await prisma.readingOrder.findMany({ orderBy: { createdAt: "desc" }, take: 300 });
   const readingsEnabled = await getReadingsEnabled();
+  const serviceNames = await loadServiceNames();
 
   const toDeliver = orders
     .filter((o) => o.status === "paid")
@@ -127,11 +137,17 @@ export default async function AdminLecturasPage() {
       <header>
         <h1 className="font-display text-3xl text-gold-pale">Lecturas</h1>
         <p className="mt-2 max-w-2xl font-body text-lg text-gold-pale/80">
-          Pedidos de carta natal y revolución solar. El plazo prometido a la clienta es de {READING_DELIVERY_WINDOW} desde la
+          Pedidos de lecturas. El plazo prometido a la clienta es de {READING_DELIVERY_WINDOW} desde la
           confirmación del pago; la fecha límite de cada pedido se calcula con el máximo del plazo (de lunes a viernes, sin contar feriados). Los pedidos aparecen
           ordenados por el que vence primero. La lectura la envías tú desde tu correo; después, marca el pedido como entregado
           para que salga de la lista.
         </p>
+        <Link
+          href="/admin/lecturas/servicios"
+          className="focus-ring mt-5 inline-block rounded-full bg-gold px-6 py-3 font-ui text-sm font-medium uppercase tracking-wide text-noir-bg transition hover:bg-gold-bright"
+        >
+          Administrar servicios, precios y descripciones →
+        </Link>
       </header>
 
       <section
@@ -164,7 +180,7 @@ export default async function AdminLecturasPage() {
         ) : (
           <div className="space-y-5">
             {toDeliver.map((o) => (
-              <OrderCard key={o.id} order={o} now={now} />
+              <OrderCard key={o.id} order={o} now={now} serviceNames={serviceNames} />
             ))}
           </div>
         )}
@@ -177,7 +193,7 @@ export default async function AdminLecturasPage() {
         ) : (
           <div className="space-y-5">
             {delivered.map((o) => (
-              <OrderCard key={o.id} order={o} now={now} />
+              <OrderCard key={o.id} order={o} now={now} serviceNames={serviceNames} />
             ))}
           </div>
         )}
@@ -188,7 +204,7 @@ export default async function AdminLecturasPage() {
           <h2 className="mb-4 font-display text-xl text-gold-pale">Devueltas ({refunded.length})</h2>
           <div className="space-y-5">
             {refunded.map((o) => (
-              <OrderCard key={o.id} order={o} now={now} />
+              <OrderCard key={o.id} order={o} now={now} serviceNames={serviceNames} />
             ))}
           </div>
         </section>
@@ -203,7 +219,7 @@ export default async function AdminLecturasPage() {
           {unpaid.length === 0 ? (
             <p className="font-ui text-sm text-gold-dim">Nada por acá.</p>
           ) : (
-            unpaid.map((o) => <OrderCard key={o.id} order={o} now={now} />)
+            unpaid.map((o) => <OrderCard key={o.id} order={o} now={now} serviceNames={serviceNames} />)
           )}
         </div>
       </details>
