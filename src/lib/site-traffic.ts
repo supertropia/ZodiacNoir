@@ -2,6 +2,7 @@ import { prisma, safeQuery } from "@/lib/prisma";
 import { isArticleLive } from "@/lib/publication";
 import { viewDayKey, viewDayKeyDaysAgo } from "@/lib/views";
 import { signs } from "@/data/signs";
+import { summarizeCountries, type CountryRow, type CountryStat } from "@/lib/countries";
 
 
 /**
@@ -11,6 +12,8 @@ import { signs } from "@/data/signs";
  * - views: veces que se abrió la página (una por página y por pestaña).
  * - entries: veces que alguien empezó su visita al sitio justo en esa página.
  *   La suma de entries de todas las páginas es la cantidad de visitas al sitio.
+ *
+ * Aparte, la tabla PageViewCountry guarda lo mismo por día, página y país (solo el código de país).
  */
 
 export const OTHER_PATH = "otras";
@@ -23,6 +26,9 @@ const STATIC_PATHS = new Set([
   "/efemerides",
   "/signos",
   "/lecturas",
+  "/lecturas/gracias",
+  "/comunidad",
+  "/newsletter",
   "/sobre-nosotros",
   "/contacto",
   "/privacidad",
@@ -106,8 +112,65 @@ export async function recordPageViewWith(
   }
 }
 
-export async function recordPageView(input: { path: string; source: string; campaign: string; entry: boolean }): Promise<void> {
-  await recordPageViewWith(prisma as unknown as PageViewClient, { ...input, day: viewDayKey() });
+type CountryViewClient = {
+  pageViewCountry: {
+    upsert: (args: {
+      where: { day_path_country: { day: string; path: string; country: string } };
+      create: { day: string; path: string; country: string; views: number; entries: number };
+      update: { views: { increment: number }; entries: { increment: number } };
+    }) => Promise<unknown>;
+  };
+};
+
+export async function recordCountryViewWith(
+  client: CountryViewClient,
+  input: { day: string; path: string; country: string; entry: boolean }
+): Promise<void> {
+  const { day, path, country, entry } = input;
+  const args = {
+    where: { day_path_country: { day, path, country } },
+    create: { day, path, country, views: 1, entries: entry ? 1 : 0 },
+    update: { views: { increment: 1 }, entries: { increment: entry ? 1 : 0 } },
+  };
+  try {
+    await client.pageViewCountry.upsert(args);
+  } catch (error) {
+    // Dos visitas simultáneas pueden intentar crear la fila del día a la vez (P2002): se reintenta como suma.
+    if ((error as { code?: string })?.code === "P2002") {
+      await client.pageViewCountry.upsert(args);
+      return;
+    }
+    throw error;
+  }
+}
+
+export async function recordPageView(input: {
+  path: string;
+  source: string;
+  campaign: string;
+  entry: boolean;
+  /** Código de país de 2 letras (o «XX»). */
+  country: string;
+}): Promise<void> {
+  const day = viewDayKey();
+  await recordPageViewWith(prisma as unknown as PageViewClient, {
+    day,
+    path: input.path,
+    source: input.source,
+    campaign: input.campaign,
+    entry: input.entry,
+  });
+  // El país es un dato extra: si falla (por ejemplo, si la tabla todavía no existe), la visita igual queda contada.
+  try {
+    await recordCountryViewWith(prisma as unknown as CountryViewClient, {
+      day,
+      path: input.path,
+      country: input.country,
+      entry: input.entry,
+    });
+  } catch (error) {
+    console.error("No se pudo registrar el país de la visita:", error);
+  }
 }
 
 // ---------------------------------------------------------------------------
@@ -128,6 +191,8 @@ export type TrafficReport = {
   sources: { key: string; views: number; entries: number }[];
   pages: { path: string; views: number; entries: number; topSource: string | null }[];
   campaigns: { campaign: string; source: string; views: number; entries: number }[];
+  /** Visitas por país del mismo período (no se filtran por fuente). */
+  countries: CountryStat[];
 };
 
 const CHART_DAYS_FOR_ALL = 90;
@@ -140,7 +205,8 @@ function add(target: Pair, row: { views: number; entries: number }) {
 /** Arma el informe a partir de las filas diarias. Es una función pura para poder probarla sin base de datos. */
 export function buildTrafficReport(
   rows: TrafficRow[],
-  opts: { days: number | null; source?: string | null; now?: Date }
+  opts: { days: number | null; source?: string | null; now?: Date },
+  countryRows: CountryRow[] = []
 ): TrafficReport {
   const now = opts.now ?? new Date();
   const { days } = opts;
@@ -221,7 +287,9 @@ export function buildTrafficReport(
   }
   const campaigns = Array.from(byCampaign.values()).sort((a, b) => b.entries - a.entries || b.views - a.views);
 
-  return { days, sourceFilter, totals, previous, today: todayPair, daily, sources, pages, campaigns };
+  const countries = summarizeCountries(countryRows, from);
+
+  return { days, sourceFilter, totals, previous, today: todayPair, daily, sources, pages, campaigns, countries };
 }
 
 const EMPTY_REPORT_ROWS: TrafficRow[] = [];
@@ -229,9 +297,9 @@ const EMPTY_REPORT_ROWS: TrafficRow[] = [];
 /** Lee las visitas guardadas y arma el informe. Si la tabla todavía no existe, devuelve un informe vacío. */
 export async function getTrafficReport(opts: { days: number | null; source?: string | null; now?: Date }): Promise<TrafficReport> {
   const now = opts.now ?? new Date();
+  const earliest = opts.days ? viewDayKeyDaysAgo(Math.max(opts.days * 2 - 1, CHART_DAYS_FOR_ALL), now) : undefined;
   let rows = EMPTY_REPORT_ROWS;
   try {
-    const earliest = opts.days ? viewDayKeyDaysAgo(Math.max(opts.days * 2 - 1, CHART_DAYS_FOR_ALL), now) : undefined;
     rows = await safeQuery(() =>
       prisma.pageView.findMany({
         where: earliest ? { day: { gte: earliest } } : undefined,
@@ -241,5 +309,16 @@ export async function getTrafficReport(opts: { days: number | null; source?: str
   } catch (error) {
     console.error("No se pudieron leer las visitas del sitio:", error);
   }
-  return buildTrafficReport(rows, { ...opts, now });
+  let countryRows: CountryRow[] = [];
+  try {
+    countryRows = await safeQuery(() =>
+      prisma.pageViewCountry.findMany({
+        where: earliest ? { day: { gte: earliest } } : undefined,
+        select: { day: true, path: true, country: true, views: true, entries: true },
+      })
+    );
+  } catch (error) {
+    console.error("No se pudieron leer las visitas por país:", error);
+  }
+  return buildTrafficReport(rows, { ...opts, now }, countryRows);
 }
