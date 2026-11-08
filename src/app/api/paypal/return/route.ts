@@ -8,6 +8,7 @@ import { sendSaleAlert } from "@/lib/sale-alert";
 import { sendReadingPaidEmails } from "@/lib/lecturas-email";
 import { READING_DELIVERY_MAX_BUSINESS_DAYS, addBusinessDays } from "@/lib/lecturas";
 import { syncPaypalSubscription } from "@/lib/membership";
+import { cleanDiscountPct, discountedUsd } from "@/lib/member-discount";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -43,16 +44,21 @@ async function handleProduct(url: URL, productId: string, go: Go) {
 
   const order = await capturePaypalOrder(token);
   const capture = readCompletedCapture(order);
-  if (!capture || capture.customId !== `product:${productId}`) {
+  // El pedido se creó en nuestro servidor con "product:<id>" o, si tenía descuento de miembro,
+  // "product:<id>:d<porcentaje>". Ese dato no lo puede cambiar quien paga.
+  const match = capture ? /^product:([^:]+)(?::d(\d{1,2}))?$/.exec(capture.customId ?? "") : null;
+  if (!capture || !match || match[1] !== productId) {
     console.error("Pago de PayPal no confirmado o con datos que no coinciden:", { token, productId });
     return go("/tienda?compra=error");
   }
+  const discountPct = cleanDiscountPct(match[2]);
 
   const product = await prisma.product.findUnique({ where: { id: productId } });
-  if (!product || !product.priceUsd || capture.amountUsd + 0.001 < product.priceUsd) {
+  const expectedUsd = product?.priceUsd ? discountedUsd(product.priceUsd, discountPct) : null;
+  if (!product || !expectedUsd || capture.amountUsd + 0.001 < expectedUsd) {
     console.error("Pago de PayPal con monto inesperado, revisar en PayPal:", {
       token,
-      expected: product?.priceUsd,
+      expected: expectedUsd,
       received: capture.amountUsd,
     });
     return go("/tienda?compra=error");
