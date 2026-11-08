@@ -1,3 +1,4 @@
+import { findReadingService } from "@/lib/reading-services";
 import Link from "next/link";
 import type { Metadata } from "next";
 import { prisma, safeQuery } from "@/lib/prisma";
@@ -5,7 +6,6 @@ import { AutoRefresh } from "@/components/lecturas/AutoRefresh";
 import {
   READING_DELIVERY_WINDOW,
   formatArgentinaDateTime,
-  getReadingService,
 } from "@/lib/lecturas";
 
 export const metadata: Metadata = {
@@ -58,7 +58,7 @@ export default async function LecturaGraciasPage({
     );
   }
 
-  const service = getReadingService(order.service);
+  const service = await findReadingService(order.service);
   const serviceName = service?.name ?? "Lectura";
   const paid = order.status === "paid" || order.status === "delivered";
   const waiting = order.status === "pending" || order.status === "cancelled";
