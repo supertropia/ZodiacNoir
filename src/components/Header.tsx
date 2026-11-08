@@ -13,7 +13,7 @@ type NavEntry = { href: string; label: string; highlight?: boolean; mobileOnly?:
 
 // "Lecturas" va primero y resaltada: es el servicio central del sitio. "Membresía" también va resaltada.
 // "Sobre nosotros" queda solo en el menú del celular (en escritorio es accesible desde el pie de página
-// y no entra en la barra junto a los otros siete enlaces).
+// y no entra en la barra junto a los otros enlaces). "Comunidad" se ve en escritorio y en el celular.
 const NAV: NavEntry[] = [
   { href: "/lecturas", label: "Lecturas", highlight: true },
   { href: "/blog", label: "Blog" },
@@ -21,7 +21,7 @@ const NAV: NavEntry[] = [
   { href: "/efemerides", label: "Efemérides" },
   { href: "/tienda", label: "Tienda" },
   { href: "/membresia", label: "Membresía", highlight: true },
-  { href: "/comunidad", label: "Comunidad", mobileOnly: true },
+  { href: "/comunidad", label: "Comunidad" },
   { href: "/sobre-nosotros", label: "Sobre nosotros", mobileOnly: true },
 ];
 
@@ -50,7 +50,7 @@ export async function Header() {
             </span>
           </Link>
 
-          <nav className="hidden items-center gap-5 font-ui text-[13px] uppercase tracking-wide text-gold-pale/90 xl:flex 2xl:gap-7 2xl:text-sm">
+          <nav className="hidden items-center gap-4 font-ui text-[13px] uppercase tracking-wide text-gold-pale/90 xl:flex 2xl:gap-7 2xl:text-sm">
             {navItems.filter((item) => !item.mobileOnly).map((item) => (
               <Link
                 key={item.href}
