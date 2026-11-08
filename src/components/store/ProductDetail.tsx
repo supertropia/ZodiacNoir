@@ -715,7 +715,7 @@ function ReceiveButton() {
     <button
       type="button"
       onClick={go}
-      className="focus-ring group mt-6 flex w-full items-center justify-center gap-2.5 rounded-full border border-gold bg-gold/10 px-5 py-3 font-ui text-sm font-medium uppercase tracking-wide text-gold-pale transition hover:bg-gold hover:text-noir-bg"
+      className="focus-ring group mt-6 flex w-full items-center justify-center gap-2.5 rounded-full border border-gold bg-gold/10 px-5 py-3 font-ui text-sm font-medium uppercase tracking-wide text-gold-pale transition hover:border-gold hover:bg-gold/25"
     >
       Ver qué vas a recibir
       <svg
@@ -1110,8 +1110,6 @@ function CollectionProduct({
   const Title = titleAs;
   const SectionTag = titleAs === "h1" ? "h2" : "h3";
   const designs = product.designs;
-  const heroSrc = product.heroImage ?? product.coverImage ?? designs[0]?.heroImage ?? designs[0]?.coverImage;
-  const coverAlt = product.coverImageAlt || `Portada de ${product.title}`;
   const parts = useDescriptionParts(product.description);
   const mountedAt = useRef(Date.now());
 
@@ -1129,6 +1127,12 @@ function CollectionProduct({
   const buyDesign = designs.find((d) => d.slug === buySlug) ?? null;
   const buyProduct = buyDesign ? mergeDesign(product, buyDesign) : null;
   const buyName = buyDesign ? buyDesign.variantLabel || buyDesign.title : "";
+  // Al elegir un diseño arriba, cambian también la portada y el video que se ven junto al título.
+  const shown = buyProduct ?? product;
+  const heroSrc = shown.heroImage ?? shown.coverImage ?? designs[0]?.heroImage ?? designs[0]?.coverImage;
+  const coverAlt = buyDesign
+    ? buyDesign.coverImageAlt || `Portada de ${product.title} — ${buyName}`
+    : product.coverImageAlt || `Portada de ${product.title}`;
 
   const scrollToDesign = (slug: string) => {
     window.setTimeout(() => {
@@ -1189,13 +1193,13 @@ function CollectionProduct({
 
       <div className={`grid gap-8 sm:gap-10 lg:grid-cols-[1.25fr_1fr]`}>
         <MediaColumn
-          videoUrl={product.videoUrl}
-          videoTitle={product.title}
-          videoHeading="Mira la presentación"
+          videoUrl={shown.videoUrl}
+          videoTitle={buyName ? `${product.title} — ${buyName}` : product.title}
+          videoHeading={buyName ? "Mira este diseño" : "Mira la presentación"}
           cover={
             <div className="mx-auto w-full max-w-sm self-start overflow-hidden rounded-xl border border-gold/20 bg-noir-surface2 shadow-[0_18px_40px_-20px_rgba(38,24,63,0.45)] sm:max-w-md lg:max-w-none">
               {heroSrc ? (
-                <img src={heroSrc} alt={coverAlt} onLoad={onCoverLoad} className="block h-auto w-full" />
+                <img key={heroSrc} src={heroSrc} alt={coverAlt} onLoad={onCoverLoad} className="block h-auto w-full" />
               ) : (
                 <div className="flex aspect-[4/5] items-center justify-center font-display text-6xl text-gold/50" aria-hidden="true">
                   ✦
@@ -1214,7 +1218,9 @@ function CollectionProduct({
             <div className="mt-6">
               {designs.length > 1 && (
                 <div role="group" aria-label="Elige el diseño que quieres adquirir">
-                  <p className="mb-2 font-ui text-xs uppercase tracking-wide text-gold-dim">Elige tu diseño</p>
+                  <p className="mb-2 font-ui text-xs uppercase tracking-wide text-gold-dim">
+                    Elige tu diseño <span className="normal-case tracking-normal">· toca uno para ver su página</span>
+                  </p>
                   <div className="flex flex-wrap gap-2">
                     {designs.map((d) => {
                       const selected = d.slug === buySlug;
@@ -1223,10 +1229,10 @@ function CollectionProduct({
                           key={d.id}
                           type="button"
                           aria-pressed={selected}
-                          onClick={() => setBuySlug(d.slug)}
+                          onClick={() => openDesignCard(d.slug)}
                           className={`focus-ring rounded-full border px-4 py-1.5 font-ui text-sm transition ${
                             selected
-                              ? "border-gold bg-gold text-noir-bg"
+                              ? "border-gold bg-gold/15 font-medium text-gold-pale ring-2 ring-gold/40"
                               : "border-gold/40 text-gold-pale hover:border-gold hover:bg-gold/10"
                           }`}
                         >
@@ -1238,13 +1244,6 @@ function CollectionProduct({
                 </div>
               )}
               <BuyPanel product={buyProduct} showReview={false} variant="tight" />
-              <button
-                type="button"
-                onClick={() => buySlug && openDesignCard(buySlug)}
-                className="focus-ring mt-3 font-body text-sm italic text-gold-pale underline decoration-gold underline-offset-4 hover:text-gold"
-              >
-                Ver la ficha completa de este diseño ↓
-              </button>
             </div>
           )}
         </div>
