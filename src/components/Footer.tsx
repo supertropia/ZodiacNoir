@@ -29,6 +29,7 @@ export async function Footer() {
             <li><Link href="/tienda" className="hover:text-gold">Tienda</Link></li>
             <li><Link href="/membresia" className="hover:text-gold">Membresía</Link></li>
             <li><Link href="/sobre-nosotros" className="hover:text-gold">Editorial y método</Link></li>
+            <li><Link href="/comunidad" className="hover:text-gold">Comunidad Zodiac Noir</Link></li>
           </ul>
         </div>
 
