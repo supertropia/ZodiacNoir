@@ -9,6 +9,7 @@ import { estimateArs } from "@/lib/pricing";
 import type { PaypalVisibility } from "@/lib/paypal-access";
 import { looksLikeHtml } from "@/lib/html-text";
 import { sanitizeArticleHtml } from "@/lib/sanitize-html";
+import { discountedUsd, type MemberDiscountView } from "@/lib/discount-math";
 
 export type ContentHighlight = { title: string; description: string };
 export type Testimonial = { name: string; stars: number; text: string; shared: number };
@@ -26,6 +27,10 @@ export type ProductViewModel = {
   kind: string;
   /** Precio en pesos al dólar blue de hoy (más el margen); null si no hay cotización. */
   priceArsEstimate: number | null;
+  /** Descuento para miembros en la tienda (null si no hay descuento configurado). */
+  memberDiscount: MemberDiscountView | null;
+  /** Precio en pesos con el descuento de miembro aplicado; solo se calcula para quien ya es miembro. */
+  memberPriceArsEstimate: number | null;
   /** Quién ve el botón de PayPal: nadie ("hidden"), solo la administración ("preview") o todos ("public"). */
   paypal: PaypalVisibility;
   amazonKindleUrl: string | null;
@@ -70,7 +75,7 @@ export async function toProductViewModel(
   product: Product,
   email: string | null,
   redirectPath = "/tienda?compra=1",
-  extras: { fxRate?: number | null; paypal?: PaypalVisibility } = {},
+  extras: { fxRate?: number | null; paypal?: PaypalVisibility; discount?: MemberDiscountView | null } = {},
   designs: Product[] = []
 ): Promise<ProductViewModel> {
   const designModels = await Promise.all(
@@ -82,6 +87,11 @@ export async function toProductViewModel(
     email: email ?? undefined,
     redirectPath,
   });
+  const discount = extras.discount && extras.discount.pct > 0 ? extras.discount : null;
+  const memberPriceArsEstimate =
+    discount?.isMember && product.priceUsd && product.priceUsd > 0
+      ? estimateArs(discountedUsd(product.priceUsd, discount.pct), extras.fxRate)
+      : null;
   const ageMs = Date.now() - new Date(product.createdAt).getTime();
 
   return {
@@ -95,6 +105,8 @@ export async function toProductViewModel(
     priceUsd: product.priceUsd,
     kind: product.kind,
     priceArsEstimate: estimateArs(product.priceUsd, extras.fxRate),
+    memberDiscount: discount,
+    memberPriceArsEstimate,
     paypal: extras.paypal ?? "hidden",
     amazonKindleUrl: product.amazonKindleUrl,
     amazonKindlePrice: product.amazonKindlePrice,
