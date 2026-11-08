@@ -37,13 +37,16 @@ html[data-theme="noir"] {
 }
 
 :root {
-  --scale: 1.0625;
+  --scale: 1;
+  /* Tipografía de todo el sitio: Arial (en equipos sin Arial se usa Helvetica o su equivalente).
+     Es una letra del sistema: no se descarga nada y se ve igual de nítida en cualquier pantalla. */
+  --font-sans: Arial, Helvetica, "Liberation Sans", sans-serif;
 }
 
-/* Tamaño de letra base: 17 px (antes 16). Los botones A− / A+ del encabezado cambian entre estos tres. */
-html[data-fontsize="sm"] { --scale: 0.95; }
-html[data-fontsize="md"] { --scale: 1.0625; }
-html[data-fontsize="lg"] { --scale: 1.2; }
+/* Tamaño de letra base: 16 px. Los botones A− / A+ del encabezado cambian entre estos tres. */
+html[data-fontsize="sm"] { --scale: 0.9375; }
+html[data-fontsize="md"] { --scale: 1; }
+html[data-fontsize="lg"] { --scale: 1.125; }
 
 html {
   font-size: calc(16px * var(--scale));
@@ -53,10 +56,14 @@ html {
 body {
   background: rgb(var(--c-bg));
   color: rgb(var(--c-pale));
-  font-family: var(--font-cormorant), serif;
-  /* Cormorant en peso normal es muy fino sobre fondo blanco: el peso medio se lee mejor */
-  font-weight: 500;
+  font-family: var(--font-sans);
+  font-weight: 400;
   transition: background-color 0.4s ease, color 0.4s ease;
+}
+
+/* Los títulos van en negrita (Arial solo tiene peso normal y negrita) */
+h1, h2, h3, h4, .font-display {
+  font-weight: 700;
 }
 
 ::selection {
@@ -144,8 +151,8 @@ html[data-theme="day"] .text-\[\#8AB4F8\] {
 
 /* Contenido de artículo generado por el editor visual (RichTextEditor) */
 .prose-zodiac {
-  /* Texto del artículo más grande y con más aire (antes 20 px a 16 px de base) */
-  font-size: 1.3rem;
+  /* Texto del artículo grande y con aire: 18,4 px a 16 px de base */
+  font-size: 1.15rem;
   line-height: 1.75;
 }
 
@@ -161,7 +168,8 @@ html[data-theme="day"] .text-\[\#8AB4F8\] {
 .prose-zodiac h2 {
 margin-top: 1.6em;
   margin-bottom: 0.7em;
-  font-family: var(--font-cinzel), serif;
+  font-family: var(--font-sans);
+  font-weight: 700;
   font-size: 1.5em;
   line-height: 1.3;
   color: rgb(var(--c-pale));
@@ -172,7 +180,8 @@ margin-top: 1.6em;
 .prose-zodiac h3 {
   margin-top: 1.4em;
   margin-bottom: 0.6em;
-  font-family: var(--font-cinzel), serif;
+  font-family: var(--font-sans);
+  font-weight: 700;
   font-size: 1.2em;
   line-height: 1.35;
   /* Hereda el color del texto para verse bien tanto en el tema noir como en el claro */
@@ -184,8 +193,8 @@ margin-top: 1.6em;
   margin: 2em 0;
   padding: 0.2em 0 0.2em 1.2em;
   border-left: 3px solid #C9A24B;
-  font-family: var(--font-cinzel), serif;
-  font-style: italic;
+  font-family: var(--font-sans);
+  font-weight: 700;
   font-size: 1.3em;
   line-height: 1.5;
   color: #C9A24B;
@@ -207,8 +216,8 @@ margin-top: 1.6em;
 .prose-zodiac figcaption {
   margin-top: 0.7em;
   text-align: center;
-  font-family: var(--font-jost), sans-serif;
-  font-size: 0.7em;
+  font-family: var(--font-sans);
+  font-size: 0.8em;
   line-height: 1.5;
   letter-spacing: 0.02em;
   color: inherit;
