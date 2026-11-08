@@ -5,6 +5,7 @@ import { getTrafficReport, OTHER_PATH, type TrafficReport } from "@/lib/site-tra
 import { TRAFFIC_SOURCES, isSourceKey, sourceLabel } from "@/lib/traffic-sources";
 import { buildCategoryTree, categoryHref, loadCategoryRows, type CategoryNode } from "@/lib/store-categories";
 import { TrafficChart } from "@/components/admin/TrafficChart";
+import { CountryBars } from "@/components/admin/CountryBars";
 import { TrackedLinkBuilder, type LinkDestinationGroup } from "@/components/admin/TrackedLinkBuilder";
 
 export const dynamic = "force-dynamic";
@@ -27,6 +28,9 @@ const STATIC_LABELS: Record<string, string> = {
   "/efemerides": "Efemérides",
   "/signos": "Signos (listado)",
   "/lecturas": "Lecturas",
+  "/lecturas/gracias": "Lecturas: pedido confirmado",
+  "/comunidad": "Comunidad",
+  "/newsletter": "Newsletter",
   "/sobre-nosotros": "Sobre nosotros",
   "/contacto": "Contacto",
   "/privacidad": "Privacidad",
@@ -280,6 +284,17 @@ export default async function EstadisticasPage({
         </p>
       </section>
 
+      {/* Países */}
+      <section className="mt-6 rounded-xl border border-gold/15 bg-noir-surface/40 p-5">
+        <h2 className="font-display text-lg text-gold-pale">¿De qué país llegan?</h2>
+        <p className="font-ui text-xs text-gold-dim">
+          Visitas al sitio por país (personas que empezaron su visita) · {range.days ? `últimos ${range.days} días` : "todo el historial"}.
+          {source ? " Los países no se filtran por fuente: aquí ves todas." : ""} El país se empezó a registrar con esta actualización: las
+          visitas anteriores no lo tienen.
+        </p>
+        <CountryBars countries={report.countries} metric="entries" empty="Cuando lleguen las primeras visitas con país registrado, las verás aquí." />
+      </section>
+
       {/* Páginas */}
       <div className="mt-6 grid gap-6">
         <PageTable title="Página principal y páginas del sitio" rows={sitePages} empty="Sin visitas en este período." />
@@ -334,8 +349,10 @@ export default async function EstadisticasPage({
       </section>
 
       <p className="mt-6 max-w-3xl font-ui text-xs leading-relaxed text-gold-dim">
-        No se guarda ninguna dirección IP ni dato personal: solo cuántas veces se abrió cada página y de qué fuente llegó. No se cuentan
-        tus visitas como administradora, ni robots y servicios automáticos. Una página cuenta una vez por pestaña, así que recargar no suma.
+        No se guarda ninguna dirección IP ni dato personal: solo cuántas veces se abrió cada página, de qué fuente llegó la visita y de qué
+        país (el código de 2 letras). Se ve cuántas personas llegan desde cada lugar, pero no quién es cada una. No se cuentan tus visitas
+        como administradora, ni las de navegadores marcados como «no contar», ni robots y servicios automáticos. Una página cuenta una vez
+        por pestaña, así que recargar no suma.
       </p>
     </div>
   );
