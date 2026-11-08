@@ -16,6 +16,8 @@ export type PlanFormValues = {
   priceUsd: number | null;
   featured: boolean;
   benefits: string; // separado por "|"
+  storeDiscountPct: number;
+  readingsDiscountPct: number;
 };
 
 export function PlanForm({ initial }: { initial?: PlanFormValues }) {
@@ -25,6 +27,7 @@ export function PlanForm({ initial }: { initial?: PlanFormValues }) {
     initial ?? {
       slug: "", name: "", description: "", priceLabel: "", interval: "mes",
       lemonVariantId: "", priceArs: null, priceUsd: null, featured: false, benefits: "",
+      storeDiscountPct: 0, readingsDiscountPct: 0,
     }
   );
   const [benefitsText, setBenefitsText] = useState(
@@ -154,6 +157,31 @@ export function PlanForm({ initial }: { initial?: PlanFormValues }) {
           value={benefitsText}
           onChange={(e) => setBenefitsText(e.target.value)}
           placeholder={"Artículos exclusivos\nEfemérides ampliadas\n10% off en la tienda"} />
+      </div>
+
+      <div className="rounded-xl border border-gold/30 bg-gold/5 p-5">
+        <h2 className="font-display text-xl text-gold-pale">Descuentos para miembros</h2>
+        <p className="mt-1 font-ui text-xs leading-relaxed text-gold-dim">
+          Se aplican solos cuando alguien con este plan activo inicia sesión y compra. Siempre se calculan sobre el
+          precio de lista en dólares; después, el pago en pesos se convierte al dólar del día. Escribe 0 para no dar
+          descuento. Tope: 90%.
+        </p>
+        <div className="mt-4 grid gap-6 sm:grid-cols-2">
+          <div>
+            <label className={labelClass} htmlFor="storeDiscountPct">Descuento en la tienda (%)</label>
+            <input id="storeDiscountPct" type="number" min={0} max={90} step={1} className={inputClass}
+              value={values.storeDiscountPct}
+              onChange={(e) => set("storeDiscountPct", e.target.value === "" ? 0 : Number(e.target.value))}
+              placeholder="Ej. 5" />
+          </div>
+          <div>
+            <label className={labelClass} htmlFor="readingsDiscountPct">Descuento en lecturas (%)</label>
+            <input id="readingsDiscountPct" type="number" min={0} max={90} step={1} className={inputClass}
+              value={values.readingsDiscountPct}
+              onChange={(e) => set("readingsDiscountPct", e.target.value === "" ? 0 : Number(e.target.value))}
+              placeholder="Ej. 10" />
+          </div>
+        </div>
       </div>
 
       <label className="flex items-center gap-2 font-ui text-sm text-gold-pale/85">
