@@ -21,6 +21,7 @@ const NAV: NavEntry[] = [
   { href: "/efemerides", label: "Efemérides" },
   { href: "/tienda", label: "Tienda" },
   { href: "/membresia", label: "Membresía", highlight: true },
+  { href: "/comunidad", label: "Comunidad", mobileOnly: true },
   { href: "/sobre-nosotros", label: "Sobre nosotros", mobileOnly: true },
 ];
 
