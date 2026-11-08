@@ -16,6 +16,7 @@ import { mergeDesign } from "@/lib/store-designs";
 import { PaypalButton } from "@/components/PaypalButton";
 import { BrandLabel, MERCADOPAGO_BUTTON_CLASS } from "@/components/PaymentBrand";
 import { FX_NOTE, formatArsAmount, formatUsdAmount } from "@/lib/pricing";
+import { discountedUsd } from "@/lib/discount-math";
 
 function Carousel({
   itemCount,
@@ -214,9 +215,17 @@ function MediaColumn({
   videoHeading: string;
 }) {
   return (
-    <div className={`grid items-start gap-4 ${videoUrl ? "sm:grid-cols-2" : ""}`}>
+    <div className="grid items-start gap-5">
       {cover}
-      {videoUrl && <VideoThumb key={videoUrl} src={videoUrl} title={videoTitle} heading={videoHeading} />}
+      {videoUrl && (
+        <VideoThumb
+          key={videoUrl}
+          src={videoUrl}
+          title={videoTitle}
+          heading={videoHeading}
+          className="mx-auto max-w-sm lg:mx-0"
+        />
+      )}
     </div>
   );
 }
@@ -317,13 +326,19 @@ function BuyPanel({ product, showReview = true }: { product: ProductViewModel; s
   const hasUsdPrice = Boolean(product.priceUsd && product.priceUsd > 0);
   const hasMercadoPago = hasUsdPrice || Boolean(product.priceArs);
   const hasPdfOffer = product.owned || hasMercadoPago;
+  // Descuento de miembro: quien lo es ve su precio final; el resto ve cuánto pagaría un miembro.
+  const discount = product.memberDiscount;
+  const discountPct = hasUsdPrice && discount && discount.pct > 0 ? discount.pct : 0;
+  const memberUsd = discountPct > 0 ? discountedUsd(product.priceUsd!, discountPct) : null;
+  const appliesNow = Boolean(memberUsd !== null && discount?.isMember);
+  const shownArs = appliesNow ? product.memberPriceArsEstimate : product.priceArsEstimate;
   const hasAmazon = Boolean(product.amazonKindleUrl || product.amazonPaperbackUrl);
 
   return (
     <>
           {payError && <p className="mt-4 font-ui text-sm text-wine-bright">{payError}</p>}
 
-          <div className="mt-7 grid items-stretch gap-3 sm:grid-cols-2">
+          <div className="mt-7 grid items-stretch gap-3">
             {hasPdfOffer && (
               <div className="flex h-full flex-col rounded-xl border border-gold/25 bg-noir-surface2/50 p-4">
                 <p className="font-ui text-xs uppercase tracking-wide text-gold-pale">PDF digital · descarga inmediata</p>
@@ -354,12 +369,51 @@ function BuyPanel({ product, showReview = true }: { product: ProductViewModel; s
                     <>
                       {hasUsdPrice ? (
                         <div className="mb-3">
-                          <p className="font-ui text-lg font-medium text-gold-pale">{formatUsdAmount(product.priceUsd!)}</p>
+                          {appliesNow ? (
+                            <>
+                              <p className="font-ui text-xs text-gold-dim">
+                                Precio de lista: <span className="line-through">{formatUsdAmount(product.priceUsd!)}</span>
+                              </p>
+                              <p className="flex flex-wrap items-center gap-2 font-ui text-lg font-medium text-gold-pale">
+                                {formatUsdAmount(memberUsd!)}
+                                <span className="rounded-full bg-sky-500/15 px-2 py-0.5 text-[11px] font-medium text-sky-400">
+                                  Tu descuento de miembro: {discountPct}%
+                                </span>
+                              </p>
+                            </>
+                          ) : (
+                            <p className="font-ui text-lg font-medium text-gold-pale">{formatUsdAmount(product.priceUsd!)}</p>
+                          )}
                           <p className="mt-0.5 font-ui text-[11px] leading-snug text-gold-dim">
-                            {product.priceArsEstimate
-                              ? `≈ ${formatArsAmount(product.priceArsEstimate)} con Mercado Pago. ${FX_NOTE}`
-                              : FX_NOTE}
+                            {shownArs ? `≈ ${formatArsAmount(shownArs)} con Mercado Pago. ${FX_NOTE}` : FX_NOTE}
                           </p>
+                          {discountPct > 0 && !appliesNow && (
+                            <p className="mt-2 rounded-lg border border-sky-400/30 bg-sky-500/10 px-2.5 py-2 font-ui text-[11px] leading-snug text-sky-300">
+                              Miembros pagan {formatUsdAmount(memberUsd!)} ({discountPct}% de descuento).{" "}
+                              {discount?.loggedIn ? (
+                                <>
+                                  Todavía no tienes una membresía activa.{" "}
+                                  <Link href="/membresia" className="underline underline-offset-2">Conoce Zodiac Noir Plus</Link>.
+                                </>
+                              ) : (
+                                <>
+                                  Si ya eres miembro,{" "}
+                                  <Link
+                                    href={`/ingresar?volver=${encodeURIComponent(`/tienda/${product.slug}`)}`}
+                                    className="underline underline-offset-2"
+                                  >
+                                    inicia sesión
+                                  </Link>{" "}
+                                  para ver tu descuento.
+                                </>
+                              )}
+                            </p>
+                          )}
+                          {discountPct > 0 && (
+                            <p className="mt-1.5 font-ui text-[10px] leading-snug text-gold-dim">
+                              El descuento de miembro se calcula sobre el precio de lista; en pesos, al dólar del día.
+                            </p>
+                          )}
                         </div>
                       ) : (
                         <p className="mb-2 font-ui text-lg font-medium text-gold-pale">
@@ -703,6 +757,33 @@ function ContentSections({ product, Heading }: { product: ProductViewModel; Head
   );
 }
 
+/**
+ * Las preguntas frecuentes se escriben una sola vez, en la colección. Para que cada diseño se vea con su
+ * propio nombre, el nombre de cualquier diseño que aparezca en el texto se cambia por el del diseño abierto
+ * (o por el de la colección si no hay ninguno abierto). También se puede escribir {diseno} en el texto.
+ */
+function faqForDesign(collection: ProductViewModel, open: ProductViewModel | null): ProductViewModel["faq"] {
+  const designs = collection.designs;
+  if (designs.length === 0) return collection.faq;
+  const titleTarget = open ? open.title : collection.title;
+  const labelTarget = open ? open.variantLabel : null;
+  const titles = Array.from(new Set(designs.map((d) => d.title.trim()).filter((s) => s.length >= 6))).sort(
+    (x, y) => y.length - x.length
+  );
+  const labels = labelTarget
+    ? Array.from(new Set(designs.map((d) => (d.variantLabel ?? "").trim()).filter((s) => s.length >= 6 && s !== labelTarget))).sort(
+        (x, y) => y.length - x.length
+      )
+    : [];
+  const adapt = (text: string) => {
+    let out = text;
+    for (const t of titles) out = out.split(t).join(titleTarget);
+    for (const l of labels) out = out.split(l).join(labelTarget as string);
+    return out.split("{diseno}").join(open ? open.variantLabel || open.title : collection.title);
+  };
+  return collection.faq.map((item) => ({ ...item, question: adapt(item.question), answer: adapt(item.answer) }));
+}
+
 /** Preguntas frecuentes y botones de compartir. */
 function FaqAndShare({
   product,
@@ -801,13 +882,13 @@ function SingleProduct({ product, titleAs = "h2", shareUrl, pageHref, onClose, o
       <StoreViewTracker kind="product" slug={product.slug} />
       <TopLinks pageHref={pageHref} onClose={onClose} />
 
-      <div className={`grid gap-8 sm:gap-10 ${product.videoUrl ? "lg:grid-cols-[1.35fr_1fr]" : "sm:grid-cols-[1fr_1.1fr]"}`}>
+      <div className={`grid gap-8 sm:gap-10 lg:grid-cols-[1.25fr_1fr]`}>
         <MediaColumn
           videoUrl={product.videoUrl}
           videoTitle={product.title}
           videoHeading="Mira la presentación"
           cover={
-            <div className="mx-auto w-full max-w-xs self-start overflow-hidden rounded-xl border border-gold/20 bg-noir-surface2 shadow-[0_18px_40px_-20px_rgba(38,24,63,0.45)] sm:max-w-none">
+            <div className="mx-auto w-full max-w-sm self-start overflow-hidden rounded-xl border border-gold/20 bg-noir-surface2 shadow-[0_18px_40px_-20px_rgba(38,24,63,0.45)] sm:max-w-md lg:max-w-none">
               {heroSrc ? (
                 <img src={heroSrc} alt={coverAlt} onLoad={onHeroLoad} className="block h-auto w-full" />
               ) : (
@@ -895,13 +976,13 @@ function DesignCard({
         </button>
       </div>
 
-      <div className={`grid gap-8 sm:gap-10 ${design.videoUrl ? "lg:grid-cols-[1.35fr_1fr]" : "sm:grid-cols-[1fr_1.1fr]"}`}>
+      <div className={`grid gap-8 sm:gap-10 lg:grid-cols-[1.25fr_1fr]`}>
         <MediaColumn
           videoUrl={design.videoUrl}
           videoTitle={`${collection.title} — ${name}`}
           videoHeading="Mira este diseño"
           cover={
-            <div className="mx-auto w-full max-w-xs self-start overflow-hidden rounded-xl border border-gold/20 bg-noir-surface2 sm:max-w-none">
+            <div className="mx-auto w-full max-w-sm self-start overflow-hidden rounded-xl border border-gold/20 bg-noir-surface2 shadow-[0_18px_40px_-20px_rgba(38,24,63,0.45)] sm:max-w-md lg:max-w-none">
               {heroSrc ? (
                 <img src={heroSrc} alt={coverAlt} loading="lazy" className="block h-auto w-full" />
               ) : (
@@ -1024,13 +1105,13 @@ function CollectionProduct({
       <StoreViewTracker kind="product" slug={product.slug} />
       <TopLinks pageHref={pageHref} onClose={onClose} />
 
-      <div className={`grid gap-8 sm:gap-10 ${product.videoUrl ? "lg:grid-cols-[1.35fr_1fr]" : "sm:grid-cols-[1fr_1.1fr]"}`}>
+      <div className={`grid gap-8 sm:gap-10 lg:grid-cols-[1.25fr_1fr]`}>
         <MediaColumn
           videoUrl={product.videoUrl}
           videoTitle={product.title}
           videoHeading="Mira la presentación"
           cover={
-            <div className="mx-auto w-full max-w-xs self-start overflow-hidden rounded-xl border border-gold/20 bg-noir-surface2 shadow-[0_18px_40px_-20px_rgba(38,24,63,0.45)] sm:max-w-none">
+            <div className="mx-auto w-full max-w-sm self-start overflow-hidden rounded-xl border border-gold/20 bg-noir-surface2 shadow-[0_18px_40px_-20px_rgba(38,24,63,0.45)] sm:max-w-md lg:max-w-none">
               {heroSrc ? (
                 <img src={heroSrc} alt={coverAlt} onLoad={onCoverLoad} className="block h-auto w-full" />
               ) : (
@@ -1085,7 +1166,11 @@ function CollectionProduct({
       </div>
 
       <ContentSections product={product} Heading={SectionTag} />
-      <FaqAndShare product={product} Heading={SectionTag} shareUrl={shareUrl} />
+      <FaqAndShare
+        product={{ ...product, faq: faqForDesign(product, openDesign) }}
+        Heading={SectionTag}
+        shareUrl={shareUrl}
+      />
       <RelatedProducts items={related ?? []} />
     </div>
   );
