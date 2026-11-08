@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import { PAYPAL_BUTTON_CLASS, PreviewTag } from "@/components/PaypalButton";
 import { BrandLabel, MERCADOPAGO_BUTTON_CLASS } from "@/components/PaymentBrand";
+import { SampleViewer } from "@/components/lecturas/SampleViewer";
 import type { PaypalVisibility } from "@/lib/paypal-access";
 import {
   BIRTH_TIME_OPTIONS,
@@ -12,6 +13,8 @@ import {
   formatArs,
   formatUsd,
   type BirthTimeMode,
+  type ReadingFaqItem,
+  type ReadingFormType,
   type ReadingServiceKey,
 } from "@/lib/lecturas";
 
@@ -23,9 +26,16 @@ export type ShopService = {
   /** Precio en pesos al cambio de hoy (null si no hay cotización disponible). */
   priceArs: number | null;
   summary: string;
+  description: string;
   includes: string[];
   idealFor: string;
   cta: string;
+  formType: ReadingFormType;
+  coverImage: string | null;
+  coverImageAlt: string | null;
+  sampleImages: string[];
+  samplePages: string[];
+  faq: ReadingFaqItem[];
 };
 
 const ABOUT_MAX = 1500;
@@ -67,6 +77,12 @@ export function LecturasShop({
   const [about, setAbout] = useState("");
   const [solarYear, setSolarYear] = useState(currentYear);
   const [solarPlace, setSolarPlace] = useState("");
+  const [partnerName, setPartnerName] = useState("");
+  const [partnerDate, setPartnerDate] = useState("");
+  const [partnerTimeMode, setPartnerTimeMode] = useState<BirthTimeMode>("exact");
+  const [partnerTime, setPartnerTime] = useState("");
+  const [partnerPlace, setPartnerPlace] = useState("");
+  const [viewer, setViewer] = useState<{ title: string; images: string[]; fadeLast: boolean } | null>(null);
   const [consent, setConsent] = useState(false);
   const [website, setWebsite] = useState(""); // trampa para bots: las personas no lo ven
   const [loading, setLoading] = useState(false);
@@ -112,8 +128,13 @@ export function LecturasShop({
           birthPlace,
           focus,
           about,
-          solarYear: service.key === "revolucion-solar" ? solarYear : undefined,
-          solarPlace: service.key === "revolucion-solar" ? solarPlace : undefined,
+          solarYear: service.formType === "solar" || service.formType === "year" ? solarYear : undefined,
+          solarPlace: service.formType === "solar" ? solarPlace : undefined,
+          partnerName: service.formType === "synastry" ? partnerName : undefined,
+          partnerBirthDate: service.formType === "synastry" ? partnerDate : undefined,
+          partnerBirthTimeMode: service.formType === "synastry" ? partnerTimeMode : undefined,
+          partnerBirthTime: service.formType === "synastry" ? (partnerTimeMode === "unknown" ? "" : partnerTime) : undefined,
+          partnerBirthPlace: service.formType === "synastry" ? partnerPlace : undefined,
           consent,
           website,
           provider: providerRef.current,
@@ -132,8 +153,11 @@ export function LecturasShop({
 
   return (
     <div>
-      {/* Tarjetas de los dos servicios */}
+      {/* Tarjetas de los servicios */}
       <div className="grid gap-6 lg:grid-cols-2">
+        {services.length === 0 && (
+          <p className="font-body text-lg text-gold-pale/80">Pronto vas a poder elegir tu lectura acá.</p>
+        )}
         {services.map((s) => {
           const active = s.key === selected;
           return (
@@ -143,6 +167,15 @@ export function LecturasShop({
                 active ? "border-gold shadow-[0_0_40px_rgba(201,162,75,0.18)]" : "border-gold/25 hover:border-gold/60"
               }`}
             >
+              {s.coverImage && (
+                // eslint-disable-next-line @next/next/no-img-element
+                <img
+                  src={s.coverImage}
+                  alt={s.coverImageAlt || s.name}
+                  loading="lazy"
+                  className="mb-5 aspect-[16/9] w-full rounded-2xl border border-gold/20 object-cover"
+                />
+              )}
               <p className="font-ui text-xs uppercase tracking-widest2 text-gold-dim">{s.eyebrow}</p>
               <h3 className="mt-2 font-display text-2xl text-gold-pale sm:text-3xl">{s.name}</h3>
 
@@ -156,24 +189,76 @@ export function LecturasShop({
               <p className="mt-4 font-body text-lg leading-relaxed text-gold-pale/90">{s.summary}</p>
               <p className="mt-3 font-body text-base italic leading-relaxed text-gold-pale/75">{s.idealFor}</p>
 
-              <details className="group mt-5 rounded-xl border border-gold/20 bg-noir-bg/30">
-                <summary className="focus-ring flex cursor-pointer list-none items-center justify-between gap-3 rounded-xl px-4 py-3 font-ui text-xs uppercase tracking-wide text-gold-pale [&::-webkit-details-marker]:hidden">
-                  <span>Qué incluye</span>
-                  <span aria-hidden="true" className="text-lg leading-none text-gold transition group-open:rotate-45">
-                    +
-                  </span>
-                </summary>
-                <ul className="space-y-2.5 px-4 pb-4 font-body text-base leading-relaxed text-gold-pale/85">
-                  {s.includes.map((item) => (
-                    <li key={item} className="flex gap-2.5">
-                      <span aria-hidden="true" className="mt-1 text-gold">
-                        ✦
-                      </span>
-                      <span>{item}</span>
+              {s.samplePages.length > 0 && (
+                <button
+                  type="button"
+                  onClick={() => setViewer({ title: `Ejemplo de ${s.name}`, images: s.samplePages, fadeLast: true })}
+                  className="focus-ring mt-5 w-full rounded-full border border-gold/60 px-5 py-3 font-ui text-xs font-medium uppercase tracking-wide text-gold transition hover:bg-gold/10"
+                >
+                  Ver un ejemplo de muestra
+                </button>
+              )}
+
+              {s.sampleImages.length > 0 && (
+                <ul className="mt-4 flex gap-2 overflow-x-auto pb-1" aria-label={`Imágenes de muestra de ${s.name}`}>
+                  {s.sampleImages.map((src, i) => (
+                    <li key={src + i} className="shrink-0">
+                      <button
+                        type="button"
+                        onClick={() => setViewer({ title: s.name, images: s.sampleImages.slice(i).concat(s.sampleImages.slice(0, i)), fadeLast: false })}
+                        className="focus-ring block overflow-hidden rounded-lg border border-gold/25"
+                        aria-label={`Ampliar imagen ${i + 1} de ${s.name}`}
+                      >
+                        {/* eslint-disable-next-line @next/next/no-img-element */}
+                        <img src={src} alt="" loading="lazy" className="h-24 w-auto object-cover" />
+                      </button>
                     </li>
                   ))}
                 </ul>
-              </details>
+              )}
+
+              <div className="mt-5 space-y-3">
+                {s.description.trim() && (
+                  <Segment title="Descripción detallada">
+                    <div className="space-y-3 px-4 pb-4 font-body text-base leading-relaxed text-gold-pale/85">
+                      {s.description
+                        .split(/\n\s*\n/)
+                        .map((p) => p.trim())
+                        .filter(Boolean)
+                        .map((p, i) => (
+                          <p key={i} className="whitespace-pre-line">
+                            {p}
+                          </p>
+                        ))}
+                    </div>
+                  </Segment>
+                )}
+                {s.includes.length > 0 && (
+                  <Segment title="Qué incluye">
+                    <ul className="space-y-2.5 px-4 pb-4 font-body text-base leading-relaxed text-gold-pale/85">
+                      {s.includes.map((item) => (
+                        <li key={item} className="flex gap-2.5">
+                          <span aria-hidden="true" className="mt-1 text-gold">
+                            ✦
+                          </span>
+                          <span>{item}</span>
+                        </li>
+                      ))}
+                    </ul>
+                  </Segment>
+                )}
+                {s.faq.length > 0 && (
+                  <Segment title="Preguntas frecuentes">
+                    <div className="space-y-2 px-3 pb-4">
+                      {s.faq.map((item) => (
+                        <Segment key={item.question} title={item.question} small>
+                          <p className="px-4 pb-4 font-body text-base leading-relaxed text-gold-pale/85">{item.answer}</p>
+                        </Segment>
+                      ))}
+                    </div>
+                  </Segment>
+                )}
+              </div>
 
               <div className="mt-auto pt-6">
                 <button
@@ -193,6 +278,8 @@ export function LecturasShop({
         })}
       </div>
 
+      {viewer && <SampleViewer title={viewer.title} images={viewer.images} fadeLast={viewer.fadeLast} onClose={() => setViewer(null)} />}
+
       {/* Formulario del pedido */}
       <div id="pedido" ref={formRef} className="scroll-mt-28 pt-12">
         {paymentCancelled && (
@@ -205,7 +292,7 @@ export function LecturasShop({
           <div className="rounded-3xl border border-dashed border-gold/30 px-6 py-10 text-center">
             <p className="font-display text-xl text-gold-pale">Elige tu lectura para comenzar</p>
             <p className="mx-auto mt-2 max-w-md font-body text-lg text-gold-pale/80">
-              Toca «{services[0]?.cta}» o «{services[1]?.cta}» y completa tus datos de nacimiento.
+              Toca el botón de la lectura que te interesa y completa tus datos de nacimiento.
             </p>
           </div>
         ) : (
@@ -339,7 +426,7 @@ export function LecturasShop({
               </div>
             </fieldset>
 
-            {service.key === "revolucion-solar" && (
+            {service.formType === "solar" && (
               <fieldset className="space-y-5 rounded-2xl border border-gold/20 p-5">
                 <legend className="px-2 font-ui text-xs uppercase tracking-wide text-gold">Tu revolución solar</legend>
                 <div className="grid gap-5 sm:grid-cols-2">
@@ -380,6 +467,124 @@ export function LecturasShop({
                   La revolución solar se calcula para el lugar donde estés en tu cumpleaños, no donde naciste. Si aún no lo
                   sabes, indica donde vives.
                 </p>
+              </fieldset>
+            )}
+
+            {service.formType === "year" && (
+              <fieldset className="space-y-5 rounded-2xl border border-gold/20 p-5">
+                <legend className="px-2 font-ui text-xs uppercase tracking-wide text-gold">Año a analizar</legend>
+                <div className="max-w-xs">
+                  <label htmlFor="lec-year-only" className={labelClass}>
+                    ¿Qué año quieres leer?
+                  </label>
+                  <select
+                    id="lec-year-only"
+                    value={solarYear}
+                    onChange={(e) => setSolarYear(Number(e.target.value))}
+                    className={inputClass}
+                  >
+                    {[currentYear, currentYear + 1].map((y) => (
+                      <option key={y} value={y} className="bg-day-surface text-day-ink">
+                        Año {y}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+              </fieldset>
+            )}
+
+            {service.formType === "synastry" && (
+              <fieldset className="space-y-5 rounded-2xl border border-gold/20 p-5">
+                <legend className="px-2 font-ui text-xs uppercase tracking-wide text-gold">Datos de la segunda persona</legend>
+                <p className="font-ui text-xs leading-relaxed text-gold-dim">
+                  Pide siempre su consentimiento antes de compartir sus datos de nacimiento.
+                </p>
+                <div>
+                  <label htmlFor="lec-p-name" className={labelClass}>
+                    Nombre
+                  </label>
+                  <input
+                    id="lec-p-name"
+                    type="text"
+                    required
+                    maxLength={80}
+                    value={partnerName}
+                    onChange={(e) => setPartnerName(e.target.value)}
+                    className={inputClass}
+                    placeholder="Nombre de la otra persona"
+                  />
+                </div>
+                <div className="grid gap-5 sm:grid-cols-2">
+                  <div>
+                    <label htmlFor="lec-p-date" className={labelClass}>
+                      Fecha de nacimiento
+                    </label>
+                    <input
+                      id="lec-p-date"
+                      type="date"
+                      required
+                      min="1900-01-01"
+                      max={todayIso}
+                      value={partnerDate}
+                      onChange={(e) => setPartnerDate(e.target.value)}
+                      className={inputClass}
+                    />
+                  </div>
+                  <div>
+                    <label htmlFor="lec-p-place" className={labelClass}>
+                      Lugar de nacimiento
+                    </label>
+                    <input
+                      id="lec-p-place"
+                      type="text"
+                      required
+                      maxLength={100}
+                      value={partnerPlace}
+                      onChange={(e) => setPartnerPlace(e.target.value)}
+                      className={inputClass}
+                      placeholder="Ciudad y país"
+                    />
+                  </div>
+                </div>
+                <div>
+                  <span className={labelClass}>Hora de nacimiento</span>
+                  <div className="mt-1 grid gap-2 sm:grid-cols-3">
+                    {BIRTH_TIME_OPTIONS.map((opt) => (
+                      <label
+                        key={opt.value}
+                        className={`cursor-pointer rounded-xl border px-4 py-3 transition ${
+                          partnerTimeMode === opt.value ? "border-gold bg-gold/10" : "border-gold/30 hover:border-gold/60"
+                        }`}
+                      >
+                        <input
+                          type="radio"
+                          name="lec-p-time-mode"
+                          value={opt.value}
+                          checked={partnerTimeMode === opt.value}
+                          onChange={() => setPartnerTimeMode(opt.value)}
+                          className="sr-only"
+                        />
+                        <span className="block font-ui text-sm font-medium text-gold-pale">{opt.label}</span>
+                        <span className="mt-0.5 block font-ui text-xs leading-snug text-gold-dim">{opt.hint}</span>
+                      </label>
+                    ))}
+                  </div>
+                  {partnerTimeMode !== "unknown" && (
+                    <div className="mt-3 max-w-[12rem]">
+                      <label htmlFor="lec-p-time" className={labelClass}>
+                        Hora (24 h)
+                      </label>
+                      <input
+                        id="lec-p-time"
+                        type="time"
+                        required
+                        value={partnerTime}
+                        onChange={(e) => setPartnerTime(e.target.value)}
+                        className={inputClass}
+                      />
+                    </div>
+                  )}
+                </div>
               </fieldset>
             )}
 
@@ -501,5 +706,24 @@ export function LecturasShop({
         )}
       </div>
     </div>
+  );
+}
+
+/** Segmento desplegable: al tocar el «+» se ve su contenido. */
+function Segment({ title, children, small = false }: { title: string; children: React.ReactNode; small?: boolean }) {
+  return (
+    <details className="group rounded-xl border border-gold/20 bg-noir-bg/30">
+      <summary
+        className={`focus-ring flex cursor-pointer list-none items-center justify-between gap-3 rounded-xl px-4 py-3 text-gold-pale [&::-webkit-details-marker]:hidden ${
+          small ? "font-body text-base" : "font-ui text-xs uppercase tracking-wide"
+        }`}
+      >
+        <span>{title}</span>
+        <span aria-hidden="true" className="text-xl leading-none text-gold transition group-open:rotate-45">
+          +
+        </span>
+      </summary>
+      {children}
+    </details>
   );
 }
