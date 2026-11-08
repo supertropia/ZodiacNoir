@@ -33,13 +33,15 @@ const config: Config = {
           ink: "#221F2A",
         },
       },
+      // Una sola familia para todo el sitio (Arial, ver --font-sans en globals.css).
+      // Se mantienen los tres nombres (display, body, ui) para no tocar los componentes.
       fontFamily: {
-        display: ["var(--font-cinzel)", "serif"],
-        body: ["var(--font-cormorant)", "serif"],
-        ui: ["var(--font-jost)", "sans-serif"],
+        display: ["var(--font-sans)"],
+        body: ["var(--font-sans)"],
+        ui: ["var(--font-sans)"],
       },
       letterSpacing: {
-        widest2: "0.35em",
+        widest2: "0.12em",
       },
       backgroundImage: {
         "velvet-noir":
