@@ -12,7 +12,7 @@ import { VideoThumb } from "@/components/store/VideoThumb";
 import { splitDescription } from "@/lib/description-cards";
 import type { RelatedItem } from "@/lib/related-products";
 import type { ProductViewModel } from "@/lib/store-products";
-import { mergeDesign } from "@/lib/store-designs";
+import { mergeDesign, pickInitialDesign } from "@/lib/store-designs";
 import { PaypalButton } from "@/components/PaypalButton";
 import { BrandLabel, MERCADOPAGO_BUTTON_CLASS } from "@/components/PaymentBrand";
 import { FX_NOTE, formatArsAmount, formatUsdAmount } from "@/lib/pricing";
@@ -160,6 +160,8 @@ function RichDescription({ text, className }: { text: string; className: string 
 }
 
 const SECTION_CLASS = "mt-10 border-t border-gold/20 pt-8";
+// Dirección interna de la sección «Qué vas a recibir» (el botón de la ficha baja hasta ahí).
+const RECEIVE_ID = "que-vas-a-recibir";
 const SECTION_TITLE_CLASS = "mb-5 font-display text-xl text-gold-pale";
 
 /**
@@ -300,7 +302,17 @@ function DesignGrid({
  * Formas de compra de un producto (o de un diseño): PDF con Mercado Pago / PayPal y Amazon.
  * Cada uso lleva su propio estado de «Redirigiendo…» y de error.
  */
-function BuyPanel({ product, showReview = true }: { product: ProductViewModel; showReview?: boolean }) {
+function BuyPanel({
+  product,
+  showReview = true,
+  variant = "side",
+}: {
+  product: ProductViewModel;
+  showReview?: boolean;
+  // side: junto al título, uno debajo del otro. tight: igual pero más pegado a lo de arriba.
+  // wide: al final de la ficha, los botones uno al lado del otro.
+  variant?: "side" | "tight" | "wide";
+}) {
   const [payLoading, setPayLoading] = useState(false);
   const [payError, setPayError] = useState("");
 
@@ -333,12 +345,19 @@ function BuyPanel({ product, showReview = true }: { product: ProductViewModel; s
   const appliesNow = Boolean(memberUsd !== null && discount?.isMember);
   const shownArs = appliesNow ? product.memberPriceArsEstimate : product.priceArsEstimate;
   const hasAmazon = Boolean(product.amazonKindleUrl || product.amazonPaperbackUrl);
+  const wide = variant === "wide";
+  const bothOffers = hasPdfOffer && hasAmazon;
+  const payRow = wide && hasUsdPrice && product.paypal !== "hidden";
+  const amazonRow = wide && Boolean(product.amazonKindleUrl && product.amazonPaperbackUrl);
+  const outerClass = wide
+    ? `grid items-stretch gap-3 ${bothOffers ? "sm:grid-cols-2" : "mx-auto w-full max-w-2xl"}`
+    : `${variant === "tight" ? "mt-4" : "mt-7"} grid items-stretch gap-3`;
 
   return (
     <>
           {payError && <p className="mt-4 font-ui text-sm text-wine-bright">{payError}</p>}
 
-          <div className="mt-7 grid items-stretch gap-3">
+          <div className={outerClass}>
             {hasPdfOffer && (
               <div className="flex h-full flex-col rounded-xl border border-gold/25 bg-noir-surface2/50 p-4">
                 <p className="font-ui text-xs uppercase tracking-wide text-gold-pale">PDF digital · descarga inmediata</p>
@@ -420,7 +439,7 @@ function BuyPanel({ product, showReview = true }: { product: ProductViewModel; s
                           ARS {product.priceArs?.toLocaleString("es-AR")}
                         </p>
                       )}
-                      <div className="space-y-2.5">
+                      <div className={payRow ? "grid gap-2.5 sm:grid-cols-2" : "space-y-2.5"}>
                         <button
                           type="button"
                           disabled={payLoading}
@@ -467,7 +486,7 @@ function BuyPanel({ product, showReview = true }: { product: ProductViewModel; s
                     Kindle (digital) · disponible en <span className="text-gold-pale">Kindle Unlimited</span>
                   </p>
                 )}
-                <div className="mt-auto space-y-2.5 pt-3">
+                <div className={`mt-auto pt-3 ${amazonRow ? "grid gap-2.5 sm:grid-cols-2" : "space-y-2.5"}`}>
                   {product.amazonKindleUrl && (
                     <a target="_blank"
                       rel="noreferrer"
@@ -498,7 +517,7 @@ function BuyPanel({ product, showReview = true }: { product: ProductViewModel; s
               </p>
             )}
 
-            {typeof product.salesCount === "number" && product.salesCount > 0 && (
+            {!wide && typeof product.salesCount === "number" && product.salesCount > 0 && (
               <div className="rounded-xl border border-gold/25 bg-gold/5 px-4 py-3 text-center sm:col-span-2">
                 <span className="font-ui text-sm uppercase tracking-wide text-gold-pale">
                   {product.salesCount.toLocaleString("es-AR")}{" "}
@@ -507,7 +526,7 @@ function BuyPanel({ product, showReview = true }: { product: ProductViewModel; s
               </div>
             )}
 
-            {showReview && (
+            {showReview && !wide && (
             <div className="rounded-xl border border-gold/25 bg-gold/5 px-4 py-3 text-center sm:col-span-2">
               <p className="font-ui text-sm uppercase tracking-wide text-gold-pale">
                 ¿Ya adquiriste este producto? ¡Envíanos tu reseña!
@@ -534,11 +553,14 @@ function GallerySection({
   title,
   Heading,
   heading = "Un vistazo por dentro",
+  compact = false,
 }: {
   images: string[];
   title: string;
   Heading: "h2" | "h3" | "h4";
   heading?: string;
+  // compact: versión para la columna derecha de la ficha (más angosta, dos imágenes a la vista).
+  compact?: boolean;
 }) {
   const [lightboxIndex, setLightboxIndex] = useState<number | null>(null);
   const touchStartRef = useRef<{ x: number; y: number } | null>(null);
@@ -595,11 +617,11 @@ function GallerySection({
   if (galleryCount === 0) return null;
 
   return (
-    <section className={SECTION_CLASS}>
-      <Heading className={SECTION_TITLE_CLASS}>{heading}</Heading>
+    <section className={compact ? "mt-7 border-t border-gold/20 pt-6" : SECTION_CLASS}>
+      <Heading className={compact ? "mb-4 font-display text-lg text-gold-pale" : SECTION_TITLE_CLASS}>{heading}</Heading>
       <Carousel
         itemCount={galleryCount}
-        itemClassName="w-[55%] sm:w-1/3 lg:w-1/4"
+        itemClassName={compact ? "w-[48%]" : "w-[55%] sm:w-1/3 lg:w-1/4"}
         renderItem={(i) => (
           <button
             type="button"
@@ -684,6 +706,34 @@ function GallerySection({
   );
 }
 
+/** Botón que baja suavemente hasta «Qué vas a recibir». */
+function ReceiveButton() {
+  const go = () => {
+    document.getElementById(RECEIVE_ID)?.scrollIntoView({ behavior: "smooth", block: "start" });
+  };
+  return (
+    <button
+      type="button"
+      onClick={go}
+      className="focus-ring group mt-6 flex w-full items-center justify-center gap-2.5 rounded-full border border-gold bg-gold/10 px-5 py-3 font-ui text-sm font-medium uppercase tracking-wide text-gold-pale transition hover:bg-gold hover:text-noir-bg"
+    >
+      Ver qué vas a recibir
+      <svg
+        viewBox="0 0 20 20"
+        fill="none"
+        stroke="currentColor"
+        strokeWidth="2"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+        className="h-4 w-4 transition-transform group-hover:translate-y-0.5"
+        aria-hidden="true"
+      >
+        <path d="M5 8l5 5 5-5" />
+      </svg>
+    </button>
+  );
+}
+
 /** Para quién es, qué vas a recibir y testimonios (textos de la colección o del producto). */
 function ContentSections({ product, Heading }: { product: ProductViewModel; Heading: "h2" | "h3" }) {
   const SectionTag = Heading;
@@ -702,7 +752,7 @@ function ContentSections({ product, Heading }: { product: ProductViewModel; Head
       )}
 
       {product.contentHighlights.length > 0 && (
-        <section className={SECTION_CLASS}>
+        <section id={RECEIVE_ID} className={`${SECTION_CLASS} scroll-mt-24`}>
           <SectionTag className={SECTION_TITLE_CLASS}>Qué vas a recibir</SectionTag>
           <ul role="list" className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
             {product.contentHighlights.map((h, i) => (
@@ -796,10 +846,18 @@ function FaqAndShare({
   product,
   Heading,
   shareUrl,
+  bottomBuy,
+  bottomBuyTitle = "¿Listo para adquirirlo?",
+  share,
 }: {
   product: ProductViewModel;
   Heading: "h2" | "h3";
   shareUrl: string;
+  // Botones de compra que van al final de la ficha, entre las preguntas y «Compartir».
+  bottomBuy?: ReactNode;
+  bottomBuyTitle?: string;
+  // Para compartir un diseño puntual (su enlace, su título y su portada) en lugar de la colección.
+  share?: { heading: string; url: string; title: string; image: string | null };
 }) {
   const SectionTag = Heading;
   return (
@@ -829,9 +887,20 @@ function FaqAndShare({
         </section>
       )}
 
+      {bottomBuy && (
+        <section className={SECTION_CLASS} aria-label="Comprar">
+          <SectionTag className={SECTION_TITLE_CLASS}>{bottomBuyTitle}</SectionTag>
+          {bottomBuy}
+        </section>
+      )}
+
       <section className={SECTION_CLASS}>
-        <SectionTag className={SECTION_TITLE_CLASS}>Compartir</SectionTag>
-        <ShareButtons url={shareUrl} title={`${product.title} — Zodiac Noir`} image={product.coverImage ?? product.heroImage} />
+        <SectionTag className={SECTION_TITLE_CLASS}>{share?.heading ?? "Compartir"}</SectionTag>
+        <ShareButtons
+          url={share?.url ?? shareUrl}
+          title={share?.title ?? `${product.title} — Zodiac Noir`}
+          image={share ? share.image : product.coverImage ?? product.heroImage}
+        />
       </section>
 
     </>
@@ -913,14 +982,21 @@ function SingleProduct({ product, titleAs = "h2", shareUrl, pageHref, onClose, o
           <DescriptionIntro description={product.description} parts={parts} />
 
           <BuyPanel product={product} />
+
+          <GallerySection images={product.galleryImages} title={product.title} Heading={SectionTag} compact />
+          {product.contentHighlights.length > 0 && <ReceiveButton />}
         </div>
       </div>
 
       <DescriptionSection description={product.description} parts={parts} Heading={SectionTag} title="Lo que incluye este producto" />
 
       <ContentSections product={product} Heading={SectionTag} />
-      <GallerySection images={product.galleryImages} title={product.title} Heading={SectionTag} />
-      <FaqAndShare product={product} Heading={SectionTag} shareUrl={shareUrl} />
+      <FaqAndShare
+        product={product}
+        Heading={SectionTag}
+        shareUrl={shareUrl}
+        bottomBuy={<BuyPanel product={product} variant="wide" />}
+      />
       <RelatedProducts items={related ?? []} />
     </div>
   );
@@ -947,7 +1023,6 @@ function DesignCard({
   index,
   total,
   cardHeading,
-  shareUrl,
   onBack,
 }: {
   collection: ProductViewModel;
@@ -955,7 +1030,6 @@ function DesignCard({
   index: number;
   total: number;
   cardHeading: "h2" | "h3";
-  shareUrl: string;
   onBack: () => void;
 }) {
   const CardTitle = cardHeading;
@@ -1012,19 +1086,11 @@ function DesignCard({
           )}
 
           <BuyPanel product={buyProduct} showReview={false} />
+
+          <GallerySection images={design.galleryImages} title={`${collection.title} — ${name}`} Heading={SubTag} compact />
+          {collection.contentHighlights.length > 0 && <ReceiveButton />}
         </div>
       </div>
-
-      <GallerySection images={design.galleryImages} title={`${collection.title} — ${name}`} Heading={SubTag} />
-
-      <section className={SECTION_CLASS}>
-        <SubTag className={SECTION_TITLE_CLASS}>Compartir este diseño</SubTag>
-        <ShareButtons
-          url={designShareUrl(shareUrl, design.slug)}
-          title={`${collection.title} — ${name} — Zodiac Noir`}
-          image={design.coverImage ?? design.heroImage}
-        />
-      </section>
     </article>
   );
 }
@@ -1056,6 +1122,14 @@ function CollectionProduct({
   const openIndex = designs.findIndex((d) => d.slug === openSlug);
   const openDesign = openIndex >= 0 ? designs[openIndex] : null;
 
+  // Diseño que se compra desde la ficha base (arriba) y desde el final de la página.
+  const [buySlug, setBuySlug] = useState<string | null>(
+    () => pickInitialDesign(designs, initialDesignSlug)?.slug ?? null
+  );
+  const buyDesign = designs.find((d) => d.slug === buySlug) ?? null;
+  const buyProduct = buyDesign ? mergeDesign(product, buyDesign) : null;
+  const buyName = buyDesign ? buyDesign.variantLabel || buyDesign.title : "";
+
   const scrollToDesign = (slug: string) => {
     window.setTimeout(() => {
       document.getElementById(`diseno-${slug}`)?.scrollIntoView({ behavior: "smooth", block: "start" });
@@ -1073,6 +1147,7 @@ function CollectionProduct({
 
   const openDesignCard = (slug: string) => {
     setOpenSlug(slug);
+    setBuySlug(slug);
     setUrlDesign(slug);
     scrollToDesign(slug);
   };
@@ -1134,6 +1209,44 @@ function CollectionProduct({
           <Title className="font-display text-2xl leading-tight text-gold-pale sm:text-3xl">{product.title}</Title>
 
           <DescriptionIntro description={product.description} parts={parts} />
+
+          {buyProduct && (
+            <div className="mt-6">
+              {designs.length > 1 && (
+                <div role="group" aria-label="Elige el diseño que quieres adquirir">
+                  <p className="mb-2 font-ui text-xs uppercase tracking-wide text-gold-dim">Elige tu diseño</p>
+                  <div className="flex flex-wrap gap-2">
+                    {designs.map((d) => {
+                      const selected = d.slug === buySlug;
+                      return (
+                        <button
+                          key={d.id}
+                          type="button"
+                          aria-pressed={selected}
+                          onClick={() => setBuySlug(d.slug)}
+                          className={`focus-ring rounded-full border px-4 py-1.5 font-ui text-sm transition ${
+                            selected
+                              ? "border-gold bg-gold text-noir-bg"
+                              : "border-gold/40 text-gold-pale hover:border-gold hover:bg-gold/10"
+                          }`}
+                        >
+                          {d.variantLabel || d.title}
+                        </button>
+                      );
+                    })}
+                  </div>
+                </div>
+              )}
+              <BuyPanel product={buyProduct} showReview={false} variant="tight" />
+              <button
+                type="button"
+                onClick={() => buySlug && openDesignCard(buySlug)}
+                className="focus-ring mt-3 font-body text-sm italic text-gold-pale underline decoration-gold underline-offset-4 hover:text-gold"
+              >
+                Ver la ficha completa de este diseño ↓
+              </button>
+            </div>
+          )}
         </div>
       </div>
 
@@ -1153,7 +1266,6 @@ function CollectionProduct({
           index={openIndex}
           total={designs.length}
           cardHeading={SectionTag}
-          shareUrl={shareUrl}
           onBack={closeDesignCard}
         />
       )}
@@ -1177,6 +1289,18 @@ function CollectionProduct({
         product={{ ...product, faq: faqForDesign(product, openDesign) }}
         Heading={SectionTag}
         shareUrl={shareUrl}
+        bottomBuy={buyProduct ? <BuyPanel product={buyProduct} showReview={false} variant="wide" /> : undefined}
+        bottomBuyTitle={buyName ? `¿Listo para adquirirlo? · ${buyName}` : undefined}
+        share={
+          openDesign
+            ? {
+                heading: "Comparte este diseño con alguien más",
+                url: designShareUrl(shareUrl, openDesign.slug),
+                title: `${product.title} — ${openDesign.variantLabel || openDesign.title} — Zodiac Noir`,
+                image: openDesign.coverImage ?? openDesign.heroImage,
+              }
+            : undefined
+        }
       />
       <RelatedProducts items={related ?? []} />
     </div>
