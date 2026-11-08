@@ -1112,6 +1112,7 @@ function CollectionProduct({
   const designs = product.designs;
   const parts = useDescriptionParts(product.description);
   const mountedAt = useRef(Date.now());
+  const topRef = useRef<HTMLDivElement>(null);
 
   // Diseño abierto (su ficha completa aparece debajo de las tarjetas). Viene del enlace ?diseno=... si lo trae.
   const [openSlug, setOpenSlug] = useState<string | null>(() =>
@@ -1170,9 +1171,10 @@ function CollectionProduct({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [initialDesignSlug]);
 
-  // Dentro de /tienda: al abrir la colección, la pantalla baja sola hasta los diseños (si no viene un diseño puntual en el enlace).
+  // Dentro de /tienda: al abrir la colección, la pantalla se acomoda al comienzo de la ficha
+  // (título, «Elige tu diseño» y botones de compra), salvo que el enlace traiga un diseño puntual.
   const scrollToDesigns = () => {
-    document.getElementById("disenos-de-la-coleccion")?.scrollIntoView({ behavior: "smooth", block: "start" });
+    topRef.current?.scrollIntoView({ behavior: "smooth", block: "start" });
   };
   const autoScroll = Boolean(onClose) && !initialDesignSlug;
   useEffect(() => {
@@ -1187,7 +1189,7 @@ function CollectionProduct({
   };
 
   return (
-    <div>
+    <div ref={topRef} className="scroll-mt-36 sm:scroll-mt-24">
       <StoreViewTracker kind="product" slug={product.slug} />
       <TopLinks pageHref={pageHref} onClose={onClose} />
 
