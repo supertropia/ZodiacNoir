@@ -7,6 +7,9 @@ import { getReadingsEnabled } from "@/lib/site-settings";
 import { requireAdminSession } from "@/lib/require-admin";
 import { createPaypalOrder, getSiteUrl, isPaypalConfigured } from "@/lib/paypal";
 import { canUsePaypal } from "@/lib/paypal-access";
+import { getServerSession } from "next-auth";
+import { authOptions } from "@/lib/auth";
+import { discountedUsd, getMemberDiscounts } from "@/lib/member-discount";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -42,6 +45,12 @@ export async function POST(req: Request) {
     if (!service.published && !isAdmin) {
       return NextResponse.json({ error: "Esta lectura todavía no está disponible." }, { status: 403 });
     }
+
+    // Descuento de miembro: solo con la sesión iniciada y una membresía activa. Se calcula acá, en el
+    // servidor, sobre el precio de lista; lo que llegue desde el navegador no se toma en cuenta.
+    const viewer = await getServerSession(authOptions);
+    const { readingsPct } = await getMemberDiscounts(viewer?.user?.email ?? null);
+    const finalUsd = discountedUsd(service.priceUsd, readingsPct);
 
     const recentPending = await prisma.readingOrder.count({
       where: {
@@ -89,7 +98,7 @@ export async function POST(req: Request) {
           partnerBirthTime: data.partnerBirthTime,
           partnerBirthTimeMode: data.partnerBirthTimeMode,
           partnerBirthPlace: data.partnerBirthPlace,
-          priceUsd: service.priceUsd,
+          priceUsd: finalUsd,
           exchangeRate: 0,
           priceArs: 0,
         },
@@ -98,7 +107,7 @@ export async function POST(req: Request) {
       try {
         const siteUrl = getSiteUrl();
         const created = await createPaypalOrder({
-          amountUsd: service.priceUsd,
+          amountUsd: finalUsd,
           description: `${service.name} — Zodiac Noir`,
           customId: `reading:${paypalOrder.id}`,
           returnUrl: `${siteUrl}/api/paypal/return?kind=reading&ref=${encodeURIComponent(paypalOrder.id)}`,
@@ -120,7 +129,7 @@ export async function POST(req: Request) {
         { status: 503 }
       );
     }
-    const priceArs = usdToArs(service.priceUsd, quote.rate);
+    const priceArs = usdToArs(finalUsd, quote.rate);
 
     const order = await prisma.readingOrder.create({
       data: {
@@ -141,7 +150,7 @@ export async function POST(req: Request) {
         partnerBirthTime: data.partnerBirthTime,
         partnerBirthTimeMode: data.partnerBirthTimeMode,
         partnerBirthPlace: data.partnerBirthPlace,
-        priceUsd: service.priceUsd,
+        priceUsd: finalUsd,
         exchangeRate: quote.rate,
         priceArs,
       },
