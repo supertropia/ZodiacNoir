@@ -1,6 +1,6 @@
 import { prisma, safeQuery } from "@/lib/prisma";
 import { viewDayKey, viewDayKeyDaysAgo } from "@/lib/views";
-import { getReadingService } from "@/lib/lecturas";
+import { loadServiceNames } from "@/lib/reading-services";
 
 /**
  * Ventas para el panel (Panel → Ventas): reúne las compras de productos, las membresías y las lecturas,
@@ -69,6 +69,8 @@ export type SalesInput = {
     paidAt: Date | null;
     createdAt: Date;
   }[];
+  /** Nombre de cada servicio de lecturas, por su identificador. */
+  serviceNames: Map<string, string>;
 };
 
 export type SalesData = {
@@ -129,7 +131,7 @@ export function buildSales(input: SalesInput): SalesData {
       id: `r-${r.id}`,
       date: r.paidAt ?? r.createdAt,
       kind: "lectura",
-      item: getReadingService(r.service)?.name ?? "Lectura",
+      item: input.serviceNames.get(r.service) ?? "Lectura",
       email: r.email,
       provider: r.provider,
       stateLabel: refunded ? "Devuelta" : r.status === "delivered" ? "Entregada" : "Pagada · por entregar",
@@ -222,7 +224,8 @@ export async function getSalesData(): Promise<SalesData & { failed: boolean }> {
         })
       ),
     ]);
-    return { ...buildSales({ purchases, subscriptions, readings }), failed: false };
+    const serviceNames = await loadServiceNames();
+    return { ...buildSales({ purchases, subscriptions, readings, serviceNames }), failed: false };
   } catch (error) {
     console.error("No se pudieron leer las ventas:", error);
     return { rows: [], pendingMemberships: 0, failed: true };
