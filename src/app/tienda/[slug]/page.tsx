@@ -15,6 +15,7 @@ import { TRACKING_PARAMS } from "@/lib/traffic-sources";
 import { buildProductJsonLd, summarize } from "@/lib/product-seo";
 import { serializeJsonLd } from "@/lib/seo";
 import { getUsdArsQuote } from "@/lib/exchange-rate";
+import { getMemberDiscounts, storeDiscountView } from "@/lib/member-discount";
 import { getPaypalVisibility } from "@/lib/paypal-access";
 
 export const dynamic = "force-dynamic";
@@ -110,7 +111,14 @@ export default async function ProductPage({
   const email = session?.user?.email ?? null;
   const quote = await getUsdArsQuote();
   const paypal = await getPaypalVisibility();
-  const view = await toProductViewModel(product, email, "/tienda?compra=1", { fxRate: quote?.rate ?? null, paypal }, designs);
+  const discounts = await getMemberDiscounts(email);
+  const view = await toProductViewModel(
+    product,
+    email,
+    "/tienda?compra=1",
+    { fxRate: quote?.rate ?? null, paypal, discount: storeDiscountView(discounts) },
+    designs
+  );
 
   const categoryChain = await getVisibleCategoryChain(product.categoryId);
 
