@@ -3,7 +3,8 @@ import Link from "next/link";
 import { authOptions } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
 import { CancelMembershipButton } from "@/components/membership/CancelMembershipButton";
-import { formatArgentinaDateTime, getReadingService } from "@/lib/lecturas";
+import { formatArgentinaDateTime } from "@/lib/lecturas";
+import { loadServiceNames } from "@/lib/reading-services";
 import { getReadingsEnabled } from "@/lib/site-settings";
 
 export const metadata = { title: "Mi cuenta" };
@@ -49,6 +50,7 @@ export default async function MiCuentaPage() {
   // Con las lecturas ocultas, la sección solo aparece para quien ya tiene algún pedido.
   const readingsEnabled = await getReadingsEnabled();
   const showReadings = readingsEnabled || readings.length > 0;
+  const serviceNames = await loadServiceNames();
 
   return (
     <div className="mx-auto max-w-2xl px-5 py-16">
@@ -121,7 +123,7 @@ export default async function MiCuentaPage() {
             {readings.map((r) => (
               <li key={r.id} className="flex items-center justify-between gap-4 font-ui text-sm text-gold-pale/85">
                 <span>
-                  {getReadingService(r.service)?.name ?? "Lectura"}
+                  {serviceNames.get(r.service) ?? "Lectura"}
                   {r.status === "paid" && r.deliverBy ? (
                     <span className="block text-xs text-gold-dim">
                       En preparación · te llega a más tardar el {formatArgentinaDateTime(r.deliverBy)}
