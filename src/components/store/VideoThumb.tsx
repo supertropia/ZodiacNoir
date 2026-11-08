@@ -78,7 +78,7 @@ export function VideoThumb({
           </div>
           <div className="flex flex-1 items-center justify-center overflow-y-auto px-4 pb-6">
             <div className="w-full max-w-4xl">
-              <ProductVideo key={src} src={src} title={title} />
+              <ProductVideo key={src} src={src} title={title} autoPlay />
             </div>
           </div>
         </div>
