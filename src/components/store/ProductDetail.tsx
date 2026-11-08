@@ -775,10 +775,17 @@ function faqForDesign(collection: ProductViewModel, open: ProductViewModel | nul
         (x, y) => y.length - x.length
       )
     : [];
+  // El nombre de la colección seguido de un nombre corto («Calendario Astrológico 2027 · Marfil y Oro»):
+  // se cambia completo por el nombre del diseño abierto (o de la colección si no hay ninguno).
+  const escaped = collection.title.trim().replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+  const withSuffix = escaped
+    ? new RegExp(`${escaped}\\s*[·•|–—-]\\s*[A-Za-zÁÉÍÓÚÜÑáéíóúüñ ]{2,32}?(?=\\s*[?.,;:!)¿\\n]|$)`, "g")
+    : null;
   const adapt = (text: string) => {
     let out = text;
     for (const t of titles) out = out.split(t).join(titleTarget);
     for (const l of labels) out = out.split(l).join(labelTarget as string);
+    if (withSuffix) out = out.replace(withSuffix, () => titleTarget);
     return out.split("{diseno}").join(open ? open.variantLabel || open.title : collection.title);
   };
   return collection.faq.map((item) => ({ ...item, question: adapt(item.question), answer: adapt(item.answer) }));
