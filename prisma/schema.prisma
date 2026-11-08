@@ -407,6 +407,23 @@ model PageView {
   @@index([path])
 }
 
+// Visitas de TODO el sitio por país, un número por día, página y país (sin datos personales).
+// country = código de país de 2 letras que informa Vercel ("AR", "MX", "ES"…), o "XX" si no se pudo saber.
+// Nunca se guarda la dirección IP. Se suma desde /api/track junto con PageView y se lee en el panel.
+model PageViewCountry {
+  id      String @id @default(cuid())
+  // Día en horario de Argentina, formato AAAA-MM-DD
+  day     String
+  path    String
+  country String
+  views   Int    @default(0)
+  entries Int    @default(0)
+
+  @@unique([day, path, country])
+  @@index([day])
+  @@index([path])
+}
+
 // ---------------------------------------------------------------------------------------------
 // Comentarios en los artículos del blog (hay que iniciar sesión para comentar).
 // ---------------------------------------------------------------------------------------------
