@@ -7,6 +7,8 @@ import { getReadingsEnabled } from "@/lib/site-settings";
 import { ChartWheel } from "@/components/lecturas/ChartWheel";
 import { LecturasShop, type ShopService } from "@/components/lecturas/LecturasShop";
 import { getUsdArsQuote, usdToArs } from "@/lib/exchange-rate";
+import { discountedUsd } from "@/lib/discount-math";
+import { getMemberDiscounts, readingsDiscountView } from "@/lib/member-discount";
 import { getPaypalVisibility } from "@/lib/paypal-access";
 import { READING_DELIVERY_WINDOW, type ReadingServiceKey } from "@/lib/lecturas";
 import { loadReadingServices } from "@/lib/reading-services";
@@ -135,6 +137,7 @@ export default async function LecturasPage({
 
   const quote = await getUsdArsQuote();
   const paypal = await getPaypalVisibility();
+  const memberDiscount = readingsDiscountView(await getMemberDiscounts(session?.user?.email ?? null));
 
   // El público ve los servicios publicados; la administración también ve los ocultos, para probarlos.
   const readingServices = await loadReadingServices({ includeHidden: isAdmin });
@@ -144,6 +147,9 @@ export default async function LecturasPage({
     eyebrow: s.eyebrow,
     priceUsd: s.priceUsd,
     priceArs: quote ? usdToArs(s.priceUsd, quote.rate) : null,
+    memberPriceUsd: memberDiscount.pct > 0 ? discountedUsd(s.priceUsd, memberDiscount.pct) : null,
+    memberPriceArs:
+      memberDiscount.pct > 0 && quote ? usdToArs(discountedUsd(s.priceUsd, memberDiscount.pct), quote.rate) : null,
     summary: s.summary,
     description: s.description,
     includes: s.includes,
@@ -280,6 +286,7 @@ export default async function LecturasPage({
           rateLabel={quote ? `1 USD = ARS ${Math.round(quote.rate).toLocaleString("es-AR")}` : null}
           paymentCancelled={searchParams?.pago === "error"}
           paypal={paypal}
+          memberDiscount={memberDiscount}
         />
       </section>
 
