@@ -21,7 +21,7 @@ const ERROR_MESSAGES: Record<string, string> = {
   NombreInvalido:
     "Escribí tu nombre y apellido usando solo letras (se permiten tildes, espacios, guiones y apóstrofes).",
   NoCuenta: "No encontramos una cuenta con ese correo. Elegí «Crear cuenta» para registrarte.",
-  EmailInvalido: "Ese correo no parece válido. Revisá que esté bien escrito.",
+  EmailInvalido: "Asegúrate de ingresar un correo electrónico válido.",
   EmailTemporal: "No aceptamos correos temporales. Usá tu correo habitual.",
   EmailTypo:
     "Parece haber un error de tipeo en el dominio de tu correo (por ejemplo, «gmial» en lugar de «gmail»). Revisalo e intentá de nuevo.",
