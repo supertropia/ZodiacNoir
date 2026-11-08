@@ -7,7 +7,8 @@ import { SocialLinks } from "@/components/SocialLinks";
 import { prisma, safeQuery } from "@/lib/prisma";
 import { livePublicationFilter } from "@/lib/publication";
 import { signs } from "@/data/signs";
-import { READING_DELIVERY_WINDOW, READING_SERVICES, formatUsd } from "@/lib/lecturas";
+import { READING_DELIVERY_WINDOW, formatUsd } from "@/lib/lecturas";
+import { loadReadingServices } from "@/lib/reading-services";
 import { getReadingsEnabled } from "@/lib/site-settings";
 import { getPublicHomeAnnouncement } from "@/lib/announcements";
 import { HomeAnnouncementCard } from "@/components/HomeAnnouncementCard";
@@ -32,6 +33,7 @@ export default async function HomePage() {
   );
   // Las lecturas solo se muestran en la portada cuando se publican desde el panel.
   const readingsEnabled = await getReadingsEnabled();
+  const readingServices = readingsEnabled ? await loadReadingServices() : [];
   // La novedad (agendas en Amazon) solo se muestra cuando se activa desde el panel; si no, la portada queda igual que siempre.
   const announcement = await getPublicHomeAnnouncement();
 
@@ -133,7 +135,7 @@ export default async function HomePage() {
       )}
 
       {/* Lecturas personalizadas: solo visibles cuando se publican desde el panel */}
-      {readingsEnabled && (
+      {readingsEnabled && readingServices.length > 0 && (
       <>
       <section className="mx-auto max-w-6xl px-5 py-16" aria-labelledby="home-lecturas">
         <div className="max-w-2xl">
@@ -146,8 +148,8 @@ export default async function HomePage() {
             {READING_DELIVERY_WINDOW} desde la confirmación del pago.
           </p>
         </div>
-        <div className="mt-8 grid gap-6 md:grid-cols-2">
-          {READING_SERVICES.map((s) => (
+        <div className="mt-8 grid gap-6 md:grid-cols-2 lg:grid-cols-3">
+          {readingServices.map((s) => (
             <Link
               key={s.key}
               href={`/lecturas?servicio=${s.key}#pedido`}
