@@ -1,24 +1,15 @@
 import type { Metadata, Viewport } from "next";
 import Script from "next/script";
-import { Cinzel, Cormorant_Garamond, Jost } from "next/font/google";
 import "./globals.css";
 import { Providers } from "@/components/Providers";
 import { Header } from "@/components/Header";
 import { Footer } from "@/components/Footer";
 import { CopyProtection } from "@/components/CopyProtection";
 import { SiteTracker } from "@/components/SiteTracker";
+import { SessionGuard } from "@/components/SessionGuard";
 import { getServerSession } from "next-auth";
 import { authOptions } from "@/lib/auth";
 import { isAdminEmail } from "@/lib/admin";
-
-const cinzel = Cinzel({ subsets: ["latin"], variable: "--font-cinzel", weight: ["400", "600", "700"] });
-const cormorant = Cormorant_Garamond({
-  subsets: ["latin"],
-  variable: "--font-cormorant",
-  weight: ["400", "500", "600", "700"],
-  style: ["normal", "italic"],
-});
-const jost = Jost({ subsets: ["latin"], variable: "--font-jost", weight: ["400", "500", "600"] });
 
 // Sin esto, los navegadores de celular asumen que el sitio está pensado para
 // escritorio (~980px de ancho) y lo "achican a la fuerza" para que entre en
@@ -54,7 +45,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
   const allowCopy = email === "zodiac.noir1@gmail.com" || isAdminEmail(email);
 
   return (
-    <html lang="es" data-theme="day" data-fontsize="md" className={`${cinzel.variable} ${cormorant.variable} ${jost.variable}`}>
+    <html lang="es" data-theme="day" data-fontsize="md">
       <body className="bg-velvet min-h-screen font-body">
         <CopyProtection allowCopy={allowCopy} />
         {process.env.NEXT_PUBLIC_ADSENSE_CLIENT && (
@@ -67,6 +58,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
         )}
         <Providers>
           <SiteTracker />
+          <SessionGuard />
           <Header />
           <main>{children}</main>
           <Footer />
