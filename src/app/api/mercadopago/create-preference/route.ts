@@ -4,6 +4,7 @@ import { authOptions } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
 import { createPreference } from "@/lib/mercadopago";
 import { getUsdArsQuote, usdToArs } from "@/lib/exchange-rate";
+import { discountedArs, discountedUsd, getMemberDiscounts } from "@/lib/member-discount";
 
 export const dynamic = "force-dynamic";
 
@@ -19,6 +20,12 @@ export async function POST(req: Request) {
       return NextResponse.json({ error: "Producto no encontrado." }, { status: 404 });
     }
 
+    // Descuento de miembro: solo si la persona inició sesión y tiene una membresía activa. Se calcula acá,
+    // en el servidor, sobre el precio de lista; lo que llegue desde el navegador no se toma en cuenta.
+    const session = await getServerSession(authOptions);
+    const buyerEmail = session?.user?.email ?? null;
+    const { storePct } = await getMemberDiscounts(buyerEmail);
+
     // El precio se publica en dólares: Mercado Pago cobra en pesos y no convierte monedas, así que
     // la conversión (dólar blue + margen) se hace acá, en el servidor, justo antes de cobrar.
     // Los productos viejos que solo tienen precio en pesos siguen cobrándose con ese monto.
@@ -31,18 +38,15 @@ export async function POST(req: Request) {
           { status: 503 }
         );
       }
-      priceArs = usdToArs(product.priceUsd, quote.rate);
+      priceArs = usdToArs(discountedUsd(product.priceUsd, storePct), quote.rate);
     } else if (product.priceArs) {
-      priceArs = product.priceArs;
+      priceArs = discountedArs(product.priceArs, storePct);
     } else {
       return NextResponse.json(
         { error: "Este producto no tiene precio configurado para Mercado Pago." },
         { status: 400 }
       );
     }
-
-    const session = await getServerSession(authOptions);
-    const buyerEmail = session?.user?.email ?? null;
 
     const preference = await createPreference({
       productId: product.id,
