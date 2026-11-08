@@ -5,6 +5,7 @@ import { estimateReadingMinutes, slugify } from "@/lib/slugify";
 import { sanitizeArticleHtml, htmlToPlainText } from "@/lib/sanitize-html";
 import { parsePublishDate, resolvePublishedAt } from "@/lib/publication";
 import { normalizeSeoFields } from "@/lib/seo";
+import { normalizeVideoField } from "@/lib/youtube";
 import { DRAFT_DEFAULT_CATEGORY, DRAFT_TITLE_PLACEHOLDER, makeDraftSlug } from "@/lib/draft";
 
 export async function GET(_req: Request, { params }: { params: { id: string } }) {
@@ -54,6 +55,11 @@ export async function PUT(req: Request, { params }: { params: { id: string } }) 
       return NextResponse.json({ error: seo.error }, { status: 400 });
     }
 
+    const video = normalizeVideoField(body.videoUrl);
+    if (!video.ok) {
+      return NextResponse.json({ error: video.error }, { status: 400 });
+    }
+
     const current = await safeQuery(() => prisma.article.findUnique({ where: { id: params.id } }));
     if (!current) return NextResponse.json({ error: "No encontrado" }, { status: 404 });
 
@@ -95,6 +101,7 @@ export async function PUT(req: Request, { params }: { params: { id: string } }) 
         }),
         featuredProductId: featuredProductId || null,
         isPremium: Boolean(isPremium),
+        videoUrl: video.value,
         ...seo.data,
       },
     }));
