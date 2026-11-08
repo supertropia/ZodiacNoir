@@ -35,6 +35,7 @@ export default async function EditArticlePage({ params }: { params: { id: string
           publishedAt: article.publishedAt ? article.publishedAt.toISOString() : "",
           featuredProductId: article.featuredProductId ?? "",
           isPremium: article.isPremium,
+          videoUrl: article.videoUrl ?? "",
           metaTitle: article.metaTitle ?? "",
           metaDescription: article.metaDescription ?? "",
           focusKeyword: article.focusKeyword ?? "",
