@@ -94,6 +94,10 @@ model MembershipPlan {
   paypalPlanUsd  Float?
   featured       Boolean        @default(false)
   benefits       String
+  // Descuentos para miembros con este plan, en porcentaje (0 = sin descuento). Se aplican solos al comprar
+  // en la tienda y al pedir una lectura, siempre sobre el precio de lista.
+  storeDiscountPct    Int            @default(0)
+  readingsDiscountPct Int            @default(0)
   createdAt      DateTime       @default(now())
   subscriptions  Subscription[]
 }
