@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { prisma, safeQuery } from "@/lib/prisma";
 import { requireAdminSession } from "@/lib/require-admin";
+import { isNoTrackDevice } from "@/lib/no-track";
 import { isLikelyBot } from "@/lib/views";
 import { productTarget, recordStoreView, STORE_PAGE_TARGET } from "@/lib/store-views";
 
@@ -22,7 +23,7 @@ export async function POST(req: Request) {
     const kind = body?.kind;
     if (kind !== "page" && kind !== "product") return NextResponse.json({ counted: false });
 
-    if (await requireAdminSession()) {
+    if (isNoTrackDevice() || (await requireAdminSession())) {
       return NextResponse.json({ counted: false });
     }
 
