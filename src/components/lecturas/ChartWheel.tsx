@@ -43,7 +43,7 @@ export function ChartWheel({ size = 360, className = "" }: { size?: number; clas
               dominantBaseline="central"
               fontSize="19"
               className="fill-gold"
-              style={{ fontFamily: "var(--font-cinzel), serif" }}
+              style={{ fontFamily: "var(--font-sans)" }}
             >
               {sign.glyph}
               {"︎"}
