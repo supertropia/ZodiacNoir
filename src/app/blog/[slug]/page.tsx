@@ -13,6 +13,11 @@ import { ProductsCarousel } from "@/components/store/ProductsCarousel";
 import { ArticlePaywall } from "@/components/ArticlePaywall";
 import { ArticleTableOfContents } from "@/components/ArticleTableOfContents";
 import { ArticleNewsletterCard, NewsletterPopup } from "@/components/ArticleNewsletter";
+import { ArticleVideo } from "@/components/ArticleVideo";
+import { ArticleComments, type CommentView } from "@/components/ArticleComments";
+import { displayName, formatCommunityDate } from "@/lib/community";
+import { isAdminEmail } from "@/lib/admin";
+import { parseYoutubeId, youtubeEmbedUrl, youtubeThumbnail } from "@/lib/youtube";
 import { sanitizeArticleHtml, htmlToPlainText } from "@/lib/sanitize-html";
 import { ensureHtmlContent } from "@/lib/legacy-content";
 import { buildTableOfContents } from "@/lib/toc";
@@ -106,6 +111,26 @@ export default async function ArticlePage({ params }: { params: { slug: string }
     faq,
   });
 
+  // Video de YouTube (si el artículo tiene uno) y comentarios.
+  const videoId = parseYoutubeId(article.videoUrl);
+  const commentRows = await safeQuery(() =>
+    prisma.articleComment.findMany({
+      where: { articleId: article.id, hidden: false },
+      orderBy: { createdAt: "asc" },
+      take: 300,
+      include: { user: { select: { id: true, name: true } } },
+    })
+  );
+  const viewerId = (session?.user as { id?: string } | undefined)?.id ?? null;
+  const comments: CommentView[] = commentRows.map((c) => ({
+    id: c.id,
+    name: displayName(c.user.name, "Lector/a de Zodiac Noir"),
+    body: c.body,
+    date: formatCommunityDate(c.createdAt),
+    parentId: c.parentId,
+    mine: viewerId !== null && c.userId === viewerId,
+  }));
+
   const related = await safeQuery(() =>
     prisma.article.findMany({
       where: { ...livePublicationFilter(), category: article.category, NOT: { slug: article.slug } },
@@ -177,6 +202,26 @@ export default async function ArticlePage({ params }: { params: { slug: string }
 
       <ArticleTableOfContents headings={headings} locked={isLocked} />
 
+      {videoId && !isLocked && (
+        <>
+          <script
+            type="application/ld+json"
+            dangerouslySetInnerHTML={{
+              __html: serializeJsonLd({
+                "@context": "https://schema.org",
+                "@type": "VideoObject",
+                name: article.title,
+                description: article.metaDescription || article.excerpt,
+                thumbnailUrl: [youtubeThumbnail(videoId)],
+                uploadDate: (article.publishedAt ?? article.createdAt).toISOString(),
+                embedUrl: youtubeEmbedUrl(videoId),
+              }),
+            }}
+          />
+          <ArticleVideo videoId={videoId} title={article.title} />
+        </>
+      )}
+
       {isLocked ? (
         <>
           <p className="prose-zodiac mt-10 font-body text-xl leading-relaxed text-gold-pale/90">
@@ -207,6 +252,16 @@ export default async function ArticlePage({ params }: { params: { slug: string }
             ))}
           </div>
         </section>
+      )}
+
+      {!isLocked && (
+        <ArticleComments
+          slug={article.slug}
+          comments={comments}
+          loggedIn={Boolean(email)}
+          isAdmin={isAdminEmail(email)}
+          loginHref={`/ingresar?volver=${encodeURIComponent(`/blog/${article.slug}#comentarios`)}`}
+        />
       )}
 
       <ArticleNewsletterCard />
