@@ -1,53 +1,488 @@
-Subject: Tus informes de Carta Natal y Revolución Solar - Zodiac Noir
+// Zodiac Noir — modelo de datos
+// Motor recomendado: PostgreSQL (Vercel Postgres, Neon o Supabase)
 
-Mi querido Oswald:
+generator client {
+  provider = "prisma-client-js"
+}
 
-Qué lindo día para ti también. Muchas gracias por tu interés y por confiar en mí para trabajar tu carta natal. ♥
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
 
-Actualmente estoy agendando, así que si te interesa, solo tienes que confirmarme qué informe quieres y será un placer realizarlo.
+model User {
+  id            String    @id @default(cuid())
+  name          String?
+  email         String?   @unique
+  emailVerified DateTime?
+  image         String?
+  createdAt     DateTime  @default(now())
+  accounts      Account[]
+  sessions      Session[]
+  articleComments   ArticleComment[]
+  communityPosts    CommunityPost[]
+  communityComments CommunityComment[]
+  communityHearts   CommunityHeart[]
+}
 
-QUÉ OFREZCO
-Elaboro dos informes personalizados:
-• Carta natal: un análisis profundo de tu mapa natal. Te cuento paso a paso qué significa cada posición planetaria, los aspectos, y la influencia de cada signo y casa, con tus fortalezas, tus desafíos y consejos orientadores para cada tema.
-• Revolución solar: el análisis de la energía disponible desde tu cumpleaños hasta el siguiente. Permite detectar oportunidades y posibles dificultades del año que comienza.
+model Account {
+  id                String  @id @default(cuid())
+  userId            String
+  type              String
+  provider          String
+  providerAccountId String
+  refresh_token     String? @db.Text
+  access_token      String? @db.Text
+  expires_at        Int?
+  token_type        String?
+  scope             String?
+  id_token          String? @db.Text
+  session_state     String?
 
-QUÉ NECESITO DE TI
-Para cualquiera de los dos informes:
-1. Fecha de nacimiento.
-2. Ciudad de nacimiento.
-3. Hora exacta de nacimiento (preferiblemente la que figura en el acta). Si no estás seguro de la hora, necesito que me lo aclares con honestidad: el informe puede hacerse igual, pero no podremos acceder a datos como tu ascendente.
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
 
-Si eliges la Revolución solar, además necesito saber dónde estás o estuviste el día de tu último cumpleaños (o el próximo, si aún no lo cumpliste), porque es un dato clave para calcularla.
+  @@unique([provider, providerAccountId])
+}
 
-LO MÁS IMPORTANTE: TUS PREGUNTAS
-La clave del informe es que me cuentes qué parte de tu vida te inquieta hoy y qué te gustaría conocer de ti mismo. Algunos ejemplos:
-• ¿Por qué cierto tema me cuesta tanto?
-• Tengo una dificultad y no sé cómo resolverla.
-• ¿Qué energías se movilizan este año en mi trabajo, mis viajes o mis vínculos?
-• Quiero entender mejor mi manera de relacionarme en pareja.
-Cada situación es muy personal: solo tú sabes qué respuestas estás buscando, y de eso parto para trabajar tu informe. La astrología es una herramienta hermosa para esa exploración.
+model Session {
+  id           String   @id @default(cuid())
+  sessionToken String   @unique
+  userId       String
+  expires      DateTime
+  user         User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+}
 
-LO QUE RECIBES
-Cada informe tiene una extensión aproximada de 30 páginas y se entrega en PDF a tu correo, junto con una versión imprimible de tu carta natal para que la tengas a mano.
+model VerificationToken {
+  identifier String
+  token      String   @unique
+  expires    DateTime
 
-VALORES
-• Carta natal: USD 40
-• Revolución solar: USD 75
-• Ambos informes: USD 109,25 (incluye 5% de descuento sobre USD 115)
+  @@unique([identifier, token])
+}
 
-FORMAS DE PAGO
-• Desde cualquier país: PayPal. Te envío un enlace de pago.
-• Si resides en Argentina: Mercado Pago, al valor del dólar [oficial/MEP] del día del pago. También te envío el enlace de cobro.
+model Subscriber {
+  id               String    @id @default(cuid())
+  email            String    @unique
+  confirmed        Boolean   @default(false)
+  unsubscribeToken String    @unique @default(cuid())
+  createdAt        DateTime  @default(now())
+  confirmedAt      DateTime?
+  // Fecha en que la persona se dio de baja del boletín. Si tiene fecha, no recibe más correos.
+  unsubscribedAt   DateTime?
+  // De dónde llegó la suscripción: la etiqueta utm_source del enlace (youtube, instagram…) o la parte del sitio
+  // desde donde se suscribió (web-portada, web-articulo…). Vacío en los suscriptores anteriores a este registro.
+  source           String?
+}
 
-CÓMO SEGUIMOS
-1. Me respondes este correo confirmando qué informe quieres.
-2. Te envío el enlace de pago.
-3. Una vez efectuado el pago, me envías tus datos y tus preguntas.
-4. Recibes tu informe en un plazo de 5 a 7 días hábiles desde que se acredita el pago.
+model MembershipPlan {
+  id             String         @id @default(cuid())
+  name           String
+  slug           String         @unique
+  description    String
+  priceLabel     String
+  interval       String
+  lemonVariantId String?
+  // Precio en ARS para cobrar la suscripción con Mercado Pago (Suscripciones/Preapproval).
+  // Dejalo vacío si este plan solo se vende por Lemon Squeezy.
+  priceArs       Int?
+  // Precio en dólares (USD). Es el precio que se publica; al cobrar con Mercado Pago se convierte
+  // a pesos al dólar blue + margen, y con PayPal se cobra directamente en dólares.
+  priceUsd       Float?
+  // Plan de facturación creado en PayPal (se crea solo la primera vez que alguien paga con PayPal)
+  // y el precio en USD con el que se creó: si cambia el precio, se crea un plan nuevo.
+  paypalPlanId   String?
+  paypalPlanUsd  Float?
+  featured       Boolean        @default(false)
+  benefits       String
+  createdAt      DateTime       @default(now())
+  subscriptions  Subscription[]
+}
 
-Oswald, espero haberte orientado. Quedo a tu disposición para lo que necesites.
+model Subscription {
+  id                       String          @id @default(cuid())
+  email                    String          @unique
+  status                   String
+  provider                 String          @default("lemonsqueezy")
+  lemonSubscriptionId      String?         @unique
+  lemonCustomerId          String?
+  // ID de la suscripción (preapproval) en Mercado Pago.
+  mercadoPagoPreapprovalId String?         @unique
+  // ID de la suscripción en PayPal (empieza con "I-").
+  paypalSubscriptionId     String?         @unique
+  renewsAt                 DateTime?
+  endsAt                   DateTime?
+  plan                     MembershipPlan? @relation(fields: [planId], references: [id])
+  planId                   String?
+  createdAt                DateTime        @default(now())
+  updatedAt                DateTime        @updatedAt
+}
 
-¡Un abrazo fuerte!
+model Product {
+  id                   String     @id @default(cuid())
+  slug                 String     @unique
+  title                String
+  description          String
+  priceLabel           String
+  priceArs             Int?
+  // Precio en dólares (USD): es el que se publica en la tienda. Mercado Pago lo cobra en pesos
+  // (dólar blue + margen) y PayPal en dólares. Si está vacío se usa priceArs (productos viejos).
+  priceUsd             Float?
+  // "book" = libro / e-book · "pdf" = material PDF descargable (calendarios, cuadernos imprimibles…)
+  kind                 String     @default("book")
+  amazonKindleUrl      String?
+  amazonKindlePrice    String?
+  amazonPaperbackUrl   String?
+  amazonPaperbackPrice String?
+  lemonVariantId       String?
+  coverImage           String?
+  coverImagePosition   Int        @default(50)
+  heroImage            String?
+  heroImagePosition    Int        @default(50)
+  galleryImages        String[]   @default([])
+  contentHighlights    Json       @default("[]")
+  testimonials         Json       @default("[]")
+  audienceText         String?
+  // Cantidad de ventas/descargas a mostrar en la ficha ("X ya lo compraron").
+  // Se carga a mano desde el admin, no se calcula solo a partir de las compras reales.
+  salesCount           Int?
+  fileUrl              String?
+  // Video de presentación del producto: se sube desde el panel (Vercel Blob) y se muestra en la ficha pública.
+  videoUrl             String?
+  // --- SEO (todos opcionales: si están vacíos, la web usa el título y la descripción del producto) ---
+  // Título que aparece en Google y en la pestaña del navegador (ideal: hasta ~60 caracteres).
+  metaTitle            String?
+  // Descripción que aparece bajo el título en Google (ideal: 120 a 155 caracteres).
+  metaDescription      String?
+  // Palabra clave principal; solo se usa para la lista de control del panel de admin.
+  focusKeyword         String?
+  // Texto alternativo de la portada (lo leen Google y los lectores de pantalla).
+  coverImageAlt        String?
+  // Etiquetas del producto (se publican como "keywords" en los datos estructurados).
+  tags                 String[]   @default([])
+  // Preguntas frecuentes: lista de { question, answer }. Se muestran en la página del producto y alimentan el schema FAQPage.
+  faq                  Json       @default("[]")
+  published            Boolean    @default(true)
+  // --- Organización de la tienda ---
+  // Categoría (o subcategoría) en la que aparece el producto. Si está vacío, la tienda lo ubica según "kind".
+  categoryId           String?
+  category             StoreCategory? @relation(fields: [categoryId], references: [id], onDelete: SetNull)
+  // "Colección con varios diseños": un producto principal con UNA sola descripción (fotos, textos,
+  // preguntas, video) y varios diseños para elegir. La colección no se compra: se compran sus diseños.
+  isCollection         Boolean    @default(false)
+  // Si tiene valor, este producto es un DISEÑO de la colección indicada: tiene su propia portada,
+  // precio y PDF, y hereda la descripción y los textos de la colección.
+  parentId             String?
+  parent               Product?   @relation("ProductDesigns", fields: [parentId], references: [id], onDelete: SetNull)
+  designs              Product[]  @relation("ProductDesigns")
+  // Nombre corto del diseño que ve la compradora (ej. "Minimal · A4 · semana en una página").
+  variantLabel         String?
+  createdAt            DateTime   @default(now())
+  purchases            Purchase[]
+  featuredInArticles   Article[]
 
-Sofi
-Zodiac Noir
+  @@index([categoryId])
+  @@index([parentId])
+}
+
+// Categorías de la tienda, en dos niveles: categoría → subcategoría (ej. Imprimibles → Calendarios).
+// Se crean y se ordenan desde /admin/categorias. "visible" = false oculta la categoría (y todo lo que
+// contiene) de la tienda; los productos siguen abriendo por su enlace directo.
+model StoreCategory {
+  id          String          @id @default(cuid())
+  // Parte de la dirección (/tienda/categoria/<slug>). No cambia después de crearla, para no romper enlaces.
+  slug        String          @unique
+  name        String
+  description String?         @db.Text
+  image       String?
+  parentId    String?
+  parent      StoreCategory?  @relation("CategoryTree", fields: [parentId], references: [id], onDelete: SetNull)
+  children    StoreCategory[] @relation("CategoryTree")
+  sortOrder   Int             @default(0)
+  visible     Boolean         @default(true)
+  createdAt   DateTime        @default(now())
+  updatedAt   DateTime        @updatedAt
+  products    Product[]
+
+  @@index([parentId, sortOrder])
+}
+
+model Purchase {
+  id                   String   @id @default(cuid())
+  email                String
+  product              Product  @relation(fields: [productId], references: [id])
+  productId            String
+  provider             String   @default("lemonsqueezy")
+  lemonOrderId         String?  @unique
+  mercadoPagoPaymentId String?  @unique
+  // ID de la orden en PayPal (cuando se pagó con PayPal).
+  paypalOrderId        String?  @unique
+  status               String
+  createdAt            DateTime @default(now())
+
+  @@index([email])
+}
+
+// Pedidos de lecturas personalizadas (carta natal y revolución solar).
+// El precio se publica en USD pero Mercado Pago cobra en pesos: al crear el pedido se fija
+// la cotización (exchangeRate) y el monto en ARS (priceArs) que se cobra.
+// Estados: pending (esperando el pago) · paid (pagado, por entregar) · delivered (PDF enviado)
+//          · refunded (devuelto) · cancelled (no se pudo iniciar el pago).
+model ReadingOrder {
+  id                   String    @id @default(cuid())
+  // "carta-natal" | "revolucion-solar" (ver src/lib/lecturas.ts)
+  service              String
+  status               String    @default("pending")
+  email                String
+  name                 String
+  // Datos de nacimiento. birthDate = AAAA-MM-DD; birthTime = HH:MM (vacío si no se conoce).
+  birthDate            String
+  birthTime            String?
+  // "exact" | "approx" | "unknown"
+  birthTimeMode        String    @default("exact")
+  birthPlace           String
+  // Área de interés elegida (ver READING_FOCUS_OPTIONS en src/lib/lecturas.ts)
+  focus                String
+  about                String?   @db.Text
+  // Solo para la revolución solar: año del cumpleaños y lugar donde estará esa persona ese día.
+  solarYear            Int?
+  solarPlace           String?
+  // Solo para la sinastría: los datos de la segunda persona.
+  partnerName          String?
+  partnerBirthDate     String?
+  partnerBirthTime     String?
+  partnerBirthTimeMode String?
+  partnerBirthPlace    String?
+  priceUsd             Float
+  // "mercadopago" (cobro en pesos) o "paypal" (cobro en dólares). En los pedidos de PayPal
+  // exchangeRate y priceArs quedan en 0, porque no hay conversión.
+  provider             String    @default("mercadopago")
+  exchangeRate         Float
+  priceArs             Int
+  mercadoPagoPaymentId String?   @unique
+  paypalOrderId        String?   @unique
+  paidAt               DateTime?
+  // Fecha límite de entrega: momento del pago + horas de entrega (READING_DELIVERY_HOURS).
+  deliverBy            DateTime?
+  deliveredAt          DateTime?
+  fileUrl              String?
+  createdAt            DateTime  @default(now())
+  updatedAt            DateTime  @updatedAt
+
+  @@index([email])
+  @@index([status, deliverBy])
+}
+
+// Servicios de lecturas personalizadas (carta natal, sinastría…). Se administran desde Admin › Lecturas › Servicios.
+// Si la tabla está vacía, se cargan los servicios iniciales de src/lib/lecturas.ts.
+model ReadingService {
+  id              String   @id @default(cuid())
+  // Identificador en la dirección y en los pedidos (por ejemplo "carta-natal").
+  slug            String   @unique
+  name            String
+  eyebrow         String   @default("")
+  priceUsd        Float
+  summary         String   @db.Text
+  description     String   @default("") @db.Text
+  includes        String[] @default([])
+  idealFor        String   @default("")
+  cta             String   @default("")
+  // "natal" | "solar" | "synastry" | "year": qué datos pide el formulario (ver READING_FORM_TYPES).
+  formType        String   @default("natal")
+  coverImage      String?
+  coverImageAlt   String?
+  sampleImages    String[] @default([])
+  samplePages     String[] @default([])
+  faq             Json     @default("[]")
+  // --- SEO (opcionales: si están vacíos se usan el nombre y el resumen) ---
+  metaTitle       String?
+  metaDescription String?
+  focusKeyword    String?
+  tags            String[] @default([])
+  published       Boolean  @default(true)
+  sortOrder       Int      @default(0)
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime @updatedAt
+}
+
+// Ajustes del sitio que se cambian desde el panel (clave → valor en texto).
+// Hoy se usa para "readings_enabled": "true" muestra las lecturas al público, cualquier otro valor las oculta.
+model SiteSetting {
+  key       String   @id
+  value     String
+  updatedAt DateTime @updatedAt
+}
+
+model Article {
+  id             String    @id @default(cuid())
+  slug           String    @unique
+  title          String
+  excerpt        String
+  content        String    @db.Text
+  coverImage     String?
+  coverImagePosX Int       @default(50)
+  coverImagePosY Int       @default(50)
+  category       String
+  sign           String?
+  authorName     String
+  authorRole     String
+  readingTimeMin Int
+  published      Boolean   @default(false)
+  publishedAt    DateTime?
+  // Si es true, solo lo pueden leer completo los miembros con membresía activa.
+  isPremium      Boolean   @default(false)
+  // Link de un video de YouTube para mostrar en el artículo (opcional).
+  videoUrl       String?
+  comments       ArticleComment[]
+  // --- SEO (todos opcionales: si están vacíos, la web usa título y copete) ---
+  // Título que aparece en Google y en la pestaña del navegador (ideal: hasta ~60 caracteres).
+  metaTitle        String?
+  // Descripción que aparece bajo el título en Google (ideal: 120 a 155 caracteres).
+  metaDescription  String?
+  // Palabra clave principal; solo se usa para la lista de control del panel de admin.
+  focusKeyword     String?
+  // Texto alternativo de la imagen de portada (lo leen Google y los lectores de pantalla).
+  coverImageAlt    String?
+  // Etiquetas del artículo (se publican como "keywords" en los datos estructurados).
+  tags             String[]  @default([])
+  // Preguntas frecuentes: lista de { question, answer }. Se muestran al final y alimentan el schema FAQPage.
+  faq              Json      @default("[]")
+  featuredProduct   Product? @relation(fields: [featuredProductId], references: [id])
+  featuredProductId String?
+  createdAt      DateTime  @default(now())
+  updatedAt      DateTime  @updatedAt
+  views          ArticleView[]
+}
+
+// Vistas de cada artículo, un número por artículo y por día (sin datos personales).
+// Se suma desde /api/views y se lee en el panel de administración.
+model ArticleView {
+  id        String  @id @default(cuid())
+  article   Article @relation(fields: [articleId], references: [id], onDelete: Cascade)
+  articleId String
+  // Día en horario de Argentina, formato AAAA-MM-DD
+  day       String
+  views     Int     @default(0)
+
+  @@unique([articleId, day])
+  @@index([day])
+}
+
+// Vistas de la tienda, un número por destino y por día (sin datos personales).
+// target = "tienda" (la página /tienda) o "producto:<id>" (la ficha de un libro).
+// Se suma desde /api/store-views y se lee en /admin/productos.
+model StoreView {
+  id     String @id @default(cuid())
+  target String
+  // Día en horario de Argentina, formato AAAA-MM-DD
+  day    String
+  views  Int    @default(0)
+
+  @@unique([target, day])
+  @@index([day])
+}
+
+// Visitas de TODO el sitio, un número por día, página, fuente y campaña (sin datos personales).
+// path = "/" (inicio), "/tienda", "/blog/<slug>", "/tienda/<slug>", etc. ("otras" agrupa lo demás).
+// source = de dónde llegó la visita: "youtube", "instagram", "busqueda", "directo", "otros"…
+// campaign = nombre opcional que se pone en el link (por ejemplo "video-eclipse").
+// views = veces que se abrió la página (una por página y por pestaña).
+// entries = veces que alguien empezó su visita al sitio en esa página.
+// Se suma desde /api/track y se lee en /admin/estadisticas.
+model PageView {
+  id       String @id @default(cuid())
+  // Día en horario de Argentina, formato AAAA-MM-DD
+  day      String
+  path     String
+  source   String
+  campaign String @default("")
+  views    Int    @default(0)
+  entries  Int    @default(0)
+
+  @@unique([day, path, source, campaign])
+  @@index([day])
+  @@index([path])
+}
+
+// ---------------------------------------------------------------------------------------------
+// Comentarios en los artículos del blog (hay que iniciar sesión para comentar).
+// ---------------------------------------------------------------------------------------------
+model ArticleComment {
+  id        String   @id @default(cuid())
+  article   Article  @relation(fields: [articleId], references: [id], onDelete: Cascade)
+  articleId String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  userId    String
+  // Si es una respuesta, el id del comentario al que responde (un solo nivel).
+  parentId  String?
+  body      String   @db.Text
+  // Un comentario oculto no se ve en el sitio (lo decide la administración).
+  hidden    Boolean  @default(false)
+  createdAt DateTime @default(now())
+
+  @@index([articleId, createdAt])
+  @@index([userId, createdAt])
+}
+
+// ---------------------------------------------------------------------------------------------
+// Comunidad Zodiac Noir (solo para miembros)
+// ---------------------------------------------------------------------------------------------
+
+// Tema del mes (u otro tema propuesto por la administración) para ordenar las publicaciones.
+model CommunityTopic {
+  id          String          @id @default(cuid())
+  title       String
+  description String          @default("") @db.Text
+  // Solo un tema puede estar «destacado» a la vez: es el tema del mes que se ve arriba.
+  featured    Boolean         @default(false)
+  createdAt   DateTime        @default(now())
+  posts       CommunityPost[]
+}
+
+model CommunityPost {
+  id        String             @id @default(cuid())
+  user      User               @relation(fields: [userId], references: [id], onDelete: Cascade)
+  userId    String
+  topic     CommunityTopic?    @relation(fields: [topicId], references: [id], onDelete: SetNull)
+  topicId   String?
+  title     String
+  body      String             @db.Text
+  imageUrl  String?
+  hidden    Boolean            @default(false)
+  createdAt DateTime           @default(now())
+  comments  CommunityComment[]
+  hearts    CommunityHeart[]
+
+  @@index([createdAt])
+  @@index([userId, createdAt])
+}
+
+model CommunityComment {
+  id        String          @id @default(cuid())
+  post      CommunityPost   @relation(fields: [postId], references: [id], onDelete: Cascade)
+  postId    String
+  user      User            @relation(fields: [userId], references: [id], onDelete: Cascade)
+  userId    String
+  parentId  String?
+  body      String          @db.Text
+  hidden    Boolean         @default(false)
+  createdAt DateTime        @default(now())
+  hearts    CommunityHeart[]
+
+  @@index([postId, createdAt])
+  @@index([userId, createdAt])
+}
+
+// Un corazón de una persona sobre una publicación o un comentario.
+model CommunityHeart {
+  id        String            @id @default(cuid())
+  user      User              @relation(fields: [userId], references: [id], onDelete: Cascade)
+  userId    String
+  post      CommunityPost?    @relation(fields: [postId], references: [id], onDelete: Cascade)
+  postId    String?
+  comment   CommunityComment? @relation(fields: [commentId], references: [id], onDelete: Cascade)
+  commentId String?
+  createdAt DateTime          @default(now())
+
+  @@unique([userId, postId])
+  @@unique([userId, commentId])
+}
