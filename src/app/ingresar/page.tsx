@@ -4,6 +4,7 @@ import { FormEvent, useEffect, useState } from "react";
 import { signIn } from "next-auth/react";
 import { ConstellationEye } from "@/components/ConstellationEye";
 import { NAME_MAX_LENGTH, validateName } from "@/lib/name-validation";
+import { readRememberChoice, saveRememberChoice } from "@/lib/remember-device";
 
 // Nota: esta página no se indexa (ver src/app/robots.ts). Es una página
 // transaccional (dispara el OAuth de Google o el envío de un enlace por correo)
@@ -50,10 +51,12 @@ export default function SignInPage() {
   const [status, setStatus] = useState<"idle" | "sending" | "sent">("idle");
   const [message, setMessage] = useState("");
   const [callbackUrl, setCallbackUrl] = useState("/");
+  const [remember, setRemember] = useState(true); // «Recordarme en este equipo»
 
   useEffect(() => {
     const params = new URLSearchParams(window.location.search);
     setCallbackUrl(safeCallback(params.get("volver")));
+    setRemember(readRememberChoice());
     const error = params.get("error");
     if (error) setMessage(ERROR_MESSAGES[error] ?? DEFAULT_ERROR);
   }, []);
@@ -89,6 +92,7 @@ export default function SignInPage() {
       cleanName = nameCheck.name;
     }
 
+    saveRememberChoice(remember);
     setStatus("sending");
     setMessage("");
     try {
@@ -133,9 +137,25 @@ export default function SignInPage() {
         Guardá tus artículos favoritos y gestioná tu membresía y tu suscripción al boletín.
       </p>
 
+      <label className="mt-8 flex cursor-pointer items-center gap-3 font-ui text-sm text-gold-pale">
+        <input
+          type="checkbox"
+          checked={remember}
+          onChange={(e) => setRemember(e.target.checked)}
+          className="focus-ring h-5 w-5 rounded border-gold/50 accent-gold"
+        />
+        Recordarme en este equipo
+      </label>
+      <p className="mt-1 max-w-xs font-ui text-xs text-gold-dim">
+        Desmarcalo si usás una computadora que no es tuya: al cerrar el navegador se cerrará tu sesión.
+      </p>
+
       <button
-        onClick={() => signIn("google", { callbackUrl })}
-        className="focus-ring mt-9 flex items-center gap-3 rounded-full border border-gold/40 bg-noir-surface px-6 py-3 font-ui text-sm text-gold-pale transition hover:border-gold hover:bg-gold/10"
+        onClick={() => {
+          saveRememberChoice(remember);
+          signIn("google", { callbackUrl });
+        }}
+        className="focus-ring mt-6 flex items-center gap-3 rounded-full border border-gold/40 bg-noir-surface px-6 py-3 font-ui text-sm text-gold-pale transition hover:border-gold hover:bg-gold/10"
       >
         <svg width="18" height="18" viewBox="0 0 24 24">
           <path fill="#EA4335" d="M12 10.2v3.9h5.5c-.24 1.4-1.7 4.1-5.5 4.1-3.3 0-6-2.7-6-6.1s2.7-6.1 6-6.1c1.9 0 3.1.8 3.8 1.5l2.6-2.5C16.9 3.6 14.7 2.6 12 2.6 6.9 2.6 2.7 6.8 2.7 12S6.9 21.4 12 21.4c6.9 0 9.3-4.8 9.3-7.3 0-.5-.05-.9-.13-1.3H12z" />
