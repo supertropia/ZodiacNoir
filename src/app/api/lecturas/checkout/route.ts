@@ -1,6 +1,5 @@
 import { NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
-import { getReadingService } from "@/lib/lecturas";
 import { getUsdArsQuote, usdToArs } from "@/lib/exchange-rate";
 import { validateReadingRequest } from "@/lib/lecturas-validation";
 import { createReadingPreference } from "@/lib/lecturas-mp";
@@ -18,7 +17,8 @@ const MAX_PENDING_PER_HOUR = 5;
 export async function POST(req: Request) {
   try {
     // Con las lecturas ocultas nadie puede pedirlas, salvo la administración (para probar el flujo).
-    if (!(await getReadingsEnabled()) && !(await requireAdminSession())) {
+    const isAdmin = Boolean(await requireAdminSession());
+    if (!(await getReadingsEnabled()) && !isAdmin) {
       return NextResponse.json({ error: "Las lecturas todavía no están disponibles." }, { status: 403 });
     }
 
@@ -37,9 +37,10 @@ export async function POST(req: Request) {
       return NextResponse.json({ error: result.error }, { status: 400 });
     }
     const data = result.data;
-    const service = getReadingService(data.service);
-    if (!service) {
-      return NextResponse.json({ error: "Lectura no encontrada." }, { status: 404 });
+    const service = result.service;
+    // Un servicio oculto solo se puede pedir desde la administración (para probarlo).
+    if (!service.published && !isAdmin) {
+      return NextResponse.json({ error: "Esta lectura todavía no está disponible." }, { status: 403 });
     }
 
     const recentPending = await prisma.readingOrder.count({
@@ -83,6 +84,11 @@ export async function POST(req: Request) {
           about: data.about,
           solarYear: data.solarYear,
           solarPlace: data.solarPlace,
+          partnerName: data.partnerName,
+          partnerBirthDate: data.partnerBirthDate,
+          partnerBirthTime: data.partnerBirthTime,
+          partnerBirthTimeMode: data.partnerBirthTimeMode,
+          partnerBirthPlace: data.partnerBirthPlace,
           priceUsd: service.priceUsd,
           exchangeRate: 0,
           priceArs: 0,
@@ -130,6 +136,11 @@ export async function POST(req: Request) {
         about: data.about,
         solarYear: data.solarYear,
         solarPlace: data.solarPlace,
+        partnerName: data.partnerName,
+        partnerBirthDate: data.partnerBirthDate,
+        partnerBirthTime: data.partnerBirthTime,
+        partnerBirthTimeMode: data.partnerBirthTimeMode,
+        partnerBirthPlace: data.partnerBirthPlace,
         priceUsd: service.priceUsd,
         exchangeRate: quote.rate,
         priceArs,
