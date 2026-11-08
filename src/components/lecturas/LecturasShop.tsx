@@ -6,6 +6,7 @@ import { PAYPAL_BUTTON_CLASS, PreviewTag } from "@/components/PaypalButton";
 import { BrandLabel, MERCADOPAGO_BUTTON_CLASS } from "@/components/PaymentBrand";
 import { SampleViewer } from "@/components/lecturas/SampleViewer";
 import type { PaypalVisibility } from "@/lib/paypal-access";
+import type { MemberDiscountView } from "@/lib/discount-math";
 import {
   BIRTH_TIME_OPTIONS,
   READING_DELIVERY_WINDOW,
@@ -25,6 +26,10 @@ export type ShopService = {
   priceUsd: number;
   /** Precio en pesos al cambio de hoy (null si no hay cotización disponible). */
   priceArs: number | null;
+  /** Precio en USD con el descuento de miembro (null si no hay descuento configurado). */
+  memberPriceUsd: number | null;
+  /** Precio en pesos con el descuento de miembro al cambio de hoy. */
+  memberPriceArs: number | null;
   summary: string;
   description: string;
   includes: string[];
@@ -54,6 +59,7 @@ export function LecturasShop({
   rateLabel,
   paymentCancelled,
   paypal,
+  memberDiscount,
 }: {
   services: ShopService[];
   initialService: ReadingServiceKey | null;
@@ -65,6 +71,8 @@ export function LecturasShop({
   paymentCancelled: boolean;
   /** Quién ve el botón de PayPal: nadie, solo la administración o todos. */
   paypal: PaypalVisibility;
+  /** Descuento para miembros en lecturas y si esta persona ya lo recibe. */
+  memberDiscount: MemberDiscountView;
 }) {
   const [selected, setSelected] = useState<ReadingServiceKey | null>(initialService);
   const [name, setName] = useState(defaultName);
@@ -93,6 +101,12 @@ export function LecturasShop({
   const formRef = useRef<HTMLDivElement>(null);
 
   const service = services.find((s) => s.key === selected) ?? null;
+
+  // Descuento de miembro: quien lo es paga el precio con descuento; el resto ve cuánto pagaría un miembro.
+  const discountPct = memberDiscount.pct > 0 ? memberDiscount.pct : 0;
+  const discountApplies = discountPct > 0 && memberDiscount.isMember;
+  const payUsd = (s: ShopService) => (discountApplies && s.memberPriceUsd ? s.memberPriceUsd : s.priceUsd);
+  const payArs = (s: ShopService) => (discountApplies && s.memberPriceUsd ? s.memberPriceArs : s.priceArs);
 
   // Si se llega desde otra página con ?servicio=..., baja directo al formulario.
   useEffect(() => {
@@ -179,12 +193,53 @@ export function LecturasShop({
               <p className="font-ui text-xs uppercase tracking-widest2 text-gold-dim">{s.eyebrow}</p>
               <h3 className="mt-2 font-display text-2xl text-gold-pale sm:text-3xl">{s.name}</h3>
 
-              <p className="mt-4 flex flex-wrap items-baseline gap-x-3 gap-y-1">
-                <span className="font-display text-4xl text-gold">{formatUsd(s.priceUsd)}</span>
-                {s.priceArs ? (
-                  <span className="font-ui text-sm text-gold-pale/80">≈ {formatArs(s.priceArs)} al cambio de hoy</span>
+              <div className="mt-4">
+                {discountApplies && s.memberPriceUsd ? (
+                  <>
+                    <p className="font-ui text-xs text-gold-dim">
+                      Precio de lista: <span className="line-through">{formatUsd(s.priceUsd)}</span>
+                    </p>
+                    <p className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
+                      <span className="font-display text-4xl text-gold">{formatUsd(s.memberPriceUsd)}</span>
+                      <span className="rounded-full bg-sky-500/15 px-2.5 py-0.5 font-ui text-xs font-medium text-sky-400">
+                        Tu descuento de miembro: {discountPct}%
+                      </span>
+                    </p>
+                    {s.memberPriceArs ? (
+                      <p className="mt-1 font-ui text-sm text-gold-pale/80">≈ {formatArs(s.memberPriceArs)} al cambio de hoy</p>
+                    ) : null}
+                  </>
+                ) : (
+                  <p className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
+                    <span className="font-display text-4xl text-gold">{formatUsd(s.priceUsd)}</span>
+                    {s.priceArs ? (
+                      <span className="font-ui text-sm text-gold-pale/80">≈ {formatArs(s.priceArs)} al cambio de hoy</span>
+                    ) : null}
+                  </p>
+                )}
+                {discountPct > 0 && !discountApplies && s.memberPriceUsd ? (
+                  <p className="mt-3 rounded-xl border border-sky-400/30 bg-sky-500/10 px-3 py-2 font-ui text-xs leading-relaxed text-sky-300">
+                    Miembros pagan {formatUsd(s.memberPriceUsd)} ({discountPct}% de descuento).{" "}
+                    {memberDiscount.loggedIn ? (
+                      <>
+                        Todavía no tienes una membresía activa.{" "}
+                        <Link href="/membresia" className="underline underline-offset-2">Conoce Zodiac Noir Plus</Link>.
+                      </>
+                    ) : (
+                      <>
+                        Si ya eres miembro,{" "}
+                        <Link href="/ingresar?volver=%2Flecturas" className="underline underline-offset-2">inicia sesión</Link>{" "}
+                        para ver tu descuento.
+                      </>
+                    )}
+                  </p>
                 ) : null}
-              </p>
+                {discountPct > 0 ? (
+                  <p className="mt-2 font-ui text-[11px] leading-snug text-gold-dim">
+                    El descuento de miembro se calcula sobre el precio de lista; en pesos, al dólar del día.
+                  </p>
+                ) : null}
+              </div>
 
               <p className="mt-4 font-body text-lg leading-relaxed text-gold-pale/90">{s.summary}</p>
               <p className="mt-3 font-body text-base italic leading-relaxed text-gold-pale/75">{s.idealFor}</p>
@@ -666,7 +721,7 @@ export function LecturasShop({
                 <BrandLabel brand="mercadopago">
                   {loading && loadingProvider === "mercadopago"
                     ? "Preparando tu pago…"
-                    : `Pagar con Mercado Pago · ${formatUsd(service.priceUsd)}`}
+                    : `Pagar con Mercado Pago · ${formatUsd(payUsd(service))}`}
                 </BrandLabel>
               </button>
               {paypal !== "hidden" && (
@@ -682,17 +737,17 @@ export function LecturasShop({
                     <BrandLabel brand="paypal">
                       {loading && loadingProvider === "paypal"
                         ? "Redirigiendo a PayPal…"
-                        : `Pagar con PayPal · ${formatUsd(service.priceUsd)}`}
+                        : `Pagar con PayPal · ${formatUsd(payUsd(service))}`}
                     </BrandLabel>
                   </button>
                   {paypal === "preview" && <PreviewTag />}
                 </div>
               )}
               <p className="text-center font-ui text-xs leading-relaxed text-gold-dim">
-                {service.priceArs ? (
+                {payArs(service) ? (
                   <>
                     Con Mercado Pago se cobra en pesos al dólar blue del día: pagarás aproximadamente{" "}
-                    <strong className="text-gold-pale">{formatArs(service.priceArs)}</strong>
+                    <strong className="text-gold-pale">{formatArs(payArs(service)!)}</strong>
                     {rateLabel ? ` (${rateLabel})` : ""}. El monto final se fija al continuar.
                   </>
                 ) : (
