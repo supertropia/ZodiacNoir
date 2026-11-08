@@ -2,8 +2,11 @@ import Link from "next/link";
 import { prisma } from "@/lib/prisma";
 import { DeleteArticleButton } from "@/components/admin/DeleteArticleButton";
 import { formatPublicationDateTime, getPublicationStatus } from "@/lib/publication";
-import { getViewStats, type ArticleViewStats } from "@/lib/views";
+import type { ArticleViewStats } from "@/lib/views";
+import { getBlogViewsReport, getBlogTraffic, countVisibleArticleComments } from "@/lib/blog-stats";
+import { isNoTrackDevice } from "@/lib/no-track";
 import { TrackedLinkMenu } from "@/components/admin/TrackedLinkMenu";
+import { BlogStatsPanel, type BlogStatsRow } from "@/components/admin/BlogStatsPanel";
 
 export const dynamic = "force-dynamic";
 
@@ -85,13 +88,24 @@ export default async function AdminDashboard({
   const articles = await prisma.article.findMany({
     orderBy: { updatedAt: "desc" },
   });
-  const viewStats = await getViewStats(now);
+  const [blogReport, commentsTotal, blogTraffic] = await Promise.all([
+    getBlogViewsReport(now),
+    countVisibleArticleComments(),
+    getBlogTraffic(now),
+  ]);
+  const viewStats = blogReport.stats;
 
-  // Los 5 artículos más leídos de los últimos 30 días (solo los que ya tuvieron vistas).
-  const topArticles = articles
-    .filter((a) => (viewStats.get(a.id)?.last30 ?? 0) > 0)
-    .sort((a, b) => (viewStats.get(b.id)?.last30 ?? 0) - (viewStats.get(a.id)?.last30 ?? 0))
-    .slice(0, 5);
+  // Todos los artículos publicados con sus vistas (el panel «Estadísticas del blog» los ordena).
+  const statsRows: BlogStatsRow[] = articles
+    .filter((a) => getPublicationStatus(a, now) === "published")
+    .map((a) => ({
+      id: a.id,
+      title: a.title,
+      slug: a.slug,
+      total: viewStats.get(a.id)?.total ?? 0,
+      last7: viewStats.get(a.id)?.last7 ?? 0,
+      last30: viewStats.get(a.id)?.last30 ?? 0,
+    }));
 
   // Programados: los que todavía no llegaron a su fecha, del más próximo al más lejano.
   const scheduled = articles
@@ -147,24 +161,14 @@ export default async function AdminDashboard({
         </Link>
       </div>
 
-      {topArticles.length > 0 && (
-        <section className="mb-8 rounded-xl border border-gold/15 bg-noir-surface/40 p-5">
-          <h2 className="font-display text-lg text-gold-pale">Más leídos · últimos 30 días</h2>
-          <ol className="mt-3 space-y-1.5">
-            {topArticles.map((a, i) => (
-              <li key={a.id} className="flex items-baseline justify-between gap-4 font-ui text-sm">
-                <span className="truncate text-gold-pale/90">
-                  <span className="mr-2 text-gold-dim">{i + 1}.</span>
-                  {a.title}
-                </span>
-                <span className="shrink-0 text-gold">
-                  {NUMBER_FORMAT.format(viewStats.get(a.id)?.last30 ?? 0)}
-                </span>
-              </li>
-            ))}
-          </ol>
-        </section>
-      )}
+      <BlogStatsPanel
+        rows={statsRows}
+        daily={blogReport.daily}
+        todayViews={blogReport.today}
+        commentsTotal={commentsTotal}
+        noTrackOn={isNoTrackDevice()}
+        traffic={blogTraffic}
+      />
 
       <div className="mb-8 flex items-center justify-between">
         <h1 className="font-display text-3xl text-gold-pale">Artículos</h1>
