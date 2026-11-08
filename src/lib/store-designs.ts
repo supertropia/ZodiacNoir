@@ -20,6 +20,7 @@ export function mergeDesign(base: ProductViewModel, design: ProductViewModel | n
     priceArs: design.priceArs,
     priceUsd: design.priceUsd,
     priceArsEstimate: design.priceArsEstimate,
+    memberPriceArsEstimate: design.memberPriceArsEstimate,
     amazonKindleUrl: design.amazonKindleUrl,
     amazonKindlePrice: design.amazonKindlePrice,
     amazonPaperbackUrl: design.amazonPaperbackUrl,
