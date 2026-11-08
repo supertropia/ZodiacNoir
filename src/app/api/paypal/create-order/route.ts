@@ -4,6 +4,7 @@ import { authOptions } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
 import { createPaypalOrder, getSiteUrl, isPaypalConfigured } from "@/lib/paypal";
 import { canUsePaypal } from "@/lib/paypal-access";
+import { discountedUsd, getMemberDiscounts } from "@/lib/member-discount";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -34,11 +35,16 @@ export async function POST(req: Request) {
       return NextResponse.json({ error: "Este producto no tiene precio en dólares configurado." }, { status: 400 });
     }
 
+    // Descuento de miembro (solo con la sesión iniciada y una membresía activa). Queda anotado en el pedido
+    // de PayPal ("product:<id>:d<porcentaje>") para verificar el monto cuando la persona vuelva a pagar.
+    const session = await getServerSession(authOptions);
+    const { storePct } = await getMemberDiscounts(session?.user?.email ?? null);
+
     const siteUrl = getSiteUrl();
     const order = await createPaypalOrder({
-      amountUsd: product.priceUsd,
+      amountUsd: discountedUsd(product.priceUsd, storePct),
       description: `${product.title} — Zodiac Noir`,
-      customId: `product:${product.id}`,
+      customId: storePct > 0 ? `product:${product.id}:d${storePct}` : `product:${product.id}`,
       returnUrl: `${siteUrl}/api/paypal/return?kind=product&ref=${encodeURIComponent(product.id)}`,
       cancelUrl: `${siteUrl}/tienda?compra=error`,
     });
