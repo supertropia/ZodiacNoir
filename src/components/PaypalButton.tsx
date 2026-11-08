@@ -8,7 +8,7 @@ import { BrandLabel } from "@/components/PaymentBrand";
 // dirección a la que hay que llevar a la persona para aprobarlo. En modo "preview" solo lo ve la
 // administración (con una etiqueta que lo aclara) y el servidor igual exige ser administradora.
 export const PAYPAL_BUTTON_CLASS =
-  "focus-ring w-full min-h-[3.75rem] rounded-full bg-[#7CCBF2] px-5 py-2.5 text-center font-ui text-sm font-semibold text-[#0B2A4A] transition hover:bg-[#62BDEA] disabled:opacity-60";
+  "focus-ring w-full min-h-[3rem] rounded-xl bg-[#7CCBF2] px-4 py-2.5 text-center font-ui text-sm font-semibold text-[#0B2A4A] transition hover:bg-[#62BDEA] disabled:opacity-60";
 
 export function PreviewTag() {
   return (
