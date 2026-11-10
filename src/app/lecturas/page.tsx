@@ -101,7 +101,7 @@ const FAQ: { q: string; a: string }[] = [
 export default async function LecturasPage({
   searchParams,
 }: {
-  searchParams: { servicio?: string; pago?: string };
+  searchParams: { servicio?: string; pago?: string; prueba?: string };
 }) {
   const session = await getServerSession(authOptions);
   const pageState = await getPageState("lecturas");
@@ -120,15 +120,17 @@ export default async function LecturasPage({
 
   // El público ve los servicios publicados; la administración también ve los ocultos, para probarlos.
   const readingServices = await loadReadingServices({ includeHidden: isAdmin });
+  // Modo prueba (solo administración, con ?prueba=1): todos los servicios cuestan USD 1 y sin descuento de miembro.
+  const testMode = isAdmin && searchParams?.prueba === "1";
   const services: ShopService[] = readingServices.map((s) => ({
     key: s.key,
     name: s.name,
     eyebrow: s.eyebrow,
-    priceUsd: s.priceUsd,
-    priceArs: quote ? usdToArs(s.priceUsd, quote.rate) : null,
-    memberPriceUsd: memberDiscount.pct > 0 ? discountedUsd(s.priceUsd, memberDiscount.pct) : null,
+    priceUsd: testMode ? 1 : s.priceUsd,
+    priceArs: quote ? usdToArs(testMode ? 1 : s.priceUsd, quote.rate) : null,
+    memberPriceUsd: !testMode && memberDiscount.pct > 0 ? discountedUsd(s.priceUsd, memberDiscount.pct) : null,
     memberPriceArs:
-      memberDiscount.pct > 0 && quote ? usdToArs(discountedUsd(s.priceUsd, memberDiscount.pct), quote.rate) : null,
+      !testMode && memberDiscount.pct > 0 && quote ? usdToArs(discountedUsd(s.priceUsd, memberDiscount.pct), quote.rate) : null,
     summary: s.summary,
     description: s.description,
     includes: s.includes,
@@ -266,6 +268,7 @@ export default async function LecturasPage({
           paymentCancelled={searchParams?.pago === "error"}
           paypal={paypal}
           memberDiscount={memberDiscount}
+          testMode={testMode}
         />
       </section>
 
