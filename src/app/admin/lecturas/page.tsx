@@ -1,8 +1,9 @@
 import { prisma } from "@/lib/prisma";
 import Link from "next/link";
 import { ReadingMarkDelivered } from "@/components/admin/ReadingMarkDelivered";
-import { ReadingsVisibilityToggle } from "@/components/admin/ReadingsVisibilityToggle";
-import { getReadingsEnabled } from "@/lib/site-settings";
+import { PageVisibilityControl } from "@/components/admin/PageVisibilityControl";
+import { getPageState } from "@/lib/page-visibility";
+import { PAGE_LABELS, dateToArLocalInput, formatArDateTime } from "@/lib/page-visibility-shared";
 import {
   READING_DELIVERY_WINDOW,
   READING_STATUS_LABELS,
@@ -122,7 +123,8 @@ function OrderCard({ order, now, serviceNames }: { order: Order; now: Date; serv
 export default async function AdminLecturasPage() {
   const now = new Date();
   const orders = await prisma.readingOrder.findMany({ orderBy: { createdAt: "desc" }, take: 300 });
-  const readingsEnabled = await getReadingsEnabled();
+  const readingsState = await getPageState("lecturas");
+  const readingsEnabled = readingsState.live;
   const serviceNames = await loadServiceNames();
 
   const toDeliver = orders
@@ -155,18 +157,32 @@ export default async function AdminLecturasPage() {
       >
         <p className="font-ui text-xs uppercase tracking-widest2 text-gold-dim">Visibilidad en el sitio</p>
         <h2 className="mt-1 font-display text-xl text-gold-pale">
-          {readingsEnabled ? "Las lecturas están publicadas" : "Las lecturas están ocultas"}
+          {readingsEnabled
+            ? "Las lecturas están publicadas"
+            : readingsState.mode === "scheduled" && readingsState.publishAt
+              ? `Las lecturas se abrirán el ${formatArDateTime(readingsState.publishAt)}`
+              : "Las lecturas están ocultas"}
         </h2>
         <p className="mt-2 max-w-2xl font-ui text-sm leading-relaxed text-gold-pale/80">
           {readingsEnabled
             ? "Cualquier persona puede ver la página de lecturas y pedirlas. Aparecen en el menú, el pie de página, la portada y el mapa del sitio."
-            : "El público no ve las lecturas en ningún lado (menú, pie de página, portada ni mapa del sitio) y la página /lecturas muestra «Próximamente». Nadie puede pedirlas ni pagarlas. Tú sí puedes ver la página completa para probarla."}
+            : "El público no ve las lecturas en ningún lado (menú, pie de página, portada ni mapa del sitio) y la página /lecturas muestra «Próximamente», con un formulario para dejar el correo. Nadie puede pedirlas ni pagarlas. Tú sí puedes ver la página completa para probarla. Si la programas, se abre sola a la hora elegida (hora de Buenos Aires) y te llega un correo avisando."}
         </p>
-        <ReadingsVisibilityToggle enabled={readingsEnabled} />
+        <PageVisibilityControl
+          key={`${readingsState.mode}-${readingsState.publishAt?.toISOString() ?? ""}`}
+          pageKey="lecturas"
+          pageLabel={PAGE_LABELS.lecturas}
+          initialMode={readingsState.mode}
+          initialPublishAt={readingsState.publishAt && !readingsState.live ? dateToArLocalInput(readingsState.publishAt) : ""}
+        />
         <p className="mt-4 font-ui text-xs text-gold-dim">
           Los pedidos que ya estén pagados siguen apareciendo aquí aunque ocultes las lecturas.{" "}
           <Link href="/lecturas" className="text-gold underline">
             Ver la página de lecturas
+          </Link>
+          {" · "}
+          <Link href="/admin/visibilidad" className="text-gold underline">
+            Ver los correos dejados en «Próximamente»
           </Link>
         </p>
       </section>
