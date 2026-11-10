@@ -10,6 +10,7 @@ export const dynamic = "force-dynamic";
 const SOURCE_LABELS: Record<string, string> = {
   youtube: "YouTube",
   instagram: "Instagram",
+  recomendado: "Recomendado por otras personas (botón «Compartir» de /newsletter)",
   "web-portada": "Portada del sitio",
   "web-articulo": "Artículos del blog",
   "web-newsletter": "Página /newsletter (sin etiqueta)",
