@@ -5,7 +5,7 @@ import { validateReadingRequest } from "@/lib/lecturas-validation";
 import { createReadingPreference } from "@/lib/lecturas-mp";
 import { getReadingsEnabled } from "@/lib/site-settings";
 import { requireAdminSession } from "@/lib/require-admin";
-import { createPaypalOrder, getSiteUrl, isPaypalConfigured } from "@/lib/paypal";
+import { createPaypalOrder, getSiteUrl, isPaypalConfigured, isPaypalSandboxConfigured } from "@/lib/paypal";
 import { canUsePaypal } from "@/lib/paypal-access";
 import { getServerSession } from "next-auth";
 import { authOptions } from "@/lib/auth";
@@ -74,7 +74,9 @@ export async function POST(req: Request) {
       if (!(await canUsePaypal())) {
         return NextResponse.json({ error: "El pago con PayPal todavía no está disponible." }, { status: 403 });
       }
-      if (!isPaypalConfigured()) {
+      // Pedido de prueba + credenciales sandbox cargadas: se prueba en el PayPal de juguete (sin dinero real).
+      const useSandbox = isTest && isPaypalSandboxConfigured();
+      if (!useSandbox && !isPaypalConfigured()) {
         return NextResponse.json(
           { error: "Falta configurar las credenciales de PayPal en Vercel (PAYPAL_CLIENT_ID y PAYPAL_CLIENT_SECRET)." },
           { status: 503 }
@@ -116,6 +118,7 @@ export async function POST(req: Request) {
           customId: `reading:${paypalOrder.id}`,
           returnUrl: `${siteUrl}/api/paypal/return?kind=reading&ref=${encodeURIComponent(paypalOrder.id)}`,
           cancelUrl: `${siteUrl}/lecturas?pago=error`,
+          sandbox: useSandbox,
         });
         return NextResponse.json({ url: created.approveUrl });
       } catch (error) {
@@ -168,7 +171,7 @@ export async function POST(req: Request) {
         priceArs,
         payerEmail: data.email,
       });
-      return NextResponse.json({ url: preference.initPoint, priceArs, rate: quote.rate });
+      return NextResponse.json({ url: preference.initPoint, priceArs, rate: quote.rate, orderId: order.id });
     } catch (error) {
       console.error("No se pudo iniciar el cobro de la lectura:", error);
       await prisma.readingOrder.update({ where: { id: order.id }, data: { status: "cancelled" } });
