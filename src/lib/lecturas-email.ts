@@ -33,6 +33,17 @@ function serviceName(order: ReadingOrder, names: Map<string, string>): string {
   return names.get(order.service) ?? "Lectura personalizada";
 }
 
+/** Los pedidos de prueba se distinguen en el asunto y con un aviso al principio del correo. */
+function testTag(order: ReadingOrder): string {
+  return order.isTest ? "[PRUEBA] " : "";
+}
+
+function testNote(order: ReadingOrder): string {
+  return order.isTest
+    ? `<p style="margin:0 0 16px;padding:10px 14px;background:#FFF4D6;border-radius:6px;font-family:Arial,Helvetica,sans-serif;font-size:13px;color:#6B4A00;">Este es un pedido de PRUEBA hecho desde la administración (precio USD 1). No es una venta real.</p>`
+    : "";
+}
+
 function firstName(order: ReadingOrder): string {
   return order.name.split(" ")[0] || order.name;
 }
@@ -124,10 +135,10 @@ export async function sendReadingPaidEmails(order: ReadingOrder): Promise<void> 
   await sendEmail({
     to: order.email,
     replyTo: CONTACT_EMAIL,
-    subject: `Recibimos tu pago: tu ${serviceName(order, names).toLowerCase()} llega en un plazo de ${READING_DELIVERY_WINDOW}`,
+    subject: `${testTag(order)}Recibimos tu pago: tu ${serviceName(order, names).toLowerCase()} llega en un plazo de ${READING_DELIVERY_WINDOW}`,
     html: layout(
       `Gracias, ${escapeHtml(firstName(order))}. Ya estamos con tu lectura`,
-      `<p>Confirmamos tu pedido de <strong>${escapeHtml(serviceName(order, names))}</strong>. La estamos preparando y te llegará a este mismo correo${
+      `${testNote(order)}<p>Confirmamos tu pedido de <strong>${escapeHtml(serviceName(order, names))}</strong>. La estamos preparando y te llegará a este mismo correo${
         deadline ? `, a más tardar el <strong>${escapeHtml(deadline)}</strong> (hora de Argentina)` : ""
       }.</p>
       <p>Estos son los datos que cargaste. Si ves algún error, responde este correo cuanto antes y lo corregimos:</p>
@@ -139,10 +150,10 @@ export async function sendReadingPaidEmails(order: ReadingOrder): Promise<void> 
   if (contactEmail) {
     await sendEmail({
       to: contactEmail,
-      subject: `Nueva lectura para entregar: ${serviceName(order, names)} — ${order.name}`,
+      subject: `${testTag(order)}Nueva lectura para entregar: ${serviceName(order, names)} — ${order.name}`,
       html: layout(
         "Hay una lectura nueva para entregar",
-        `<p>Plazo prometido a la clienta: <strong>${READING_DELIVERY_WINDOW}</strong> desde la confirmación del pago.${
+        `${testNote(order)}<p>Plazo prometido a la clienta: <strong>${READING_DELIVERY_WINDOW}</strong> desde la confirmación del pago.${
           deadline ? ` Fecha límite de entrega: <strong>${escapeHtml(deadline)}</strong> (hora de Argentina).` : ""
         }</p>
         ${detailsTable(order, names)}
@@ -172,10 +183,10 @@ export async function sendReadingDeliveredEmail(order: ReadingOrder): Promise<bo
   return sendEmail({
     to: order.email,
     replyTo: CONTACT_EMAIL,
-    subject: `Tu ${serviceName(order, names).toLowerCase()} está lista`,
+    subject: `${testTag(order)}Tu ${serviceName(order, names).toLowerCase()} está lista`,
     html: layout(
       `${escapeHtml(firstName(order))}, tu lectura está lista`,
-      `<p>Aquí tienes tu <strong>${escapeHtml(serviceName(order, names))}</strong> en PDF. Tómate un momento tranquilo para leerla; las lecturas simbólicas se disfrutan mejor sin prisa.</p>
+      `${testNote(order)}<p>Aquí tienes tu <strong>${escapeHtml(serviceName(order, names))}</strong> en PDF. Tómate un momento tranquilo para leerla; las lecturas simbólicas se disfrutan mejor sin prisa.</p>
       <p style="margin:24px 0;">
         <a href="${escapeHtml(order.fileUrl)}" style="background:#C8961B;color:#1E1233;text-decoration:none;font-family:Arial,Helvetica,sans-serif;font-size:14px;font-weight:bold;letter-spacing:1px;text-transform:uppercase;padding:13px 26px;border-radius:999px;display:inline-block;">Descargar mi lectura</a>
       </p>
