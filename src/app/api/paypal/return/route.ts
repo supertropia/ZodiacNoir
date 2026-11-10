@@ -2,7 +2,7 @@ import { NextResponse } from "next/server";
 import { getServerSession } from "next-auth";
 import { authOptions } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
-import { capturePaypalOrder, getSiteUrl, readCompletedCapture } from "@/lib/paypal";
+import { capturePaypalOrder, getSiteUrl, isPaypalSandboxConfigured, readCompletedCapture } from "@/lib/paypal";
 import { sendDownloadEmail } from "@/lib/purchase-email";
 import { sendSaleAlert } from "@/lib/sale-alert";
 import { sendReadingPaidEmails } from "@/lib/lecturas-email";
@@ -93,7 +93,8 @@ async function handleReading(url: URL, readingOrderId: string, go: Go) {
   const reading = await prisma.readingOrder.findUnique({ where: { id: readingOrderId } });
   if (!reading || reading.provider !== "paypal") return go("/lecturas?pago=error");
 
-  const order = await capturePaypalOrder(token);
+  // Los pedidos de prueba con credenciales sandbox se cobran en el PayPal de juguete.
+  const order = await capturePaypalOrder(token, reading.isTest && isPaypalSandboxConfigured());
   const capture = readCompletedCapture(order);
   if (!capture || capture.customId !== `reading:${reading.id}` || capture.amountUsd + 0.001 < reading.priceUsd) {
     console.error("Pago de PayPal de una lectura no confirmado o con monto inesperado:", {
