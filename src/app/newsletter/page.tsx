@@ -1,4 +1,11 @@
 import { NewsletterForm } from "@/components/NewsletterForm";
+import { ShareButtons } from "@/components/ShareButtons";
+
+const SITE_URL = process.env.NEXTAUTH_URL || "https://zodiacnoirweb.com";
+
+// Enlace que se comparte desde esta página: lleva la etiqueta «recomendado», así las personas que se suscriben
+// gracias a una recomendación se cuentan aparte en las estadísticas del panel.
+const SHARE_URL = `${SITE_URL}/newsletter?utm_source=recomendado&utm_medium=compartido`;
 
 export const metadata = {
   title: "Boletín quincenal",
@@ -32,6 +39,22 @@ export default function NewsletterPage() {
         </div>
         <p className="mt-6 font-ui text-xs text-gold-dim">Es gratis y puedes darte de baja cuando quieras.</p>
       </div>
+
+      <section
+        aria-labelledby="compartir-boletin"
+        className="mt-8 rounded-3xl border border-gold/25 bg-gold/5 p-8 text-center sm:p-10"
+      >
+        <p className="font-ui text-xs uppercase tracking-widest2 text-gold-dim">Pásalo</p>
+        <h2 id="compartir-boletin" className="mt-2 font-display text-2xl text-gold-pale">
+          ¿Conoces a alguien a quien le encantaría?
+        </h2>
+        <p className="mx-auto mt-3 max-w-md font-body text-lg text-gold-pale/80">
+          Comparte el boletín con quien disfrute de la astrología. Elige dónde enviarlo o copia el enlace.
+        </p>
+        <div className="mt-6 flex justify-center">
+          <ShareButtons url={SHARE_URL} title="Boletín de Zodiac Noir: las lunaciones y retrogradaciones, antes de que sucedan" />
+        </div>
+      </section>
     </div>
   );
 }
