@@ -1,6 +1,11 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { getServerSession } from "next-auth";
+import { authOptions } from "@/lib/auth";
+import { isAdminEmail } from "@/lib/admin";
 import { prisma } from "@/lib/prisma";
+import { ComingSoon } from "@/components/ComingSoon";
+import { getPageState } from "@/lib/page-visibility";
 import { getViewer, displayName, formatCommunityDate } from "@/lib/community";
 import { hasActiveMembership } from "@/lib/membership";
 import { CommunityComposer } from "@/components/community/CommunityComposer";
@@ -19,6 +24,14 @@ export const dynamic = "force-dynamic";
 const PAGE_SIZE = 12;
 
 export default async function ComunidadPage({ searchParams }: { searchParams?: { tema?: string; pagina?: string } }) {
+  // Comunidad oculta o programada (todavía no llegó la hora): el público ve "Próximamente".
+  // La administración ve la página completa para revisarla.
+  const session = await getServerSession(authOptions);
+  const pageState = await getPageState("comunidad");
+  if (!pageState.live && !isAdminEmail(session?.user?.email)) {
+    return <ComingSoon pageKey="comunidad" publishAt={pageState.mode === "scheduled" ? pageState.publishAt : null} />;
+  }
+
   const viewer = await getViewer();
 
   if (!viewer) {
