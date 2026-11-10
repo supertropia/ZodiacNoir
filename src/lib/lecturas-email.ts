@@ -143,6 +143,12 @@ export async function sendReadingPaidEmails(order: ReadingOrder): Promise<void> 
       }.</p>
       <p>Estos son los datos que cargaste. Si ves algún error, responde este correo cuanto antes y lo corregimos:</p>
       ${detailsTable(order, names)}
+      ${
+        order.about
+          ? `<p style="margin:16px 0 4px;font-family:Arial,Helvetica,sans-serif;font-size:13px;color:#6A5C85;">Lo que nos contaste y quieres que miremos con atención:</p>
+             <p style="margin:0;white-space:pre-wrap;">${escapeHtml(order.about)}</p>`
+          : ""
+      }
       <p style="margin-top:20px;">También puedes seguir tu pedido en <a href="${siteUrl}/mi-cuenta" style="color:#5B34B0;">Mi cuenta</a>.</p>`
     ),
   });
