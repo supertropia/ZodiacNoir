@@ -4,7 +4,7 @@
 // - la columna "Seguinos" del pie de página
 // Para cambiar un enlace o agregar una red, alcanza con editar esta lista.
 
-export type SocialId = "youtube" | "spotify" | "instagram" | "x";
+export type SocialId = "youtube" | "spotify" | "instagram" | "facebook" | "x";
 
 export type SocialLink = {
   id: SocialId;
@@ -36,6 +36,13 @@ export const SOCIAL_LINKS: SocialLink[] = [
     label: "Instagram",
     description: "Seguí a Zodiac Noir en Instagram",
     href: "https://www.instagram.com/astrologia_zodiac_noir/",
+    featured: true,
+  },
+  {
+    id: "facebook",
+    label: "Facebook",
+    description: "Sigue a Zodiac Noir en Facebook",
+    href: "https://www.facebook.com/profile.php?id=61596422191124",
     featured: true,
   },
   {
