@@ -269,6 +269,8 @@ model ReadingOrder {
   deliverBy            DateTime?
   deliveredAt          DateTime?
   fileUrl              String?
+  // Pedido de prueba creado por la administración (precio USD 1). No cuenta en las ventas.
+  isTest               Boolean   @default(false)
   createdAt            DateTime  @default(now())
   updatedAt            DateTime  @updatedAt
 
