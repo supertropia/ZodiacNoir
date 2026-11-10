@@ -1,6 +1,8 @@
 import { prisma } from "@/lib/prisma";
 import { NewsletterComposer } from "@/components/admin/NewsletterComposer";
 import { SubscribersTable, type SubscriberRow } from "@/components/admin/SubscribersTable";
+import { TrackedLinkMenu } from "@/components/admin/TrackedLinkMenu";
+import { sourceLabel as trafficSourceLabel } from "@/lib/traffic-sources";
 
 export const dynamic = "force-dynamic";
 
@@ -16,7 +18,8 @@ const SOURCE_LABELS: Record<string, string> = {
 };
 
 function sourceLabel(source: string): string {
-  return SOURCE_LABELS[source] ?? `Etiqueta: ${source}`;
+  // Primero los orígenes propios del sitio; después las redes (Facebook, TikTok…); si no, la etiqueta tal cual.
+  return SOURCE_LABELS[source] ?? (trafficSourceLabel(source) !== source ? trafficSourceLabel(source) : `Etiqueta: ${source}`);
 }
 
 // Plan gratuito de Resend: 100 correos por día. Con más suscriptores hay que pasar al plan Pro.
@@ -80,11 +83,30 @@ export default async function AdminNewsletterPage() {
         </div>
       )}
 
+      <section aria-labelledby="compartir-newsletter" className="mb-10 rounded-2xl border-2 border-gold/60 bg-gold/10 p-6">
+        <div className="flex flex-wrap items-start justify-between gap-4">
+          <div className="max-w-2xl">
+            <p className="font-ui text-xs uppercase tracking-widest2 text-gold-dim">Para conseguir suscriptores</p>
+            <h2 id="compartir-newsletter" className="mt-1 font-display text-2xl text-gold-pale">
+              Comparte el enlace para suscribirse al newsletter
+            </h2>
+            <p className="mt-2 font-ui text-sm leading-relaxed text-gold-pale/85">
+              Toca el botón, elige la red donde lo vas a pegar (YouTube, Instagram, Facebook, TikTok, WhatsApp…) y el enlace se copia
+              solo. Cada red tiene su propio enlace, así más abajo ves cuántos suscriptores llegó de cada una.
+            </p>
+            <p className="mt-2 font-ui text-xs text-gold-dim">
+              Página pública a la que lleva: <span className="text-gold">zodiacnoirweb.com/newsletter</span>
+            </p>
+          </div>
+          <TrackedLinkMenu path="/newsletter" label="Copiar enlace de suscripción" />
+        </div>
+      </section>
+
       <section aria-labelledby="origen-subs" className="mb-10 rounded-xl border border-gold/25 bg-noir-surface/40 p-5">
         <h2 id="origen-subs" className="font-display text-xl text-gold-pale">¿De dónde vienen tus suscriptores?</h2>
         <p className="mt-1 font-ui text-xs text-gold-dim">
-          Solo cuentan los activos. Para medir YouTube e Instagram usa los enlaces con etiqueta:
-          zodiacnoirweb.com/newsletter?utm_source=youtube y zodiacnoirweb.com/newsletter?utm_source=instagram
+          Solo cuentan los activos. Para que cada suscriptor quede asignado a su red, comparte siempre el enlace que copias
+          con el botón de arriba.
         </p>
         {sources.length === 0 ? (
           <p className="mt-4 font-ui text-sm text-gold-pale">Todavía no hay suscriptores para mostrar.</p>
