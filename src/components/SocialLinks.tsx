@@ -40,6 +40,12 @@ function SocialIcon({ id, size }: { id: SocialId; size: number }) {
           <circle cx="17.2" cy="6.8" r="0.6" fill="currentColor" />
         </svg>
       );
+    case "facebook":
+      return (
+        <svg {...common}>
+          <path d="M13.5 21v-8h2.7l.5-3.2h-3.2V7.9c0-.9.4-1.6 1.7-1.6h1.6V3.4c-.3 0-1.3-.1-2.4-.1-2.4 0-4 1.4-4 4.1v2.4H7.5V13h2.9v8z" />
+        </svg>
+      );
     case "x":
       return (
         <svg {...common}>
