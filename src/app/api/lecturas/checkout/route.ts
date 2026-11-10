@@ -50,7 +50,10 @@ export async function POST(req: Request) {
     // servidor, sobre el precio de lista; lo que llegue desde el navegador no se toma en cuenta.
     const viewer = await getServerSession(authOptions);
     const { readingsPct } = await getMemberDiscounts(viewer?.user?.email ?? null);
-    const finalUsd = discountedUsd(service.priceUsd, readingsPct);
+    // Modo prueba: solo la administración puede pedirlo. El precio pasa a USD 1 y el pedido queda marcado.
+    const isTest = isAdmin && body.test === true;
+    const TEST_PRICE_USD = 1;
+    const finalUsd = isTest ? TEST_PRICE_USD : discountedUsd(service.priceUsd, readingsPct);
 
     const recentPending = await prisma.readingOrder.count({
       where: {
@@ -101,6 +104,7 @@ export async function POST(req: Request) {
           priceUsd: finalUsd,
           exchangeRate: 0,
           priceArs: 0,
+          isTest,
         },
       });
 
@@ -108,7 +112,7 @@ export async function POST(req: Request) {
         const siteUrl = getSiteUrl();
         const created = await createPaypalOrder({
           amountUsd: finalUsd,
-          description: `${service.name} — Zodiac Noir`,
+          description: `${isTest ? "[PRUEBA] " : ""}${service.name} — Zodiac Noir`,
           customId: `reading:${paypalOrder.id}`,
           returnUrl: `${siteUrl}/api/paypal/return?kind=reading&ref=${encodeURIComponent(paypalOrder.id)}`,
           cancelUrl: `${siteUrl}/lecturas?pago=error`,
@@ -153,13 +157,14 @@ export async function POST(req: Request) {
         priceUsd: finalUsd,
         exchangeRate: quote.rate,
         priceArs,
+        isTest,
       },
     });
 
     try {
       const preference = await createReadingPreference({
         orderId: order.id,
-        title: `${service.name} — Zodiac Noir`,
+        title: `${isTest ? "[PRUEBA] " : ""}${service.name} — Zodiac Noir`,
         priceArs,
         payerEmail: data.email,
       });
