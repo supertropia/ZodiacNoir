@@ -10,12 +10,14 @@ const btn =
 export function ReadingServiceRowActions({
   id,
   name,
+  slug,
   published,
   isFirst,
   isLast,
 }: {
   id: string;
   name: string;
+  slug: string;
   published: boolean;
   isFirst: boolean;
   isLast: boolean;
@@ -39,11 +41,27 @@ export function ReadingServiceRowActions({
 
   return (
     <div className="flex flex-wrap items-center gap-2">
+      <label
+        className={`flex cursor-pointer items-center gap-2 rounded-full border px-4 py-1.5 font-ui text-sm transition ${
+          published ? "border-gold bg-gold/15 text-gold-bright" : "border-gold/30 text-gold-pale/80 hover:border-gold/60"
+        } ${busy ? "opacity-50" : ""}`}
+      >
+        <input
+          type="checkbox"
+          className="h-5 w-5 cursor-pointer accent-[#C8961B]"
+          checked={published}
+          disabled={busy}
+          onChange={(e) =>
+            call({ method: "PATCH", body: JSON.stringify({ published: e.target.checked }) }, "No se pudo cambiar.")
+          }
+        />
+        Mostrar en el sitio
+      </label>
       <button type="button" disabled={busy || isFirst} className={btn} aria-label={`Subir ${name}`} onClick={() => call({ method: "PATCH", body: JSON.stringify({ move: "up" }) }, "No se pudo mover.")}>▲</button>
       <button type="button" disabled={busy || isLast} className={btn} aria-label={`Bajar ${name}`} onClick={() => call({ method: "PATCH", body: JSON.stringify({ move: "down" }) }, "No se pudo mover.")}>▼</button>
-      <button type="button" disabled={busy} className={btn} onClick={() => call({ method: "PATCH", body: JSON.stringify({ published: !published }) }, "No se pudo cambiar.")}>
-        {published ? "Ocultar" : "Publicar"}
-      </button>
+      <Link href={`/lecturas?prueba=1&servicio=${encodeURIComponent(slug)}`} className={btn} title="Pide este servicio como una clienta, por USD 1. Solo lo ves tú.">
+        Probar circuito
+      </Link>
       <Link href={`/admin/lecturas/servicios/${id}`} className={btn}>Editar</Link>
       <button
         type="button"
