@@ -1,10 +1,12 @@
 import Link from "next/link";
 import { SocialLinks } from "./SocialLinks";
 import { getReadingsEnabled } from "@/lib/site-settings";
+import { isPageLive } from "@/lib/page-visibility";
 import { CONTACT_EMAIL } from "@/lib/site";
 
 export async function Footer() {
   const readingsEnabled = await getReadingsEnabled();
+  const communityOpen = await isPageLive("comunidad");
   return (
     <footer className="mt-24 border-t border-gold/15">
       <div className="mx-auto grid max-w-6xl gap-10 px-5 py-14 sm:grid-cols-3">
@@ -29,7 +31,9 @@ export async function Footer() {
             <li><Link href="/tienda" className="hover:text-gold">Tienda</Link></li>
             <li><Link href="/membresia" className="hover:text-gold">Membresía</Link></li>
             <li><Link href="/sobre-nosotros" className="hover:text-gold">Editorial y método</Link></li>
-            <li><Link href="/comunidad" className="hover:text-gold">Comunidad Zodiac Noir</Link></li>
+            {communityOpen && (
+              <li><Link href="/comunidad" className="hover:text-gold">Comunidad Zodiac Noir</Link></li>
+            )}
           </ul>
         </div>
 
