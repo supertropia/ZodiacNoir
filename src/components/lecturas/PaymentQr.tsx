@@ -7,9 +7,37 @@ import QRCode from "qrcode";
  * Pago con código QR de Mercado Pago: para quien está en la computadora y prefiere pagar con el celular.
  * Muestra el código, el enlace para copiar y el botón para pagar en esta misma pantalla.
  */
-export function PaymentQr({ url, testMode = false }: { url: string; testMode?: boolean }) {
+export function PaymentQr({ url, orderId, testMode = false }: { url: string; orderId?: string; testMode?: boolean }) {
   const [qr, setQr] = useState("");
   const [copied, setCopied] = useState(false);
+  const [paid, setPaid] = useState(false);
+
+  // Mientras se muestra el código, consulta cada pocos segundos si el pago ya se acreditó (hasta 3 horas).
+  useEffect(() => {
+    if (!orderId || paid) return;
+    let stopped = false;
+    const startedAt = Date.now();
+    const timer = setInterval(async () => {
+      if (Date.now() - startedAt > 3 * 60 * 60 * 1000) {
+        clearInterval(timer);
+        return;
+      }
+      try {
+        const res = await fetch(`/api/lecturas/estado?pedido=${encodeURIComponent(orderId)}`, { cache: "no-store" });
+        const data = await res.json();
+        if (!stopped && data?.paid) {
+          setPaid(true);
+          clearInterval(timer);
+        }
+      } catch {
+        // Sin conexión un momento: se vuelve a intentar en el próximo ciclo.
+      }
+    }, 4000);
+    return () => {
+      stopped = true;
+      clearInterval(timer);
+    };
+  }, [orderId, paid]);
 
   useEffect(() => {
     let cancelled = false;
@@ -34,6 +62,24 @@ export function PaymentQr({ url, testMode = false }: { url: string; testMode?: b
       window.prompt("Copia el enlace con Ctrl+C:", url);
     }
   };
+
+  if (paid) {
+    return (
+      <div className="rounded-2xl border border-gold bg-gold/10 p-6 text-center" role="status" aria-live="polite">
+        <p className="font-display text-2xl text-gold-pale">¡Pago recibido! Gracias por confiar en Zodiac Noir</p>
+        <p className="mt-3 font-body text-lg leading-relaxed text-gold-pale/90">
+          Vamos a trabajar tu lectura con mucho cuidado. Revisa tu correo: ahí te contamos cómo seguimos y cuándo la recibes.
+        </p>
+        <p className="mt-2 font-ui text-xs text-gold-dim">Si no lo ves en unos minutos, mira la carpeta de spam o correo no deseado.</p>
+        <a
+          href={`/lecturas/gracias?pedido=${encodeURIComponent(orderId ?? "")}`}
+          className="focus-ring mt-5 inline-block rounded-full bg-gold px-6 py-3 font-ui text-sm font-medium uppercase tracking-wide text-noir-bg transition hover:bg-gold-bright"
+        >
+          Ver el estado de mi pedido
+        </a>
+      </div>
+    );
+  }
 
   return (
     <div className="rounded-2xl border border-gold bg-gold/10 p-5" role="status">
