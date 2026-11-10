@@ -1,4 +1,5 @@
 import { PaypalVisibilityToggle } from "@/components/admin/PaypalVisibilityToggle";
+import { PaypalConnectionCheck } from "@/components/admin/PaypalConnectionCheck";
 import { getPaypalEnabled } from "@/lib/site-settings";
 import { isPaypalConfigured } from "@/lib/paypal";
 import { getUsdArsQuote } from "@/lib/exchange-rate";
@@ -52,6 +53,8 @@ export default async function AdminPaymentsPage() {
             <dd className="text-gold-pale">{sandbox ? "Pruebas (sandbox): no se cobra dinero real" : "Real: se cobra dinero de verdad"}</dd>
           </div>
         </dl>
+
+        <PaypalConnectionCheck />
       </section>
 
       <section className="mt-6 rounded-2xl border border-gold/25 bg-noir-surface/40 p-6">
