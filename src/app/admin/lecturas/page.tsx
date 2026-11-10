@@ -52,7 +52,14 @@ function OrderCard({ order, now, serviceNames }: { order: Order; now: Date; serv
     <article className="rounded-2xl border border-gold/25 bg-noir-surface/50 p-6">
       <header className="flex flex-wrap items-start justify-between gap-3">
         <div>
-          <h3 className="font-display text-lg text-gold-pale">{serviceNames.get(order.service) ?? order.service}</h3>
+          <h3 className="font-display text-lg text-gold-pale">
+            {order.isTest && (
+              <span className="mr-2 rounded-full border border-gold bg-gold/20 px-2.5 py-0.5 align-middle font-ui text-xs uppercase tracking-wide text-gold-bright">
+                Prueba
+              </span>
+            )}
+            {serviceNames.get(order.service) ?? order.service}
+          </h3>
           <p className="mt-0.5 font-ui text-sm text-gold-pale/85">
             {order.name} · <a href={`mailto:${order.email}`} className="text-gold underline">{order.email}</a>
           </p>
@@ -149,6 +156,12 @@ export default async function AdminLecturasPage() {
           className="focus-ring mt-5 inline-block rounded-full bg-gold px-6 py-3 font-ui text-sm font-medium uppercase tracking-wide text-noir-bg transition hover:bg-gold-bright"
         >
           Administrar servicios, precios y descripciones →
+        </Link>
+        <Link
+          href="/lecturas?prueba=1"
+          className="focus-ring ml-3 mt-5 inline-block rounded-full border border-gold px-6 py-3 font-ui text-sm font-medium uppercase tracking-wide text-gold transition hover:bg-gold/10"
+        >
+          Probar el circuito completo (USD 1) →
         </Link>
       </header>
 
