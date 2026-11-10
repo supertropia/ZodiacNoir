@@ -111,7 +111,17 @@ export default async function AdminDashboard({
   const scheduled = articles
     .filter((a) => getPublicationStatus(a, now) === "scheduled")
     .sort((a, b) => (a.publishedAt?.getTime() ?? 0) - (b.publishedAt?.getTime() ?? 0));
-  const rest = articles.filter((a) => getPublicationStatus(a, now) !== "scheduled");
+  // Resto: primero los borradores (sin fecha de publicación, del editado más reciente al más viejo) y
+  // después los publicados, del más reciente al más antiguo según su fecha de publicación.
+  const rest = articles
+    .filter((a) => getPublicationStatus(a, now) !== "scheduled")
+    .sort((a, b) => {
+      const aDraft = getPublicationStatus(a, now) === "draft";
+      const bDraft = getPublicationStatus(b, now) === "draft";
+      if (aDraft !== bDraft) return aDraft ? -1 : 1;
+      if (aDraft) return b.updatedAt.getTime() - a.updatedAt.getTime();
+      return (b.publishedAt?.getTime() ?? 0) - (a.publishedAt?.getTime() ?? 0);
+    });
 
   // Confirmación del último guardado: se arma con lo que realmente hay en la base de datos.
   const savedId = typeof searchParams?.guardado === "string" ? searchParams.guardado : "";
