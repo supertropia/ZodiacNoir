@@ -5,6 +5,7 @@ import { useEffect, useRef, useState, type FormEvent } from "react";
 import { PAYPAL_BUTTON_CLASS, PreviewTag } from "@/components/PaypalButton";
 import { BrandLabel, MERCADOPAGO_BUTTON_CLASS } from "@/components/PaymentBrand";
 import { SampleViewer } from "@/components/lecturas/SampleViewer";
+import { PaymentQr } from "@/components/lecturas/PaymentQr";
 import type { PaypalVisibility } from "@/lib/paypal-access";
 import type { MemberDiscountView } from "@/lib/discount-math";
 import {
@@ -60,6 +61,7 @@ export function LecturasShop({
   paymentCancelled,
   paypal,
   memberDiscount,
+  testMode = false,
 }: {
   services: ShopService[];
   initialService: ReadingServiceKey | null;
@@ -73,6 +75,8 @@ export function LecturasShop({
   paypal: PaypalVisibility;
   /** Descuento para miembros en lecturas y si esta persona ya lo recibe. */
   memberDiscount: MemberDiscountView;
+  /** Modo prueba de la administración: precio USD 1 y pedido marcado como PRUEBA. */
+  testMode?: boolean;
 }) {
   const [selected, setSelected] = useState<ReadingServiceKey | null>(initialService);
   const [name, setName] = useState(defaultName);
@@ -96,8 +100,10 @@ export function LecturasShop({
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
   // Con qué medio se está pagando: lo fija el botón que se toca antes de enviar el formulario.
-  const providerRef = useRef<"mercadopago" | "paypal">("mercadopago");
-  const [loadingProvider, setLoadingProvider] = useState<"mercadopago" | "paypal">("mercadopago");
+  // "mercadopago-qr" cobra igual por Mercado Pago, pero muestra el código QR en vez de saltar al pago.
+  const providerRef = useRef<"mercadopago" | "mercadopago-qr" | "paypal">("mercadopago");
+  const [qrLink, setQrLink] = useState("");
+  const [loadingProvider, setLoadingProvider] = useState<"mercadopago" | "mercadopago-qr" | "paypal">("mercadopago");
   const formRef = useRef<HTMLDivElement>(null);
 
   const service = services.find((s) => s.key === selected) ?? null;
@@ -126,6 +132,7 @@ export function LecturasShop({
     e.preventDefault();
     if (!service || loading) return;
     setError("");
+    setQrLink("");
     setLoadingProvider(providerRef.current);
     setLoading(true);
     try {
@@ -151,12 +158,19 @@ export function LecturasShop({
           partnerBirthPlace: service.formType === "synastry" ? partnerPlace : undefined,
           consent,
           website,
-          provider: providerRef.current,
+          test: testMode ? true : undefined,
+          provider: providerRef.current === "paypal" ? "paypal" : "mercadopago",
         }),
       });
       const data = await res.json().catch(() => ({}));
       if (!res.ok || !data?.url) {
         throw new Error(data?.error || "No pudimos iniciar el pago. Inténtalo de nuevo en unos minutos.");
+      }
+      // Pago con código QR: se muestra el código en esta pantalla en vez de saltar a Mercado Pago.
+      if (providerRef.current === "mercadopago-qr") {
+        setQrLink(data.url);
+        setLoading(false);
+        return;
       }
       window.location.href = data.url;
     } catch (err) {
@@ -167,6 +181,17 @@ export function LecturasShop({
 
   return (
     <div>
+      {testMode && (
+        <div className="mb-8 rounded-2xl border border-gold bg-gold/10 p-5" role="note">
+          <p className="font-ui text-xs uppercase tracking-widest2 text-gold-bright">Modo prueba · solo lo ves tú</p>
+          <p className="mt-1 font-ui text-sm leading-relaxed text-gold-pale/90">
+            Elige un servicio y completa el formulario como si fueras una clienta. Todo cuesta <strong>USD 1</strong> y el pedido queda
+            marcado como PRUEBA: no cuenta como venta. Usa un correo tuyo para recibir la confirmación. El pago es real, así que
+            se cobra ese dólar (luego puedes devolvértelo desde PayPal o Mercado Pago).
+          </p>
+        </div>
+      )}
+
       {/* Tarjetas de los servicios */}
       <div className="grid gap-6 lg:grid-cols-2">
         {services.length === 0 && (
@@ -703,6 +728,8 @@ export function LecturasShop({
               </span>
             </label>
 
+            {qrLink && <PaymentQr url={qrLink} testMode={testMode} />}
+
             {error && (
               <p role="alert" className="rounded-xl border border-wine-bright/40 bg-wine/10 px-4 py-3 font-ui text-sm text-wine-bright">
                 {error}
@@ -723,6 +750,18 @@ export function LecturasShop({
                     ? "Preparando tu pago…"
                     : `Pagar con Mercado Pago · ${formatUsd(payUsd(service))}`}
                 </BrandLabel>
+              </button>
+              <button
+                type="submit"
+                disabled={loading}
+                onClick={() => {
+                  providerRef.current = "mercadopago-qr";
+                }}
+                className="focus-ring w-full min-h-[3rem] rounded-xl border border-gold/50 px-4 py-2.5 text-center font-ui text-sm text-gold-pale transition hover:bg-gold/10 disabled:opacity-50"
+              >
+                {loading && loadingProvider === "mercadopago-qr"
+                  ? "Generando tu código…"
+                  : "¿Estás en la computadora? Paga con tu celular (código QR)"}
               </button>
               {paypal !== "hidden" && (
                 <div>
