@@ -8,6 +8,7 @@ import { SearchBar } from "./SearchBar";
 import { AccountMenu } from "./AccountMenu";
 import { MobileNav } from "./MobileNav";
 import { getReadingsEnabled } from "@/lib/site-settings";
+import { isPageLive } from "@/lib/page-visibility";
 
 type NavEntry = { href: string; label: string; highlight?: boolean; mobileOnly?: boolean };
 
@@ -30,7 +31,11 @@ export async function Header() {
   const isAdmin = isAdminEmail(session?.user?.email);
   // "Lecturas" solo aparece en el menú cuando se publican desde el panel.
   const readingsEnabled = await getReadingsEnabled();
-  const navItems = NAV.filter((item) => readingsEnabled || item.href !== "/lecturas");
+  // "Comunidad" también aparece solo cuando la página está abierta (visible, o programada y ya llegó la hora).
+  const communityOpen = await isPageLive("comunidad");
+  const navItems = NAV.filter(
+    (item) => (readingsEnabled || item.href !== "/lecturas") && (communityOpen || item.href !== "/comunidad")
+  );
 
   return (
     <header className="sticky top-0 z-40 border-b border-gold/15 bg-noir-bg/85 backdrop-blur supports-[backdrop-filter]:bg-noir-bg/70">
