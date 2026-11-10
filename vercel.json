@@ -2,7 +2,7 @@
   "crons": [
     {
       "path": "/api/cron/publish-notify",
-      "schedule": "* * * * *"
+      "schedule": "*/15 * * * *"
     }
   ]
 }
