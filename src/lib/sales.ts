@@ -216,6 +216,8 @@ export async function getSalesData(): Promise<SalesData & { failed: boolean }> {
       ),
       safeQuery(() =>
         prisma.readingOrder.findMany({
+          // Los pedidos de prueba (USD 1, hechos desde la administración) no cuentan como ventas.
+          where: { isTest: false },
           orderBy: { createdAt: "desc" },
           take: 1000,
           select: {
