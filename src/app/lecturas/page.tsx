@@ -4,6 +4,8 @@ import { getServerSession } from "next-auth";
 import { authOptions } from "@/lib/auth";
 import { isAdminEmail } from "@/lib/admin";
 import { getReadingsEnabled } from "@/lib/site-settings";
+import { getPageState } from "@/lib/page-visibility";
+import { ComingSoon } from "@/components/ComingSoon";
 import { ChartWheel } from "@/components/lecturas/ChartWheel";
 import { LecturasShop, type ShopService } from "@/components/lecturas/LecturasShop";
 import { getUsdArsQuote, usdToArs } from "@/lib/exchange-rate";
@@ -102,37 +104,14 @@ export default async function LecturasPage({
   searchParams: { servicio?: string; pago?: string };
 }) {
   const session = await getServerSession(authOptions);
-  const readingsEnabled = await getReadingsEnabled();
+  const pageState = await getPageState("lecturas");
+  const readingsEnabled = pageState.live;
   const isAdmin = isAdminEmail(session?.user?.email);
 
-  // Lecturas ocultas: el público ve un aviso; la administración ve la página completa para probarla.
+  // Lecturas ocultas o programadas (todavía no llegó la hora): el público ve "Próximamente", con cuenta regresiva
+  // si hay fecha de apertura y un formulario para reservas y consultas. La administración ve la página completa para probarla.
   if (!readingsEnabled && !isAdmin) {
-    return (
-      <div className="mx-auto max-w-2xl px-5 py-24 text-center">
-        <p className="font-ui text-xs uppercase tracking-widest2 text-gold-dim">Lecturas personalizadas</p>
-        <h1 className="mt-4 font-display text-4xl text-gold-pale sm:text-5xl">
-          Muy <span className="italic text-gold">pronto</span>
-        </h1>
-        <p className="mt-6 font-body text-xl leading-relaxed text-gold-pale/85">
-          Estamos preparando nuestras lecturas personalizadas. Mientras tanto, puedes seguir explorando el
-          sitio.
-        </p>
-        <div className="mt-8 flex flex-wrap justify-center gap-3">
-          <Link
-            href="/blog"
-            className="focus-ring rounded-full bg-gold px-6 py-3 font-ui text-sm font-medium uppercase tracking-wide text-noir-bg transition hover:bg-gold-bright"
-          >
-            Explorar el blog
-          </Link>
-          <Link
-            href="/efemerides"
-            className="focus-ring rounded-full border border-gold/50 px-6 py-3 font-ui text-sm font-medium uppercase tracking-wide text-gold transition hover:bg-gold/10"
-          >
-            Ver efemérides
-          </Link>
-        </div>
-      </div>
-    );
+    return <ComingSoon pageKey="lecturas" publishAt={pageState.mode === "scheduled" ? pageState.publishAt : null} />;
   }
 
   const quote = await getUsdArsQuote();
