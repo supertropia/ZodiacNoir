@@ -7,11 +7,12 @@ export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 export const maxDuration = 60;
 
-// Se ejecuta sola cada minuto (ver vercel.json). Su único trabajo es AVISAR por correo que algo ya se publicó:
+// Se ejecuta sola cada 15 minutos (ver vercel.json). Su único trabajo es AVISAR por correo que algo ya se publicó:
 // los artículos y las páginas se abren solos en su hora exacta, sin depender de esta tarea.
 //
 // Cada aviso se envía una sola vez: antes de mandar el correo se "reserva" el aviso en la base de datos
 // y, si el envío falla, se libera para reintentarlo en el minuto siguiente.
+// Se eligió cada 15 minutos (y no cada minuto) para que la base de datos pueda "dormirse" entre una ejecución y otra.
 // Solo se avisa de lo publicado en las últimas 24 horas (para no avisar de todo lo viejo).
 const WINDOW_MS = 24 * 60 * 60 * 1000;
 
