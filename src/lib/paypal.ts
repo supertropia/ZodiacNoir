@@ -10,6 +10,10 @@
 //   PAYPAL_CLIENT_SECRET  → "Secret" de la app de PayPal
 //   PAYPAL_ENV            → "live" (cobros reales, es el valor por defecto) o "sandbox" (pruebas)
 //
+// Opcional, solo para probar el circuito de lecturas sin cobrar de verdad (pedidos de prueba de la administradora):
+//   PAYPAL_SANDBOX_CLIENT_ID / PAYPAL_SANDBOX_CLIENT_SECRET → credenciales de la app de PayPal en modo "Sandbox".
+//   Con esas dos cargadas, los pedidos de PRUEBA se cobran en el "PayPal de juguete" y nunca tocan dinero real.
+//
 // Documentación: https://developer.paypal.com/docs/api/orders/v2/ y
 // https://developer.paypal.com/docs/api/subscriptions/v1/
 
@@ -17,8 +21,13 @@ import { paypalAmount } from "@/lib/pricing";
 
 const BRAND_NAME = "Zodiac Noir";
 
-function getBase(): string {
-  return process.env.PAYPAL_ENV === "sandbox" ? "https://api-m.sandbox.paypal.com" : "https://api-m.paypal.com";
+function getBase(sandbox = false): string {
+  return sandbox || process.env.PAYPAL_ENV === "sandbox" ? "https://api-m.sandbox.paypal.com" : "https://api-m.paypal.com";
+}
+
+/** ¿Están cargadas las credenciales de PRUEBA (sandbox) de PayPal? Sirven solo para pedidos de prueba. */
+export function isPaypalSandboxConfigured(): boolean {
+  return Boolean(process.env.PAYPAL_SANDBOX_CLIENT_ID && process.env.PAYPAL_SANDBOX_CLIENT_SECRET);
 }
 
 export function getSiteUrl(): string {
@@ -30,16 +39,24 @@ export function isPaypalConfigured(): boolean {
   return Boolean(process.env.PAYPAL_CLIENT_ID && process.env.PAYPAL_CLIENT_SECRET);
 }
 
-let cachedToken: { value: string; expiresAt: number } | null = null;
+const cachedTokens: Record<"live" | "sandbox", { value: string; expiresAt: number } | null> = { live: null, sandbox: null };
 
-async function getAccessToken(): Promise<string> {
-  if (!isPaypalConfigured()) {
-    throw new Error("Faltan las credenciales de PayPal (PAYPAL_CLIENT_ID y PAYPAL_CLIENT_SECRET).");
+async function getAccessToken(sandbox = false): Promise<string> {
+  const key = sandbox ? "sandbox" : "live";
+  if (sandbox ? !isPaypalSandboxConfigured() : !isPaypalConfigured()) {
+    throw new Error(
+      sandbox
+        ? "Faltan las credenciales de prueba de PayPal (PAYPAL_SANDBOX_CLIENT_ID y PAYPAL_SANDBOX_CLIENT_SECRET)."
+        : "Faltan las credenciales de PayPal (PAYPAL_CLIENT_ID y PAYPAL_CLIENT_SECRET)."
+    );
   }
-  if (cachedToken && cachedToken.expiresAt > Date.now() + 60_000) return cachedToken.value;
+  const cached = cachedTokens[key];
+  if (cached && cached.expiresAt > Date.now() + 60_000) return cached.value;
 
-  const basic = Buffer.from(`${process.env.PAYPAL_CLIENT_ID}:${process.env.PAYPAL_CLIENT_SECRET}`).toString("base64");
-  const res = await fetch(`${getBase()}/v1/oauth2/token`, {
+  const clientId = sandbox ? process.env.PAYPAL_SANDBOX_CLIENT_ID : process.env.PAYPAL_CLIENT_ID;
+  const clientSecret = sandbox ? process.env.PAYPAL_SANDBOX_CLIENT_SECRET : process.env.PAYPAL_CLIENT_SECRET;
+  const basic = Buffer.from(`${clientId}:${clientSecret}`).toString("base64");
+  const res = await fetch(`${getBase(sandbox)}/v1/oauth2/token`, {
     method: "POST",
     headers: { Authorization: `Basic ${basic}`, "Content-Type": "application/x-www-form-urlencoded" },
     body: "grant_type=client_credentials",
@@ -50,8 +67,9 @@ async function getAccessToken(): Promise<string> {
     throw new Error("PayPal rechazó las credenciales. Revisa PAYPAL_CLIENT_ID, PAYPAL_CLIENT_SECRET y PAYPAL_ENV.");
   }
   const data = await res.json();
-  cachedToken = { value: data.access_token, expiresAt: Date.now() + Number(data.expires_in ?? 300) * 1000 };
-  return cachedToken.value;
+  const fresh = { value: data.access_token as string, expiresAt: Date.now() + Number(data.expires_in ?? 300) * 1000 };
+  cachedTokens[key] = fresh;
+  return fresh.value;
 }
 
 export class PaypalApiError extends Error {
@@ -64,8 +82,8 @@ export class PaypalApiError extends Error {
   }
 }
 
-async function paypalFetch<T = any>(path: string, init: { method?: string; body?: unknown; requestId?: string } = {}): Promise<T> {
-  const token = await getAccessToken();
+async function paypalFetch<T = any>(path: string, init: { method?: string; body?: unknown; requestId?: string; sandbox?: boolean } = {}): Promise<T> {
+  const token = await getAccessToken(init.sandbox);
   const headers: Record<string, string> = {
     Authorization: `Bearer ${token}`,
     "Content-Type": "application/json",
@@ -73,7 +91,7 @@ async function paypalFetch<T = any>(path: string, init: { method?: string; body?
   };
   if (init.requestId) headers["PayPal-Request-Id"] = init.requestId;
 
-  const res = await fetch(`${getBase()}${path}`, {
+  const res = await fetch(`${getBase(init.sandbox)}${path}`, {
     method: init.method ?? "GET",
     headers,
     body: init.body === undefined ? undefined : JSON.stringify(init.body),
@@ -130,10 +148,13 @@ export async function createPaypalOrder(params: {
   returnUrl: string;
   cancelUrl: string;
   requestId?: string;
+  /** Solo pedidos de prueba: se cobra en el PayPal de juguete (sandbox), nunca con dinero real. */
+  sandbox?: boolean;
 }): Promise<{ id: string; approveUrl: string }> {
   const order = await paypalFetch<PaypalOrder & { links?: unknown }>("/v2/checkout/orders", {
     method: "POST",
     requestId: params.requestId,
+    sandbox: params.sandbox,
     body: {
       intent: "CAPTURE",
       purchase_units: [
@@ -164,25 +185,26 @@ export async function createPaypalOrder(params: {
   return { id: order.id, approveUrl };
 }
 
-export async function getPaypalOrder(orderId: string): Promise<PaypalOrder> {
-  return paypalFetch<PaypalOrder>(`/v2/checkout/orders/${encodeURIComponent(orderId)}`);
+export async function getPaypalOrder(orderId: string, sandbox = false): Promise<PaypalOrder> {
+  return paypalFetch<PaypalOrder>(`/v2/checkout/orders/${encodeURIComponent(orderId)}`, { sandbox });
 }
 
 /**
  * Cobra una orden que la persona ya aprobó. Si ya estaba cobrada (por ejemplo, la persona volvió dos
  * veces a la página), devuelve la orden tal como está en vez de fallar.
  */
-export async function capturePaypalOrder(orderId: string): Promise<PaypalOrder> {
+export async function capturePaypalOrder(orderId: string, sandbox = false): Promise<PaypalOrder> {
   try {
     return await paypalFetch<PaypalOrder>(`/v2/checkout/orders/${encodeURIComponent(orderId)}/capture`, {
       method: "POST",
       body: {},
       requestId: `capture-${orderId}`,
+      sandbox,
     });
   } catch (error) {
     if (error instanceof PaypalApiError && error.status === 422) {
       const issue = JSON.stringify(error.body ?? {});
-      if (issue.includes("ORDER_ALREADY_CAPTURED")) return getPaypalOrder(orderId);
+      if (issue.includes("ORDER_ALREADY_CAPTURED")) return getPaypalOrder(orderId, sandbox);
     }
     throw error;
   }
