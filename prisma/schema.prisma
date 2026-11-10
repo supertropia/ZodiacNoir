@@ -332,6 +332,9 @@ model Article {
   readingTimeMin Int
   published      Boolean   @default(false)
   publishedAt    DateTime?
+  // Fecha de publicación (publishedAt) para la que ya se envió el aviso por correo "ya se publicó".
+  // Si cambia la fecha de publicación, el aviso se vuelve a enviar cuando llegue la nueva hora.
+  publishNotifiedFor DateTime?
   // Si es true, solo lo pueden leer completo los miembros con membresía activa.
   isPremium      Boolean   @default(false)
   // Link de un video de YouTube para mostrar en el artículo (opcional).
@@ -506,4 +509,27 @@ model CommunityHeart {
 
   @@unique([userId, postId])
   @@unique([userId, commentId])
+}
+
+// Visibilidad de las páginas que se pueden mostrar, ocultar o programar desde el panel (hoy: lecturas y comunidad).
+// mode: "visible" = abierta · "hidden" = oculta (el público ve "Próximamente") · "scheduled" = se abre sola en publishAt.
+// notifiedFor: fecha (publishAt) para la que ya se envió el aviso por correo "ya se publicó la página".
+model PageVisibility {
+  key         String    @id
+  mode        String    @default("hidden")
+  publishAt   DateTime?
+  notifiedFor DateTime?
+  updatedAt   DateTime  @updatedAt
+}
+
+// Personas que dejaron su correo en la pantalla "Próximamente" de una página para reservar o hacer una consulta.
+model PageWaitlist {
+  id        String   @id @default(cuid())
+  pageKey   String
+  email     String
+  message   String?  @db.Text
+  createdAt DateTime @default(now())
+
+  @@unique([pageKey, email])
+  @@index([pageKey, createdAt])
 }
