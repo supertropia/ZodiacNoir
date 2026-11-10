@@ -102,6 +102,7 @@ export function LecturasShop({
   // Con qué medio se está pagando: lo fija el botón que se toca antes de enviar el formulario.
   // "mercadopago-qr" cobra igual por Mercado Pago, pero muestra el código QR en vez de saltar al pago.
   const providerRef = useRef<"mercadopago" | "mercadopago-qr" | "paypal">("mercadopago");
+  const [qrOrderId, setQrOrderId] = useState("");
   const [qrLink, setQrLink] = useState("");
   const [loadingProvider, setLoadingProvider] = useState<"mercadopago" | "mercadopago-qr" | "paypal">("mercadopago");
   const formRef = useRef<HTMLDivElement>(null);
@@ -169,6 +170,7 @@ export function LecturasShop({
       // Pago con código QR: se muestra el código en esta pantalla en vez de saltar a Mercado Pago.
       if (providerRef.current === "mercadopago-qr") {
         setQrLink(data.url);
+        setQrOrderId(typeof data.orderId === "string" ? data.orderId : "");
         setLoading(false);
         return;
       }
@@ -728,7 +730,7 @@ export function LecturasShop({
               </span>
             </label>
 
-            {qrLink && <PaymentQr url={qrLink} testMode={testMode} />}
+            {qrLink && <PaymentQr url={qrLink} orderId={qrOrderId} testMode={testMode} />}
 
             {error && (
               <p role="alert" className="rounded-xl border border-wine-bright/40 bg-wine/10 px-4 py-3 font-ui text-sm text-wine-bright">
