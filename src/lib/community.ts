@@ -5,6 +5,7 @@ import { getServerSession } from "next-auth";
 import { authOptions } from "@/lib/auth";
 import { hasActiveMembership } from "@/lib/membership";
 import { isAdminEmail } from "@/lib/admin";
+import { isPageLive } from "@/lib/page-visibility";
 
 export const COMMENT_MAX = 1500;
 export const POST_TITLE_MAX = 120;
@@ -24,11 +25,15 @@ export async function getViewer(): Promise<Viewer | null> {
   return { id, email, isAdmin: isAdminEmail(email) };
 }
 
-/** Persona con membresía activa (la administración también entra, para poder moderar y probar). */
+/**
+ * Persona con membresía activa (la administración también entra, para poder moderar y probar).
+ * Si la Comunidad está oculta o programada y todavía no abrió, solo entra la administración.
+ */
 export async function getMemberViewer(): Promise<Viewer | null> {
   const viewer = await getViewer();
   if (!viewer) return null;
   if (viewer.isAdmin) return viewer;
+  if (!(await isPageLive("comunidad"))) return null;
   return (await hasActiveMembership(viewer.email)) ? viewer : null;
 }
 
