@@ -10,7 +10,7 @@ const SHARE_URL = `${SITE_URL}/newsletter?utm_source=recomendado&utm_medium=comp
 export const metadata = {
   title: "Boletín quincenal",
   description:
-    "Suscríbete al boletín de Zodiac Noir: un correo quincenal, sin spam, con las lunaciones, retrogradaciones y efemérides que importan, y una lectura de fondo.",
+    "Suscríbete al boletín de Zodiac Noir: un correocada Viernes, sin spam: El resumen astrológico y mundano de la semana con las lunaciones, retrogradaciones y efemérides que importan, y una lectura de fondo.",
   alternates: { canonical: "/newsletter" },
   openGraph: {
     title: "Boletín quincenal de Zodiac Noir",
