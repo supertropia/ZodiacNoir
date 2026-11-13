@@ -276,7 +276,7 @@ export default async function ArticlePage({ params }: { params: { slug: string }
             Leé el cielo completo
           </h2>
           <p className="mx-auto mt-3 max-w-lg font-body text-lg leading-relaxed text-gold-pale/85">
-            Artículos premium, efemérides completas y el boletín quincenal, todo en un mismo lugar.
+            Artículos premium, efemérides completas y Newsletter cada Viernes en tu correo todo en un mismo lugar.
           </p>
           <Link
             href="/membresia"
