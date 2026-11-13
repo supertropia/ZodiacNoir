@@ -288,7 +288,8 @@ export default async function HomePage() {
             Las lunaciones y retrogradaciones, antes de que sucedan
           </h2>
           <p className="mx-auto mt-4 max-w-md font-body text-lg text-gold-pale/80">
-            Un correo quincenal, sin spam, con las efemérides que importan y una lectura de fondo.
+               Suscríbete al boletín de Zodiac Noir: un correo cada Viernes, sin spam: El resumen astrológico y mundano de la semana con las lunaciones, retrogradaciones y efemérides que importan, y una lectura de fondo.
+
           </p>
           <div className="mt-8 flex justify-center">
             <NewsletterForm />
