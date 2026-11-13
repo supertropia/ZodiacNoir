@@ -123,7 +123,7 @@ export function NewsletterPopup() {
           </span>
         </button>
 
-        <p className="font-ui text-xs uppercase tracking-widest2 text-gold-dim">Gratis · Cada quincena</p>
+        <p className="font-ui text-xs uppercase tracking-widest2 text-gold-dim">Gratis · Cada Viernesa</p>
         <h2 className="mt-2 pr-6 font-display text-xl leading-snug text-gold-pale">El boletín de Zodiac Noir</h2>
 
         {status === "success" ? (
@@ -188,7 +188,7 @@ export function ArticleNewsletterCard() {
       aria-labelledby="article-newsletter-title"
       className="mt-12 rounded-3xl border border-gold/30 bg-noir-surface/60 px-6 py-9 text-center sm:px-10"
     >
-      <p className="font-ui text-xs uppercase tracking-widest2 text-gold-dim">Gratis · Cada quincena</p>
+      <p className="font-ui text-xs uppercase tracking-widest2 text-gold-dim">Gratis · Cada Viernes</p>
       <h2 id="article-newsletter-title" className="mt-2 font-display text-2xl text-gold-pale">
         Recibí el cielo en tu correo
       </h2>
