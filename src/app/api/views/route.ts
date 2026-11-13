@@ -1,8 +1,7 @@
 import { NextResponse } from "next/server";
 import { prisma, safeQuery } from "@/lib/prisma";
 import { isArticleLive } from "@/lib/publication";
-import { requireAdminSession } from "@/lib/require-admin";
-import { isNoTrackDevice } from "@/lib/no-track";
+import { isExcludedFromStats } from "@/lib/no-track";
 import { isLikelyBot, recordView } from "@/lib/views";
 
 export const dynamic = "force-dynamic";
@@ -25,7 +24,7 @@ export async function POST(req: Request) {
     const slug = typeof body?.slug === "string" ? body.slug.slice(0, 200) : "";
     if (!slug) return NextResponse.json({ counted: false });
 
-    if (isNoTrackDevice() || (await requireAdminSession())) {
+    if (await isExcludedFromStats()) {
       return NextResponse.json({ counted: false });
     }
 
