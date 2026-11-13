@@ -239,7 +239,7 @@ export default async function HomePage() {
             Leé el cielo completo
           </h2>
           <p className="mx-auto mt-4 max-w-lg font-body text-xl leading-relaxed text-gold-pale/85">
-            Artículos premium, efemérides completas y el boletín quincenal incluido, todo en un mismo lugar.
+            Artículos premium, efemérides completas y el Newsletter cada Viernes incluido, todo en un mismo lugar.
           </p>
           <Link
             href="/membresia"
