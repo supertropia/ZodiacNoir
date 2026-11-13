@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import { isLikelyBot } from "@/lib/views";
-import { requireAdminSession } from "@/lib/require-admin";
+import { isExcludedFromStats } from "@/lib/no-track";
 import { isNovedadEvent, recordNovedadEvent } from "@/lib/novedad-clicks";
 
 export const dynamic = "force-dynamic";
@@ -17,7 +17,7 @@ export async function POST(req: Request) {
     const body = (await req.json().catch(() => null)) as { event?: unknown } | null;
     if (!isNovedadEvent(body?.event)) return NextResponse.json({ counted: false });
 
-    if (await requireAdminSession()) return NextResponse.json({ counted: false });
+    if (await isExcludedFromStats()) return NextResponse.json({ counted: false });
 
     await recordNovedadEvent(body.event);
     return NextResponse.json({ counted: true });
