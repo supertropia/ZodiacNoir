@@ -123,8 +123,8 @@ export function NewsletterPopup() {
           </span>
         </button>
 
-        <p className="font-ui text-xs uppercase tracking-widest2 text-gold-dim">Gratis · Cada Viernesa</p>
-        <h2 className="mt-2 pr-6 font-display text-xl leading-snug text-gold-pale">El boletín de Zodiac Noir</h2>
+        <p className="font-ui text-xs uppercase tracking-widest2 text-gold-dim">Gratis · Cada Viernes</p>
+        <h2 className="mt-2 pr-6 font-display text-xl leading-snug text-gold-pale">El Newsletter semanal de Zodiac Noir</h2>
 
         {status === "success" ? (
           <p role="status" aria-live="polite" className="mt-3 font-body text-base leading-relaxed text-gold">
