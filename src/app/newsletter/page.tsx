@@ -8,13 +8,13 @@ const SITE_URL = process.env.NEXTAUTH_URL || "https://zodiacnoirweb.com";
 const SHARE_URL = `${SITE_URL}/newsletter?utm_source=recomendado&utm_medium=compartido`;
 
 export const metadata = {
-  title: "Boletín quincenal",
+  title: "Newsletter semanal",
   description:
-    "Suscríbete al boletín de Zodiac Noir: un correocada Viernes, sin spam: El resumen astrológico y mundano de la semana con las lunaciones, retrogradaciones y efemérides que importan, y una lectura de fondo.",
+    "Suscríbete al Newsletter semanal de Zodiac Noir: un correo cada Viernes, sin spam: El resumen astrológico y mundano de la semana con las lunaciones, retrogradaciones y efemérides que importan, y una lectura de fondo.",
   alternates: { canonical: "/newsletter" },
   openGraph: {
-    title: "Boletín quincenal de Zodiac Noir",
-    description: "Las lunaciones y retrogradaciones, antes de que sucedan. Un correo quincenal, sin spam.",
+    title: "Newsletter semanal de Zodiac Noir",
+    description: " El resumen Astrológico y mundano, Las lunaciones y retrogradaciones, antes de que sucedan. Un correo todos los Viernes, sin spam.",
     url: "/newsletter",
     siteName: "Zodiac Noir",
     type: "website",
@@ -31,7 +31,8 @@ export default function NewsletterPage() {
           Las lunaciones y retrogradaciones, antes de que sucedan
         </h1>
         <p className="mx-auto mt-4 max-w-md font-body text-lg text-gold-pale/80">
-          Un correo quincenal, sin spam, con las efemérides que importan y una lectura de fondo. Déjanos tu correo y te
+          El resumen Astrológico y mundano, Las lunaciones y retrogradaciones, antes de que sucedan. 
+          Un correo todos los Viernes, sin spam Déjanos tu correo y te
           sumamos.
         </p>
         <div className="mt-8 flex justify-center">
