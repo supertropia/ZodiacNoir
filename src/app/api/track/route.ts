@@ -1,6 +1,5 @@
 import { NextResponse } from "next/server";
-import { requireAdminSession } from "@/lib/require-admin";
-import { isNoTrackDevice } from "@/lib/no-track";
+import { isExcludedFromStats } from "@/lib/no-track";
 import { isLikelyBot } from "@/lib/views";
 import { classifyTraffic, sanitizeCampaign } from "@/lib/traffic-sources";
 import { normalizeTrackedPath, recordPageView } from "@/lib/site-traffic";
@@ -30,7 +29,7 @@ export async function POST(req: Request) {
     } | null;
     if (!body) return NextResponse.json({ counted: false });
 
-    if (isNoTrackDevice() || (await requireAdminSession())) {
+    if (await isExcludedFromStats()) {
       return NextResponse.json({ counted: false });
     }
 
