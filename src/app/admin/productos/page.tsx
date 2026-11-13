@@ -4,6 +4,7 @@ import { prisma } from "@/lib/prisma";
 import { getStoreViewStats, productTarget, STORE_PAGE_TARGET } from "@/lib/store-views";
 import { DeleteProductButton } from "@/components/admin/DeleteProductButton";
 import { CopyProductLinkButton } from "@/components/admin/CopyProductLinkButton";
+import { TrackedLinkMenu } from "@/components/admin/TrackedLinkMenu";
 import { TogglePublishProductButton } from "@/components/admin/TogglePublishProductButton";
 import { ConvertPricesToUsdButton } from "@/components/admin/ConvertPricesToUsdButton";
 import { formatUsdAmount } from "@/lib/pricing";
@@ -111,6 +112,7 @@ export default async function AdminProductsPage() {
       <div className="mb-8 flex flex-wrap items-center justify-between gap-3">
         <h1 className="font-display text-3xl text-gold-pale">Productos de la tienda</h1>
         <div className="flex flex-wrap items-center gap-3">
+          <TrackedLinkMenu path="/tienda" label="Copiar link de la tienda" />
           <Link href="/admin/categorias"
             className="focus-ring rounded-full border border-gold/40 px-5 py-2.5 font-ui text-sm uppercase tracking-wide text-gold transition hover:border-gold hover:bg-gold/10">
             Categorías
