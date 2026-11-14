@@ -89,9 +89,9 @@ export default async function HomePage() {
         </a>
       )}
 
-      <HomeHero products={heroProducts} readingsEnabled={readingsEnabled && readingServices.length > 0} />
+      <HomeHero products={heroProducts} starSlug={star?.slug ?? null} />
 
-      <HomeFormatNote />
+      <HomeFormatNote overlap={heroProducts.some((p) => p.cover)} />
 
       {/* Novedad de la portada (agendas en Amazon): solo visible cuando se activa desde el panel */}
       {announcement && (
@@ -106,10 +106,8 @@ export default async function HomePage() {
 
       {/* Calendario astrológico */}
       {events.length > 0 && (
-        <section id="calendario" className="scroll-mt-24 bg-noir-surface2/50 px-5 py-16" aria-label="Calendario astrológico">
-          <div className="mx-auto max-w-6xl">
-            <HomeEvents events={events} />
-          </div>
+        <section id="calendario" className="mx-auto mt-20 max-w-[1232px] scroll-mt-24 px-4" aria-label="Calendario astrológico">
+          <HomeEvents events={events} />
         </section>
       )}
 
@@ -122,7 +120,7 @@ export default async function HomePage() {
       <HomeJoin planPrice={planPrice} />
 
       {/* Lo último del blog */}
-      <section id="blog" className="mx-auto max-w-6xl scroll-mt-24 px-5 py-10">
+      <section id="blog" className="mx-auto mt-20 max-w-[1232px] scroll-mt-24 px-4">
         <div className="mb-8 flex flex-wrap items-end justify-between gap-2">
           <h2 className="font-display text-3xl text-gold-pale">{HOME_TEXTS.blogTitle}</h2>
           <Link href="/blog" className="font-ui text-sm text-gold hover:text-gold-bright">
