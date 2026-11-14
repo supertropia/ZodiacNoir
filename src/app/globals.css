@@ -7,33 +7,41 @@
    Tema claro (predeterminado): blanco, dorado fuerte y lilas. Tema noir: la paleta oscura original. */
 :root,
 html[data-theme="day"] {
-  --c-bg: 255 255 255;
-  --c-surface: 245 240 252;
-  --c-surface2: 237 228 248;
-  --c-line: 227 216 243;
-  --c-gold: 200 150 27;
-  --c-gold-bright: 224 177 58;
-  --c-pale: 38 24 63;
-  --c-dim: 106 92 133;
+  /* Paleta Cálida: crema, azul tinta, terracota y mostaza.
+     --c-gold es el color de los botones rellenos (terracota). Las letras de acento se ajustan más abajo. */
+  --c-bg: 246 239 228;
+  --c-surface: 255 251 243;
+  --c-surface2: 240 230 212;
+  --c-line: 230 217 195;
+  --c-gold: 217 105 74;
+  --c-gold-bright: 232 125 92;
+  --c-pale: 27 42 74;
+  --c-dim: 85 96 122;
   --c-wine: 122 31 56;
   --c-wine-bright: 154 28 60;
-  --c-star: 200 150 27;
-  --c-moonstar: 18 13 28;
+  --c-star: 229 169 60;
+  --c-moonstar: 27 42 74;
+  /* Color de detalles (líneas, selección de texto) y del anillo de foco */
+  --c-accent: 229 169 60;
+  --c-focus: 38 57 106;
 }
 
 html[data-theme="noir"] {
-  --c-bg: 11 11 13;
-  --c-surface: 21 20 26;
-  --c-surface2: 29 27 35;
-  --c-line: 44 42 51;
-  --c-gold: 201 162 75;
-  --c-gold-bright: 230 200 120;
-  --c-pale: 234 223 192;
-  --c-dim: 138 115 59;
-  --c-wine: 92 34 51;
-  --c-wine-bright: 122 46 66;
-  --c-star: 234 223 192;
-  --c-moonstar: 11 11 13;
+  /* Paleta Noir turquesa: azul noche, turquesa y lavanda. El amarillo es el color de los botones rellenos. */
+  --c-bg: 12 15 26;
+  --c-surface: 21 26 46;
+  --c-surface2: 30 37 64;
+  --c-line: 38 46 77;
+  --c-gold: 255 209 102;
+  --c-gold-bright: 255 222 140;
+  --c-pale: 242 244 255;
+  --c-dim: 169 176 208;
+  --c-wine: 122 46 66;
+  --c-wine-bright: 150 62 84;
+  --c-star: 45 226 200;
+  --c-moonstar: 12 15 26;
+  --c-accent: 45 226 200;
+  --c-focus: 45 226 200;
 }
 
 :root {
@@ -67,44 +75,44 @@ h1, h2, h3, h4, .font-display {
 }
 
 ::selection {
-  background: #C9A24B;
-  color: #0B0B0D;
+  background: rgb(var(--c-accent));
+  color: #101A33;
 }
 
 /* Textura de "velvet" sutil sobre el fondo noir, generada con SVG en línea, sin imágenes externas */
 html[data-theme="noir"] .bg-velvet {
   background-image:
-    radial-gradient(ellipse 80% 55% at 50% -10%, rgba(201,162,75,0.14), transparent 60%),
-    radial-gradient(ellipse 60% 45% at 92% 105%, rgba(92,34,51,0.22), transparent 60%),
+    radial-gradient(ellipse 80% 55% at 50% -10%, rgba(45,226,200,0.10), transparent 60%),
+    radial-gradient(ellipse 60% 45% at 92% 105%, rgba(185,168,255,0.12), transparent 60%),
     repeating-linear-gradient(115deg, rgba(255,255,255,0.012) 0px, rgba(255,255,255,0.012) 1px, transparent 1px, transparent 3px),
-    #0B0B0D;
+    #0C0F1A;
 }
 
 html[data-theme="day"] .bg-velvet {
   background-image:
-    radial-gradient(ellipse 80% 55% at 50% -10%, rgba(200,150,27,0.09), transparent 60%),
-    radial-gradient(ellipse 60% 45% at 92% 105%, rgba(109,70,201,0.07), transparent 60%),
-    #FFFFFF;
+    radial-gradient(ellipse 80% 55% at 50% -10%, rgba(229,169,60,0.12), transparent 60%),
+    radial-gradient(ellipse 60% 45% at 92% 105%, rgba(59,92,148,0.08), transparent 60%),
+    #F6EFE4;
 }
 
 /* ---------- Ajustes del tema claro ----------
-   El dorado fuerte queda para fondos, bordes y detalles. Cuando se usa como LETRA se oscurece,
-   porque el dorado brillante sobre blanco casi no se lee. */
+   El terracota brillante queda para fondos y bordes. Cuando se usa como LETRA se oscurece,
+   porque el terracota brillante sobre crema no alcanza el contraste mínimo para leer. */
 html[data-theme="day"] .text-gold,
 html[data-theme="day"] .hover\:text-gold:hover,
 html[data-theme="day"] .group:hover .group-hover\:text-gold {
-  color: #8F6508;
+  color: #A5472B;
 }
 
 html[data-theme="day"] .text-gold-bright,
 html[data-theme="day"] .hover\:text-gold-bright:hover {
-  color: #6B4A08;
+  color: #7A2F1B;
 }
 
-/* Texto sobre botones dorados: tinta oscura (el blanco no alcanza el contraste mínimo) */
+/* Texto sobre botones rellenos: azul tinta (el blanco no alcanza el contraste mínimo) */
 html[data-theme="day"] .bg-gold.text-noir-bg,
 html[data-theme="day"] .hover\:text-noir-bg:hover {
-  color: #1E1233;
+  color: #101A33;
 }
 
 /* Verdes y azul de la vista previa de Google en el panel de admin */
@@ -123,11 +131,11 @@ html[data-theme="day"] .text-\[\#8AB4F8\] {
 
 .gold-line {
   height: 1px;
-  background: linear-gradient(90deg, transparent, #C9A24B, transparent);
+  background: linear-gradient(90deg, transparent, rgb(var(--c-accent)), transparent);
 }
 
 .focus-ring:focus-visible {
-  outline: 2px solid #C9A24B;
+  outline: 2px solid rgb(var(--c-focus));
   outline-offset: 3px;
 }
 
@@ -161,7 +169,7 @@ html[data-theme="day"] .text-\[\#8AB4F8\] {
 }
 
 .prose-zodiac strong {
-  color: #C9A24B;
+  color: #FFD166;
   font-weight: 700;
 }
 
@@ -192,12 +200,12 @@ margin-top: 1.6em;
 .prose-zodiac blockquote.pull-quote {
   margin: 2em 0;
   padding: 0.2em 0 0.2em 1.2em;
-  border-left: 3px solid #C9A24B;
+  border-left: 3px solid rgb(var(--c-accent));
   font-family: var(--font-sans);
   font-weight: 700;
   font-size: 1.3em;
   line-height: 1.5;
-  color: #C9A24B;
+  color: rgb(var(--c-accent));
 }
 
 .prose-zodiac blockquote.pull-quote p {
@@ -226,7 +234,7 @@ margin-top: 1.6em;
 
 /* Solo dentro del editor del panel de admin */
 .prose-zodiac figure.is-selected img {
-  outline: 2px solid #C9A24B;
+  outline: 2px solid rgb(var(--c-focus));
   outline-offset: 3px;
 }
 
@@ -240,13 +248,13 @@ margin-top: 1.6em;
   margin: 2em 0;
   width: 100%;
   border-radius: 0.75rem;
-  border: 1px solid rgba(201, 162, 75, 0.2);
+  border: 1px solid rgb(var(--c-line));
 }
 
 /* Enlaces dentro del artículo: siempre visibles (color propio + subrayado), no solo al pasar el cursor.
    Se usa un azul suave y no el dorado para que no se confundan con las negritas, que ya son doradas. */
 .prose-zodiac a {
-  color: #8FB8E8;
+  color: #2DE2C8;
   text-decoration: underline;
   text-decoration-thickness: 1px;
   text-underline-offset: 0.2em;
@@ -254,24 +262,24 @@ margin-top: 1.6em;
 }
 
 .prose-zodiac a:hover {
-  color: #BBD6F5;
+  color: #8FF0DF;
   text-decoration-thickness: 2px;
 }
 
 .prose-zodiac a:focus-visible {
-  outline: 2px solid #C9A24B;
+  outline: 2px solid rgb(var(--c-focus));
   outline-offset: 3px;
   border-radius: 2px;
 }
 
-/* Tema claro: enlaces violetas, negritas en tinta oscura (el dorado no se lee en texto sobre blanco)
-   y cita destacada en violeta */
+/* Tema claro: enlaces en azul, negritas en tinta oscura (el amarillo no se lee sobre crema)
+   y cita destacada en terracota oscuro */
 html[data-theme="day"] .prose-zodiac a {
-  color: #5B34B0;
+  color: #26396A;
 }
 
 html[data-theme="day"] .prose-zodiac a:hover {
-  color: #3F2185;
+  color: #101A33;
 }
 
 html[data-theme="day"] .prose-zodiac strong {
@@ -279,5 +287,57 @@ html[data-theme="day"] .prose-zodiac strong {
 }
 
 html[data-theme="day"] .prose-zodiac blockquote.pull-quote {
-  color: #4B2E8F;
+  color: #A5472B;
+  border-left-color: #D9694A;
+}
+
+/* ---------- Tema noir: letras de acento en turquesa ----------
+   En el tema oscuro, --c-gold es el amarillo de los botones; las letras de acento y los enlaces van en turquesa. */
+html[data-theme="noir"] .text-gold,
+html[data-theme="noir"] .hover\:text-gold:hover,
+html[data-theme="noir"] .group:hover .group-hover\:text-gold {
+  color: #2DE2C8;
+}
+
+html[data-theme="noir"] .text-gold-bright,
+html[data-theme="noir"] .hover\:text-gold-bright:hover {
+  color: #8FF0DF;
+}
+
+/* El texto sobre botones amarillos es oscuro */
+html[data-theme="noir"] .bg-gold.text-noir-bg,
+html[data-theme="noir"] .hover\:text-noir-bg:hover {
+  color: #1A1400;
+}
+
+/* ---------- Encabezado y pie: franja azul tinta en el tema claro ----------
+   Dentro de estas franjas se redefinen los colores, así todo lo que contienen (menú, buscador, botones)
+   se lee bien sobre el fondo oscuro sin tocar cada componente. */
+html[data-theme="day"] .site-band {
+  --c-bg: 27 42 74;
+  --c-surface: 38 57 106;
+  --c-surface2: 50 72 125;
+  --c-line: 70 92 145;
+  --c-gold: 229 169 60;
+  --c-gold-bright: 240 192 95;
+  --c-pale: 246 239 228;
+  --c-dim: 211 216 230;
+  background-color: rgb(27 42 74);
+  color: rgb(246 239 228);
+}
+
+html[data-theme="day"] .site-band .text-gold,
+html[data-theme="day"] .site-band .hover\:text-gold:hover,
+html[data-theme="day"] .site-band .group:hover .group-hover\:text-gold {
+  color: rgb(var(--c-gold));
+}
+
+html[data-theme="day"] .site-band .text-gold-bright,
+html[data-theme="day"] .site-band .hover\:text-gold-bright:hover {
+  color: rgb(var(--c-gold-bright));
+}
+
+html[data-theme="day"] .site-band .bg-gold.text-noir-bg,
+html[data-theme="day"] .site-band .hover\:text-noir-bg:hover {
+  color: #101A33;
 }
