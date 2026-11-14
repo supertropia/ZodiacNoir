@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
+import { isResendConfigured, syncContactToResend } from "@/lib/resend-contacts";
 
 export const dynamic = "force-dynamic";
 
@@ -12,6 +13,11 @@ async function unsubscribe(token: string) {
       where: { id: subscriber.id },
       data: { unsubscribedAt: new Date() },
     });
+  }
+  // La baja también se marca en Resend, así no le llegan envíos hechos desde su panel.
+  if (isResendConfigured()) {
+    const synced = await syncContactToResend(subscriber.email, true);
+    if (!synced.ok) console.error("No se pudo marcar la baja en Resend:", synced.error);
   }
   return { ok: true as const, status: 200 };
 }
