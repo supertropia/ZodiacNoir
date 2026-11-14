@@ -1,10 +1,13 @@
 import { ContactForm } from "@/components/ContactForm";
+import { pageMetadata } from "@/lib/page-seo";
 
-export const metadata = {
-  title: "Contacto",
-  description: "Escribinos por consultas, prensa, colaboraciones o soporte con tu compra o membresía.",
-  alternates: { canonical: "/contacto" },
-};
+export async function generateMetadata() {
+  return pageMetadata("contacto", {
+    title: "Contacto",
+    description: "Escribinos por consultas, prensa, colaboraciones o soporte con tu compra o membresía.",
+    alternates: { canonical: "/contacto" },
+  });
+}
 
 export default function ContactoPage() {
   return (
