@@ -7,12 +7,15 @@ import { formatPlanPrice } from "@/lib/plan-price";
 import { getUsdArsQuote, usdToArs } from "@/lib/exchange-rate";
 import { getPaypalVisibility } from "@/lib/paypal-access";
 import { MembershipCheckoutButton } from "@/components/membership/MembershipCheckoutButton";
+import { pageMetadata } from "@/lib/page-seo";
 
-export const metadata = {
-  title: "Membresía",
-  description: "Sumate a Zodiac Noir Plus: artículos exclusivos y acceso a los tránsitos de la semana.",
-  alternates: { canonical: "/membresia" },
-};
+export async function generateMetadata() {
+  return pageMetadata("membresia", {
+    title: "Membresía",
+    description: "Sumate a Zodiac Noir Plus: artículos exclusivos y acceso a los tránsitos de la semana.",
+    alternates: { canonical: "/membresia" },
+  });
+}
 
 export const dynamic = "force-dynamic";
 
