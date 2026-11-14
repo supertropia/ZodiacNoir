@@ -15,6 +15,7 @@ import { getPaypalVisibility } from "@/lib/paypal-access";
 import { READING_DELIVERY_WINDOW, type ReadingServiceKey } from "@/lib/lecturas";
 import { loadReadingServices } from "@/lib/reading-services";
 import { serializeJsonLd } from "@/lib/seo";
+import { pageMetadata } from "@/lib/page-seo";
 
 const SITE_URL = process.env.NEXTAUTH_URL || "https://zodiacnoirweb.com";
 
@@ -45,7 +46,8 @@ const baseMetadata: Metadata = {
 // Con las lecturas ocultas, la página no debe indexarse en buscadores.
 export async function generateMetadata(): Promise<Metadata> {
   const enabled = await getReadingsEnabled();
-  return enabled ? baseMetadata : { ...baseMetadata, robots: { index: false, follow: false } };
+  const metadata = await pageMetadata("lecturas", baseMetadata);
+  return enabled ? metadata : { ...metadata, robots: { index: false, follow: false } };
 }
 
 const STEPS = [
