@@ -139,8 +139,14 @@ export function HomeHero({ products, starSlug }: { products: HomeProduct[]; star
                   >
                     {p.isNew && <NewTag />}
                     {wide ? (
-                      // eslint-disable-next-line @next/next/no-img-element
-                      <img src={p.cover as string} alt={p.alt} className="h-full w-full object-cover" />
+                      <>
+                        {/* Fondo: la misma imagen, difuminada, para que no queden franjas vacías. */}
+                        {/* eslint-disable-next-line @next/next/no-img-element */}
+                        <img src={p.cover as string} alt="" aria-hidden="true" className="absolute inset-0 h-full w-full scale-110 object-cover opacity-70 blur-2xl" />
+                        {/* La imagen completa, sin recortar. */}
+                        {/* eslint-disable-next-line @next/next/no-img-element */}
+                        <img src={p.cover as string} alt={p.alt} className="relative h-full w-full object-contain" />
+                      </>
                     ) : (
                       <TiltBook src={p.cover as string} alt={p.alt} height={340} />
                     )}
