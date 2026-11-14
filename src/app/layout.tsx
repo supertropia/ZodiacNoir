@@ -6,6 +6,7 @@ import { Header } from "@/components/Header";
 import { Footer } from "@/components/Footer";
 import { CopyProtection } from "@/components/CopyProtection";
 import { SiteTracker } from "@/components/SiteTracker";
+import { BuyClickTracker } from "@/components/BuyClickTracker";
 import { SessionGuard } from "@/components/SessionGuard";
 import { getServerSession } from "next-auth";
 import { authOptions } from "@/lib/auth";
@@ -58,6 +59,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
         )}
         <Providers>
           <SiteTracker />
+          <BuyClickTracker />
           <SessionGuard />
           <Header />
           <main>{children}</main>
