@@ -4,6 +4,7 @@ import { getServerSession } from "next-auth";
 import { authOptions } from "@/lib/auth";
 import { isAdminEmail } from "@/lib/admin";
 import { prisma } from "@/lib/prisma";
+import { FloatingTopButton } from "@/components/admin/FloatingTopButton";
 
 export default async function AdminLayout({ children }: { children: React.ReactNode }) {
   const session = await getServerSession(authOptions);
@@ -40,6 +41,7 @@ export default async function AdminLayout({ children }: { children: React.ReactN
                 </span>
               )}
             </Link>
+            <Link href="/admin/paginas" className="hover:text-gold">Páginas y SEO</Link>
             <Link href="/admin/comunidad" className="hover:text-gold">Comunidad</Link>
             <Link href="/admin/visibilidad" className="hover:text-gold">Visibilidad</Link>
             <Link href="/admin/newsletter" className="hover:text-gold">Newsletter</Link>
@@ -56,6 +58,7 @@ export default async function AdminLayout({ children }: { children: React.ReactN
         </div>
       </div>
       <div className="mx-auto max-w-5xl px-5 py-10">{children}</div>
+      <FloatingTopButton />
     </div>
   );
 }
