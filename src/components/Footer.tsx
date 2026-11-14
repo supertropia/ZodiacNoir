@@ -8,7 +8,7 @@ export async function Footer() {
   const readingsEnabled = await getReadingsEnabled();
   const communityOpen = await isPageLive("comunidad");
   return (
-    <footer className="mt-24 border-t border-gold/15">
+    <footer className="site-band mt-24 border-t border-gold/15">
       <div className="mx-auto grid max-w-6xl gap-10 px-5 py-14 sm:grid-cols-3">
         <div>
           <span className="font-display text-base tracking-widest2 text-gold-pale">
