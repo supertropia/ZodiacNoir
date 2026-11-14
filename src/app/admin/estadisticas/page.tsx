@@ -6,6 +6,7 @@ import { TRAFFIC_SOURCES, isSourceKey, sourceLabel } from "@/lib/traffic-sources
 import { buildCategoryTree, categoryHref, loadCategoryRows, type CategoryNode } from "@/lib/store-categories";
 import { TrafficChart } from "@/components/admin/TrafficChart";
 import { CountryBars } from "@/components/admin/CountryBars";
+import { BuyClickStats } from "@/components/admin/BuyClickStats";
 import { TrackedLinkBuilder, type LinkDestinationGroup } from "@/components/admin/TrackedLinkBuilder";
 
 export const dynamic = "force-dynamic";
@@ -238,6 +239,9 @@ export default async function EstadisticasPage({
           tenías siguen en sus listas.
         </div>
       )}
+
+      {/* Clics en los botones de compra */}
+      <BuyClickStats />
 
       {/* Gráfico */}
       <section className="mt-6 rounded-xl border border-gold/15 bg-noir-surface/40 p-5">
