@@ -1,12 +1,15 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { signs } from "@/data/signs";
+import { pageMetadata } from "@/lib/page-seo";
 
-export const metadata: Metadata = {
-  title: "Los doce signos",
-  description: "Elemento, modalidad, regente y perfil de cada uno de los doce signos del zodiaco.",
-  alternates: { canonical: "/signos" },
-};
+export async function generateMetadata(): Promise<Metadata> {
+  return pageMetadata("signos", {
+    title: "Los doce signos",
+    description: "Elemento, modalidad, regente y perfil de cada uno de los doce signos del zodiaco.",
+    alternates: { canonical: "/signos" },
+  });
+}
 
 export default function SignsPage() {
   return (
