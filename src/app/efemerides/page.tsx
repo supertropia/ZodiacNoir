@@ -5,12 +5,15 @@ import { authOptions } from "@/lib/auth";
 import { isAdminEmail } from "@/lib/admin";
 import { hasActiveMembership } from "@/lib/membership";
 import { sortedEvents, eventTime, formatEventDateShort, formatEventTime } from "@/data/events";
+import { pageMetadata } from "@/lib/page-seo";
 
-export const metadata: Metadata = {
-  title: "Efemérides",
-  description: "Calendario de lunaciones, eclipses y retrogradaciones planetarias.",
-  alternates: { canonical: "/efemerides" },
-};
+export async function generateMetadata(): Promise<Metadata> {
+  return pageMetadata("efemerides", {
+    title: "Efemérides",
+    description: "Calendario de lunaciones, eclipses y retrogradaciones planetarias.",
+    alternates: { canonical: "/efemerides" },
+  });
+}
 
 // La página depende de la hora actual y de la sesión, así que se genera en cada visita.
 export const dynamic = "force-dynamic";
