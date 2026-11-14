@@ -20,6 +20,7 @@ import { isAdminEmail } from "@/lib/admin";
 import { parseYoutubeId, youtubeEmbedUrl, youtubeThumbnail } from "@/lib/youtube";
 import { sanitizeArticleHtml, htmlToPlainText } from "@/lib/sanitize-html";
 import { ensureHtmlContent } from "@/lib/legacy-content";
+import { buildMemberPreview } from "@/lib/article-preview";
 import { buildTableOfContents } from "@/lib/toc";
 import { getCategoryLabel } from "@/lib/categories";
 import { isArticleLive, livePublicationFilter, PUBLICATION_TIME_ZONE } from "@/lib/publication";
@@ -87,6 +88,8 @@ export default async function ArticlePage({ params }: { params: { slug: string }
   // saltar directo a cada sección. Se calcula acá, no se guarda en la base
   // de datos, así que siempre refleja el contenido actual del artículo.
   const { headings, html: renderHtml } = buildTableOfContents(sanitizedHtml);
+  // Quien no es miembro ve solo el comienzo (~10 %). El corte se hace aquí, en el servidor: el resto no se envía.
+  const memberPreviewHtml = isLocked ? buildMemberPreview(sanitizedHtml) : "";
   // Si el artículo está bloqueado, el texto para "Escuchar" tampoco puede filtrar el
   // contenido completo — usamos solo el copete, igual que la vista en pantalla.
   const bodyText = htmlToPlainText(sanitizedHtml);
@@ -166,6 +169,13 @@ export default async function ArticlePage({ params }: { params: { slug: string }
         {getCategoryLabel(article.category)}
         {article.sign ? ` · ${article.sign}` : ""}
       </p>
+      {article.isPremium && (
+        <p className="mt-3">
+          <span className="inline-block rounded-full bg-gold px-3 py-1 font-ui text-xs font-semibold uppercase tracking-wide text-noir-bg">
+            Artículo para miembros
+          </span>
+        </p>
+      )}
       <h1 className="mt-3 font-display text-3xl leading-tight text-gold-pale sm:text-4xl">{article.title}</h1>
 
       {article.coverImage && (
@@ -224,9 +234,14 @@ export default async function ArticlePage({ params }: { params: { slug: string }
 
       {isLocked ? (
         <>
-          <p className="prose-zodiac mt-10 font-body text-xl leading-relaxed text-gold-pale/90">
-            {article.excerpt}
-          </p>
+          {memberPreviewHtml ? (
+            <div
+              className="prose-zodiac mt-10 font-body text-xl leading-relaxed text-gold-pale/90"
+              dangerouslySetInnerHTML={{ __html: memberPreviewHtml }}
+            />
+          ) : (
+            <p className="prose-zodiac mt-10 font-body text-xl leading-relaxed text-gold-pale/90">{article.excerpt}</p>
+          )}
           <div id="paywall-cta">
             <ArticlePaywall isLoggedIn={Boolean(email)} />
           </div>
