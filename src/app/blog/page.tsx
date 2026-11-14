@@ -4,14 +4,17 @@ import { ArticleCard } from "@/components/ArticleCard";
 import { prisma, safeQuery } from "@/lib/prisma";
 import { livePublicationFilter } from "@/lib/publication";
 import { CATEGORIES } from "@/lib/categories";
+import { pageMetadata } from "@/lib/page-seo";
 
 export const dynamic = "force-dynamic";
 
-export const metadata: Metadata = {
-  title: "Blog",
-  description: "El blog de Zodiac Noir: astrología, tarot, tránsitos semanales y psicología astrológica.",
-  alternates: { canonical: "/blog" },
-};
+export async function generateMetadata(): Promise<Metadata> {
+  return pageMetadata("blog", {
+    title: "Blog",
+    description: "El blog de Zodiac Noir: astrología, tarot, tránsitos semanales y psicología astrológica.",
+    alternates: { canonical: "/blog" },
+  });
+}
 
 function FilterChip({ href, active, children }: { href: string; active: boolean; children: React.ReactNode }) {
   return (
