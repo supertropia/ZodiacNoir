@@ -38,6 +38,9 @@ export function ArticleCard({
           <span className="rounded-full border border-gold/30 px-2.5 py-1 text-gold">
             {getCategoryLabel(article.category)}
           </span>
+          {article.isPremium && (
+            <span className="rounded-full bg-gold px-2.5 py-1 font-semibold text-noir-bg">Artículo para miembros</span>
+          )}
           {article.sign && <span>{article.sign}</span>}
           <span>· {article.readingTimeMin} min</span>
         </div>
