@@ -17,7 +17,7 @@ export const HOME_TEXTS = {
 
   starEyebrow: "Guía del año · Producto estrella",
   starText:
-    "El año explicado signo por signo y mes a mes. Para leer con calma y volver a ella cada mes.",
+    "El año explicado signo por signo y mes a mes. 311 páginas para leer con calma y volver a ellas cada mes.",
   starCta: "Quiero mi guía",
   starNote: "PDF · se descarga desde la tienda",
 
