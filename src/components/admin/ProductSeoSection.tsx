@@ -1,7 +1,7 @@
 "use client";
 
-import type { ReactNode } from "react";
-import { SEO_LIMITS, parseTags, type FaqItem, type SeoCheck } from "@/lib/seo";
+import { SEO_LIMITS, parseTags, type FaqItem } from "@/lib/seo";
+import { CharCounter, GooglePreview, SeoChecklist, SeoField, seoInputClass } from "@/components/admin/SeoParts";
 import { analyzeProductSeo, summarize } from "@/lib/product-seo";
 import { toPlainText } from "@/components/store/FormattedText";
 
@@ -24,11 +24,6 @@ export type ProductSeoValues = {
   amazonKindleUrl: string;
   amazonPaperbackUrl: string;
 };
-
-// Campos de la sección SEO: más grandes, con fondo propio y borde marcado para distinguirlos a simple vista
-// (el mismo estilo que la sección SEO de los artículos del blog).
-const seoInputClass =
-  "w-full rounded-lg border-2 border-gold/60 bg-noir-bg px-4 py-3 font-ui text-base text-gold-pale placeholder:text-gold-dim/70 focus:border-gold-bright focus:outline-none focus:ring-4 focus:ring-gold/25";
 
 /** Pregunta frecuente vacía o incompleta: no se guarda, así que se avisa antes de enviar. */
 export function hasIncompleteFaq(faq: FaqItem[]): boolean {
@@ -149,9 +144,11 @@ export function ProductSeoSection({
         </SeoField>
 
         <GooglePreview
-          slug={values.slug}
+          crumb={`tienda › ${values.slug || "…"}`}
           title={values.metaTitle || values.title}
           description={values.metaDescription || fallbackDescription}
+          emptyTitle="Título del producto"
+          emptyDescription="Acá aparecerá la descripción del producto."
         />
 
         <SeoField
@@ -249,156 +246,5 @@ export function ProductSeoSection({
         <SeoChecklist checks={checks} />
       </div>
     </section>
-  );
-}
-
-/** Cada campo de la sección SEO va en su propia tarjeta numerada, con el nombre bien visible. */
-function SeoField({
-  step,
-  label,
-  htmlFor,
-  help,
-  children,
-}: {
-  step: number;
-  label: string;
-  htmlFor?: string;
-  help?: string;
-  children: ReactNode;
-}) {
-  const labelClassName = "block font-ui text-base font-semibold leading-snug text-gold-pale";
-  return (
-    <div className="rounded-xl border border-gold/35 border-l-4 border-l-gold bg-noir-bg p-4 shadow-sm sm:p-5">
-      <div className="mb-3 flex items-start gap-3">
-        <span
-          aria-hidden="true"
-          className="mt-0.5 flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-gold font-ui text-sm font-semibold text-noir-bg"
-        >
-          {step}
-        </span>
-        <div className="min-w-0">
-          {htmlFor ? (
-            <label htmlFor={htmlFor} className={labelClassName}>
-              {label}
-            </label>
-          ) : (
-            <p className={labelClassName}>{label}</p>
-          )}
-          {help && <p className="mt-1 font-ui text-sm leading-relaxed text-gold-dim">{help}</p>}
-        </div>
-      </div>
-      {children}
-    </div>
-  );
-}
-
-/** Contador de caracteres: se pone rojo cuando se pasa del largo recomendado. */
-function CharCounter({ current, limit, text }: { current: number; limit: number; text: string }) {
-  const over = current > limit;
-  return (
-    <p className="mt-2.5 flex flex-wrap items-center gap-x-2 gap-y-1 font-ui text-sm">
-      <span
-        className={`rounded-full px-3 py-0.5 font-semibold ${
-          over ? "bg-wine/15 text-wine-bright" : "bg-gold/15 text-gold-pale"
-        }`}
-      >
-        {current} / {limit}
-      </span>
-      <span className={over ? "text-wine-bright" : "text-gold-dim"}>{text}</span>
-    </p>
-  );
-}
-
-/** Simulación de cómo se verá el resultado en Google (los textos largos se cortan con «…»). */
-function GooglePreview({ slug, title, description }: { slug: string; title: string; description: string }) {
-  const shownTitle =
-    title.length > SEO_LIMITS.metaTitleIdeal ? `${title.slice(0, SEO_LIMITS.metaTitleIdeal).trimEnd()}…` : title;
-  const shownDescription =
-    description.length > SEO_LIMITS.metaDescriptionIdeal
-      ? `${description.slice(0, SEO_LIMITS.metaDescriptionIdeal).trimEnd()}…`
-      : description;
-
-  return (
-    <div className="rounded-xl border-2 border-dashed border-gold/60 bg-white p-4 dark:bg-noir-surface sm:p-5">
-      <p className="mb-3 inline-block rounded-full bg-gold/15 px-3 py-1 font-ui text-xs font-semibold uppercase tracking-wide text-gold-pale">
-        Vista previa · Así se vería en Google
-      </p>
-      <p className="truncate font-ui text-sm text-[#4d5156] dark:text-gold-dim">
-        zodiacnoirweb.com › tienda › {slug || "…"}
-      </p>
-      <p className="mt-1 font-ui text-xl leading-snug text-[#1a0dab] dark:text-[#8AB4F8]">
-        {shownTitle || "Título del producto"}
-      </p>
-      <p className="mt-1 font-ui text-sm leading-snug text-[#4d5156] dark:text-gold-pale/80">
-        {shownDescription || "Acá aparecerá la descripción del producto."}
-      </p>
-    </div>
-  );
-}
-
-const CHECK_MARK: Record<SeoCheck["status"], { symbol: string; badge: string; row: string; label: string }> = {
-  ok: {
-    symbol: "✓",
-    badge: "bg-green-700 text-white dark:bg-green-500 dark:text-black",
-    row: "border-green-700/40 bg-green-700/10 dark:border-green-400/40",
-    label: "Correcto",
-  },
-  warn: {
-    symbol: "!",
-    badge: "bg-gold text-noir-bg",
-    row: "border-gold/50 bg-gold/10",
-    label: "Mejorable",
-  },
-  todo: {
-    symbol: "○",
-    badge: "bg-gold-dim text-noir-bg",
-    row: "border-gold/25 bg-noir-surface/60",
-    label: "Pendiente",
-  },
-};
-
-/** Lista de control en vivo: se recalcula en cada cambio del formulario. */
-function SeoChecklist({ checks }: { checks: SeoCheck[] }) {
-  const okCount = checks.filter((c) => c.status === "ok").length;
-  const percent = checks.length > 0 ? Math.round((okCount / checks.length) * 100) : 0;
-  return (
-    <div className="rounded-xl border-2 border-gold/60 bg-noir-bg p-4 sm:p-5">
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <p className="font-ui text-base font-semibold text-gold-pale">Lista de control SEO</p>
-        <span className="rounded-full bg-gold/15 px-3 py-0.5 font-ui text-sm font-semibold text-gold-pale">
-          {okCount} de {checks.length} en orden
-        </span>
-      </div>
-      <div
-        role="progressbar"
-        aria-valuemin={0}
-        aria-valuemax={100}
-        aria-valuenow={percent}
-        aria-label="Avance de la lista de control SEO"
-        className="mt-3 h-2 overflow-hidden rounded-full bg-gold/20"
-      >
-        <div className="h-2 rounded-full bg-gold transition-all" style={{ width: `${percent}%` }} />
-      </div>
-      <ul className="mt-4 space-y-2">
-        {checks.map((check) => {
-          const mark = CHECK_MARK[check.status];
-          return (
-            <li key={check.id} className={`flex gap-3 rounded-lg border px-3 py-2.5 ${mark.row}`}>
-              <span
-                aria-label={mark.label}
-                role="img"
-                className={`flex h-6 w-6 shrink-0 items-center justify-center rounded-full font-ui text-sm font-bold ${mark.badge}`}
-              >
-                {mark.symbol}
-              </span>
-              <span className="font-ui text-base font-medium text-gold-pale">
-                {check.label}
-                {check.hint && <span className="mt-0.5 block text-sm font-normal text-gold-dim">{check.hint}</span>}
-              </span>
-            </li>
-          );
-        })}
-      </ul>
-    </div>
   );
 }
