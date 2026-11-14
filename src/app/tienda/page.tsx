@@ -15,6 +15,7 @@ import { serializeJsonLd } from "@/lib/seo";
 import { getUsdArsQuote } from "@/lib/exchange-rate";
 import { getPaypalVisibility } from "@/lib/paypal-access";
 import { FX_NOTE } from "@/lib/pricing";
+import { pageMetadata } from "@/lib/page-seo";
 
 const SITE_URL = process.env.NEXTAUTH_URL || "https://zodiacnoirweb.com";
 
@@ -44,7 +45,7 @@ export async function generateMetadata(): Promise<Metadata> {
     shareImage = null;
   }
 
-  return {
+  return pageMetadata("tienda", {
     title: PAGE_TITLE,
     description: PAGE_DESCRIPTION,
     alternates: { canonical: "/tienda" },
@@ -62,7 +63,7 @@ export async function generateMetadata(): Promise<Metadata> {
       description: PAGE_DESCRIPTION,
       ...(shareImage ? { images: [shareImage] } : {}),
     },
-  };
+  });
 }
 
 const FAQ: { q: string; a: string }[] = [
