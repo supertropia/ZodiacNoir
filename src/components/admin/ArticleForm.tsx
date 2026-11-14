@@ -6,6 +6,7 @@ import { slugify } from "@/lib/slugify";
 import { CATEGORIES } from "@/lib/categories";
 import { RichTextEditor } from "./RichTextEditor";
 import { analyzeArticleSeo, parseTags, SEO_LIMITS, type FaqItem, type SeoCheck } from "@/lib/seo";
+import { SeoChecklist } from "./SeoParts";
 import { DRAFT_SLUG_PREFIX, DRAFT_TITLE_PLACEHOLDER } from "@/lib/draft";
 
 export type ArticleFormValues = {
@@ -566,6 +567,7 @@ export function ArticleForm({
         <label className={labelClass}>Imagen de portada</label>
         <div className="flex flex-wrap items-center gap-3">
           <input
+            id="coverImage"
             className={inputClass}
             placeholder="https:// (o subí un archivo)"
             value={values.coverImage}
@@ -1103,73 +1105,6 @@ function GooglePreview({ slug, title, description }: { slug: string; title: stri
       <p className="mt-1 font-ui text-sm leading-snug text-[#4d5156] dark:text-gold-pale/80">
         {shownDescription || "Acá aparecerá la descripción del artículo."}
       </p>
-    </div>
-  );
-}
-
-const CHECK_MARK: Record<SeoCheck["status"], { symbol: string; badge: string; row: string; label: string }> = {
-  ok: {
-    symbol: "✓",
-    badge: "bg-green-700 text-white dark:bg-green-500 dark:text-black",
-    row: "border-green-700/40 bg-green-700/10 dark:border-green-400/40",
-    label: "Correcto",
-  },
-  warn: {
-    symbol: "!",
-    badge: "bg-gold text-noir-bg",
-    row: "border-gold/50 bg-gold/10",
-    label: "Mejorable",
-  },
-  todo: {
-    symbol: "○",
-    badge: "bg-gold-dim text-noir-bg",
-    row: "border-gold/25 bg-noir-surface/60",
-    label: "Pendiente",
-  },
-};
-
-/** Lista de control en vivo: se recalcula en cada cambio del formulario. */
-function SeoChecklist({ checks }: { checks: SeoCheck[] }) {
-  const okCount = checks.filter((c) => c.status === "ok").length;
-  const percent = checks.length > 0 ? Math.round((okCount / checks.length) * 100) : 0;
-  return (
-    <div className="rounded-xl border-2 border-gold/60 bg-noir-bg p-4 sm:p-5">
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <p className="font-ui text-base font-semibold text-gold-pale">Lista de control SEO</p>
-        <span className="rounded-full bg-gold/15 px-3 py-0.5 font-ui text-sm font-semibold text-gold-pale">
-          {okCount} de {checks.length} en orden
-        </span>
-      </div>
-      <div
-        role="progressbar"
-        aria-valuemin={0}
-        aria-valuemax={100}
-        aria-valuenow={percent}
-        aria-label="Avance de la lista de control SEO"
-        className="mt-3 h-2 overflow-hidden rounded-full bg-gold/20"
-      >
-        <div className="h-2 rounded-full bg-gold transition-all" style={{ width: `${percent}%` }} />
-      </div>
-      <ul className="mt-4 space-y-2">
-        {checks.map((check) => {
-          const mark = CHECK_MARK[check.status];
-          return (
-            <li key={check.id} className={`flex gap-3 rounded-lg border px-3 py-2.5 ${mark.row}`}>
-              <span
-                aria-label={mark.label}
-                role="img"
-                className={`flex h-6 w-6 shrink-0 items-center justify-center rounded-full font-ui text-sm font-bold ${mark.badge}`}
-              >
-                {mark.symbol}
-              </span>
-              <span className="font-ui text-base font-medium text-gold-pale">
-                {check.label}
-                {check.hint && <span className="mt-0.5 block text-sm font-normal text-gold-dim">{check.hint}</span>}
-              </span>
-            </li>
-          );
-        })}
-      </ul>
     </div>
   );
 }
