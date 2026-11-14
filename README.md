@@ -1,5 +1,5 @@
 # Zodiac Noir
-
+Actualizado 14/11
 Sitio de astrología, tarot y psicología astrológica. Next.js 14 (App Router) + Tailwind CSS +
 Prisma + NextAuth (Google) + Resend, pensado para desplegarse en Vercel con dominio propio.
 
