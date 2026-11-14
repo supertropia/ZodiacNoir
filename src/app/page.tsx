@@ -1,3 +1,4 @@
+import type { Metadata } from "next";
 import Link from "next/link";
 import { ArticleCard } from "@/components/ArticleCard";
 import { SocialLinks } from "@/components/SocialLinks";
@@ -24,8 +25,13 @@ import { getPublicHomeAnnouncement } from "@/lib/announcements";
 import { loadStoreCatalog } from "@/lib/store-catalog";
 import { formatPlanPrice } from "@/lib/plan-price";
 import { HOME_TEXTS, buildHomeEvents } from "@/lib/home-content";
+import { pageMetadata } from "@/lib/page-seo";
 
 export const dynamic = "force-dynamic";
+
+export async function generateMetadata(): Promise<Metadata> {
+  return pageMetadata("portada", {});
+}
 
 async function loadHomeProducts(): Promise<HomeProduct[]> {
   try {
