@@ -1,5 +1,6 @@
 import { NewsletterForm } from "@/components/NewsletterForm";
 import { ShareButtons } from "@/components/ShareButtons";
+import { pageMetadata } from "@/lib/page-seo";
 
 const SITE_URL = process.env.NEXTAUTH_URL || "https://zodiacnoirweb.com";
 
@@ -7,7 +8,8 @@ const SITE_URL = process.env.NEXTAUTH_URL || "https://zodiacnoirweb.com";
 // gracias a una recomendación se cuentan aparte en las estadísticas del panel.
 const SHARE_URL = `${SITE_URL}/newsletter?utm_source=recomendado&utm_medium=compartido`;
 
-export const metadata = {
+export async function generateMetadata() {
+  return pageMetadata("newsletter", {
   title: "Newsletter semanal",
   description:
     "Suscríbete al Newsletter semanal de Zodiac Noir: un correo cada Viernes, sin spam: El resumen astrológico y mundano de la semana con las lunaciones, retrogradaciones y efemérides que importan, y una lectura de fondo.",
@@ -20,7 +22,8 @@ export const metadata = {
     type: "website",
     locale: "es_LA",
   },
-};
+  });
+}
 
 export default function NewsletterPage() {
   return (
