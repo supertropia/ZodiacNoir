@@ -1,12 +1,15 @@
 import type { Metadata } from "next";
 import { SocialLinks } from "@/components/SocialLinks";
+import { pageMetadata } from "@/lib/page-seo";
 
-export const metadata: Metadata = {
-  title: "Sobre nosotros",
-  description:
-    "Astrología humanista, tarot y psicología simbólica: quién escribe en Zodiac Noir y cómo trabaja el contenido.",
-  alternates: { canonical: "/sobre-nosotros" },
-};
+export async function generateMetadata(): Promise<Metadata> {
+  return pageMetadata("sobre-nosotros", {
+    title: "Sobre nosotros",
+    description:
+      "Astrología humanista, tarot y psicología simbólica: quién escribe en Zodiac Noir y cómo trabaja el contenido.",
+    alternates: { canonical: "/sobre-nosotros" },
+  });
+}
 
 const CREDENTIALS = [
   "Astrología humanista, especializada en despliegue temporal (tránsitos)",
