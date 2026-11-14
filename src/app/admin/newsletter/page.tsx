@@ -1,5 +1,7 @@
 import { prisma } from "@/lib/prisma";
 import { NewsletterComposer } from "@/components/admin/NewsletterComposer";
+import { ResendSyncPanel } from "@/components/admin/ResendSyncPanel";
+import { isResendConfigured, isResendWebhookConfigured } from "@/lib/resend-contacts";
 import { SubscribersTable, type SubscriberRow } from "@/components/admin/SubscribersTable";
 import { TrackedLinkMenu } from "@/components/admin/TrackedLinkMenu";
 import { sourceLabel as trafficSourceLabel } from "@/lib/traffic-sources";
@@ -134,6 +136,12 @@ export default async function AdminNewsletterPage() {
           </div>
         )}
       </section>
+
+      <ResendSyncPanel
+        total={active + unsubscribed}
+        apiKeyReady={isResendConfigured()}
+        webhookReady={isResendWebhookConfigured()}
+      />
 
       <SubscribersTable rows={rows} truncated={active + unsubscribed > rows.length} />
 
