@@ -7,6 +7,7 @@ import {
   textToPlain,
   unsubscribeUrl,
 } from "@/lib/newsletter";
+import { isResendConfigured, syncContactToResend } from "@/lib/resend-contacts";
 
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
@@ -53,6 +54,12 @@ export async function POST(req: Request) {
       update: { unsubscribedAt: null },
       create: { email, source: detectSource(req) },
     });
+
+    // El contacto también queda en Resend (para los envíos desde su panel). Si falla, la suscripción igual se guarda.
+    if (isResendConfigured()) {
+      const synced = await syncContactToResend(email, false);
+      if (!synced.ok) console.error("No se pudo copiar el suscriptor a Resend:", synced.error);
+    }
 
     // Correo de bienvenida solo para suscripciones nuevas o reactivadas (requiere RESEND_API_KEY).
     if (process.env.RESEND_API_KEY && !wasActive) {
