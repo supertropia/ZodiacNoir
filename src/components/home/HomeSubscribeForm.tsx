@@ -4,14 +4,18 @@ import { useState, type FormEvent } from "react";
 
 // Formulario de suscripción al newsletter para la portada (calendario y bloque "Súmate").
 // Usa la misma lista de suscriptores que el resto del sitio: hay una sola.
+// variant "dark": para tarjetas azul oscuro (campo blanco y botón terracota).
+// variant "light": para tarjetas claras (campo blanco y botón azul tinta).
 export function HomeSubscribeForm({
   id,
   button = "Suscribirme",
   placeholder = "tu correo electrónico",
+  variant = "light",
 }: {
   id: string;
   button?: string;
   placeholder?: string;
+  variant?: "dark" | "light";
 }) {
   const [email, setEmail] = useState("");
   const [state, setState] = useState<"idle" | "loading" | "success" | "error">("idle");
@@ -37,6 +41,16 @@ export function HomeSubscribeForm({
     }
   };
 
+  const dark = variant === "dark";
+  const inputClass = dark
+    ? "border border-transparent bg-white text-[#1B2A4A] placeholder:text-[#8A8F9E]"
+    : "border border-[#E6D9C3] bg-white text-[#1B2A4A] placeholder:text-[#8A8F9E]";
+  const buttonClass = dark
+    ? "bg-[#D9694A] text-[#101A33] hover:bg-[#E8805F]"
+    : "bg-[#1B2A4A] text-[#F6EFE4] hover:bg-[#26396A]";
+  const okClass = dark ? "text-[#F3DDB0]" : "text-gold";
+  const errClass = dark ? "text-[#FFB4A2]" : "text-wine-bright";
+
   return (
     <form onSubmit={onSubmit} className="w-full">
       <div className="flex flex-col gap-3 sm:flex-row">
@@ -50,21 +64,18 @@ export function HomeSubscribeForm({
           value={email}
           onChange={(e) => setEmail(e.target.value)}
           placeholder={placeholder}
-          className="focus-ring min-w-0 flex-1 rounded-full border border-gold/40 bg-noir-surface px-5 py-3 font-ui text-sm text-gold-pale placeholder:text-gold-dim focus:border-gold"
+          className={`focus-ring min-w-0 flex-1 rounded-full px-5 py-3.5 font-ui text-[15px] ${inputClass}`}
         />
         <button
           type="submit"
           disabled={state === "loading"}
-          className="focus-ring shrink-0 rounded-full bg-gold px-6 py-3 font-ui text-sm font-medium uppercase tracking-wide text-noir-bg transition hover:bg-gold-bright disabled:opacity-60"
+          className={`focus-ring shrink-0 rounded-full px-6 py-3.5 font-ui text-sm font-bold uppercase tracking-[0.08em] transition disabled:opacity-60 ${buttonClass}`}
         >
           {state === "loading" ? "Enviando…" : button}
         </button>
       </div>
       {message && (
-        <p
-          role="status"
-          className={`mt-3 font-ui text-sm ${state === "error" ? "text-wine-bright" : "text-gold"}`}
-        >
+        <p role="status" className={`mt-3 font-ui text-sm ${state === "error" ? errClass : okClass}`}>
           {message}
         </p>
       )}
