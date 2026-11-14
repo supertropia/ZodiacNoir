@@ -412,6 +412,24 @@ model PageView {
   @@index([path])
 }
 
+// Links cortos propios para compartir con seguimiento: zodiacnoirweb.com/l/<code>.
+// Cada link corto guarda la página de destino, la red (source) y el nombre de campaña, y al abrirse
+// redirige a la página con los parámetros utm_* ya puestos, así que las estadísticas siguen funcionando igual.
+// clicks = veces que alguien abrió el link corto (sin contar robots ni tus propias visitas).
+// Se crean desde el botón «Copiar link» del panel y se redirigen desde /l/<code>.
+model ShortLink {
+  id          String    @id @default(cuid())
+  code        String    @unique
+  path        String
+  source      String    @default("")
+  campaign    String    @default("")
+  clicks      Int       @default(0)
+  createdAt   DateTime  @default(now())
+  lastClickAt DateTime?
+
+  @@unique([path, source, campaign])
+}
+
 // Visitas de TODO el sitio por país, un número por día, página y país (sin datos personales).
 // country = código de país de 2 letras que informa Vercel ("AR", "MX", "ES"…), o "XX" si no se pudo saber.
 // Nunca se guarda la dirección IP. Se suma desde /api/track junto con PageView y se lee en el panel.
