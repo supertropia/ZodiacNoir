@@ -5,17 +5,18 @@ import { signs, getSign } from "@/data/signs";
 import { prisma, safeQuery } from "@/lib/prisma";
 import { livePublicationFilter } from "@/lib/publication";
 import { ArticleCard } from "@/components/ArticleCard";
+import { pageMetadata } from "@/lib/page-seo";
 
 export const dynamic = "force-dynamic";
 
-export function generateMetadata({ params }: { params: { sign: string } }): Metadata {
+export async function generateMetadata({ params }: { params: { sign: string } }): Promise<Metadata> {
   const sign = getSign(params.sign);
   if (!sign) return {};
-  return {
+  return pageMetadata(`signo-${sign.slug}`, {
     title: sign.name,
     description: sign.summary,
     alternates: { canonical: `/signos/${params.sign}` },
-  };
+  });
 }
 
 export default async function SignPage({ params }: { params: { sign: string } }) {
