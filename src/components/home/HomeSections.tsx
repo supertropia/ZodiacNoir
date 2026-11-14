@@ -6,6 +6,7 @@ import { formatUsdAmount } from "@/lib/pricing";
 import type { ProductViewModel } from "@/lib/store-products";
 
 // Bloques de la portada. No tienen lógica propia: reciben los datos ya preparados desde src/app/page.tsx.
+// Las tarjetas oscuras y las de color usan colores fijos de la paleta (se ven igual en modo claro y oscuro).
 
 export type HomeProduct = {
   slug: string;
@@ -37,7 +38,7 @@ export function toHomeProduct(p: ProductViewModel): HomeProduct {
   };
 }
 
-// Estrellas del fondo de la portada (puntos blancos y mostaza).
+// Estrellas del fondo (puntos blancos y mostaza).
 const STARS = [
   "radial-gradient(1.5px 1.5px at 12% 22%, #fff 50%, transparent 51%)",
   "radial-gradient(1px 1px at 78% 18%, #fff 50%, transparent 51%)",
@@ -49,73 +50,105 @@ const STARS = [
   "radial-gradient(1px 1px at 68% 90%, #fff 50%, transparent 51%)",
 ].join(", ");
 
+const GLOW = "radial-gradient(circle at 50% 40%, rgba(255,255,255,0.26), rgba(255,255,255,0) 62%)";
+const TILE_COLORS = [
+  `${GLOW}, linear-gradient(160deg, #D9694A, #7A2E1A)`,
+  `${GLOW}, linear-gradient(160deg, #E5A93C, #8A5A0C)`,
+  `${GLOW}, linear-gradient(160deg, #3B5C94, #1B2A4A)`,
+];
+
 function NewTag() {
   return (
-    <span className="absolute left-0 top-0 z-10 rounded-full bg-gold px-2.5 py-1 font-ui text-[10px] font-bold uppercase tracking-wide text-noir-bg">
+    <span className="absolute left-4 top-4 z-10 rounded-full bg-[#D9694A] px-3 py-1 font-ui text-[11px] font-bold uppercase tracking-[0.12em] text-[#101A33]">
       Nuevo
     </span>
   );
 }
 
-/** Portada de libro con una leve inclinación, como si estuviera apoyado. */
-function BookCover({ src, alt, className = "" }: { src: string; alt: string; className?: string }) {
+/** Libro inclinado, con lomo y canto de páginas, como si estuviera apoyado. */
+function TiltBook({ src, alt, height }: { src: string; alt: string; height: number }) {
   return (
-    // eslint-disable-next-line @next/next/no-img-element
-    <img
-      src={src}
-      alt={alt}
-      className={`rounded-sm object-contain shadow-[0_18px_30px_-10px_rgba(0,0,0,0.55)] ${className}`}
-    />
+    <div
+      className="relative inline-block shrink-0"
+      style={{
+        height,
+        transform: "perspective(1100px) rotateY(-17deg) rotateX(2deg)",
+        filter: "drop-shadow(0 30px 28px rgba(0,0,0,0.55))",
+      }}
+    >
+      {/* eslint-disable-next-line @next/next/no-img-element */}
+      <img
+        src={src}
+        alt={alt}
+        style={{
+          height: "100%",
+          width: "auto",
+          display: "block",
+          borderRadius: "2px 5px 5px 2px",
+          boxShadow: "5px 0 0 #efe8d8, 8px 1px 0 #cfc6b0, 11px 3px 0 #b9af97",
+        }}
+      />
+      <div
+        aria-hidden="true"
+        className="absolute bottom-0 left-0 top-0 w-[8%] rounded-l-sm"
+        style={{ background: "linear-gradient(90deg, rgba(0,0,0,0.42), rgba(255,255,255,0.2) 45%, rgba(0,0,0,0))" }}
+      />
+    </div>
   );
 }
 
-export function HomeHero({ products, readingsEnabled }: { products: HomeProduct[]; readingsEnabled: boolean }) {
+function Caption({ title, price, dark }: { title: string; price: string; dark?: boolean }) {
+  const color = dark ? "text-[#F6EFE4]" : "text-gold-pale";
+  return (
+    <div className="flex items-baseline justify-between gap-3 px-1.5">
+      <span className={`font-ui text-base leading-snug ${color}`}>{title}</span>
+      {price && <span className={`whitespace-nowrap font-ui text-base font-bold ${color}`}>{price}</span>}
+    </div>
+  );
+}
+
+export function HomeHero({ products, starSlug }: { products: HomeProduct[]; starSlug: string | null }) {
   const tiles = products.filter((p) => p.cover).slice(0, 3);
   return (
-    <section className="site-band relative overflow-hidden px-5 pb-14 pt-12 sm:pt-16" style={{ backgroundImage: STARS }}>
-      <div className="mx-auto max-w-6xl">
-        <div className="mx-auto max-w-3xl text-center">
-          <p className="font-ui text-xs uppercase tracking-widest2 text-gold">{HOME_TEXTS.heroEyebrow}</p>
-          <h1 className="mt-4 font-display text-4xl leading-tight text-gold-pale sm:text-5xl lg:text-6xl">
-            {HOME_TEXTS.heroTitle}
-          </h1>
-          <p className="mx-auto mt-5 max-w-xl font-body text-xl leading-relaxed text-gold-pale/85">
-            {HOME_TEXTS.heroSubtitle}
-          </p>
-          <div className="mt-8 flex flex-col items-center justify-center gap-3 sm:flex-row">
-            <Link
-              href="/tienda"
-              className="focus-ring rounded-full bg-gold px-8 py-3.5 text-center font-ui text-sm font-medium uppercase tracking-wide text-noir-bg transition hover:bg-gold-bright"
-            >
-              Ver la tienda
-            </Link>
-            {readingsEnabled && (
-              <a
-                href="#lecturas"
-                className="focus-ring rounded-full border border-gold/60 px-8 py-3 text-center font-ui text-sm font-medium uppercase tracking-wide text-gold transition hover:border-gold hover:bg-gold/10"
-              >
-                Pide tu lectura
-              </a>
-            )}
-          </div>
+    <section
+      className="px-4 pt-14 text-white sm:pt-[72px]"
+      style={{ backgroundColor: "#1B2A4A", backgroundImage: STARS }}
+    >
+      <div className="mx-auto max-w-[1232px]">
+        <div className="mx-auto flex max-w-[860px] flex-col items-center gap-[18px] text-center">
+          <span className="font-ui text-xs font-bold uppercase tracking-[0.24em] text-[#E5A93C]">{HOME_TEXTS.heroEyebrow}</span>
+          <h1 className="font-display text-5xl leading-[1.04] text-white sm:text-6xl lg:text-[68px]">{HOME_TEXTS.heroTitle}</h1>
+          <p className="max-w-[660px] font-body text-xl leading-relaxed text-[#D3D8E6]">{HOME_TEXTS.heroSubtitle}</p>
         </div>
 
         {tiles.length > 0 && (
-          <div className="mx-auto mt-12 grid max-w-3xl grid-cols-3 gap-4 sm:gap-8">
-            {tiles.map((p) => (
-              <Link key={p.slug} href={`/tienda/${p.slug}`} className="focus-ring group flex flex-col items-center text-center">
-                <div className="relative flex h-44 w-full items-end justify-center sm:h-64">
-                  {p.isNew && <NewTag />}
-                  <BookCover
-                    src={p.cover as string}
-                    alt={p.alt}
-                    className="max-h-full w-auto max-w-full transition duration-300 group-hover:-translate-y-1"
-                  />
-                </div>
-                <span className="mt-4 font-ui text-xs font-medium leading-snug text-gold-pale sm:text-sm">{p.title}</span>
-                {p.price && <span className="mt-1 font-ui text-xs text-gold sm:text-sm">{p.price}</span>}
-              </Link>
-            ))}
+          <div className="-mb-[120px] mt-11 flex flex-wrap items-start justify-center gap-[22px]">
+            {tiles.map((p, i) => {
+              const wide = p.slug === starSlug;
+              return (
+                <Link
+                  key={p.slug}
+                  href={`/tienda/${p.slug}`}
+                  className={`focus-ring group flex min-w-[240px] flex-col gap-3.5 ${
+                    wide ? "flex-[1.9_1_520px]" : "flex-[1_1_250px]"
+                  }`}
+                >
+                  <div
+                    className="relative flex h-[410px] items-center justify-center overflow-hidden rounded-[28px] shadow-[0_24px_50px_rgba(0,0,0,0.35)]"
+                    style={{ background: wide ? "#26396A" : TILE_COLORS[i % TILE_COLORS.length] }}
+                  >
+                    {p.isNew && <NewTag />}
+                    {wide ? (
+                      // eslint-disable-next-line @next/next/no-img-element
+                      <img src={p.cover as string} alt={p.alt} className="h-full w-full object-cover" />
+                    ) : (
+                      <TiltBook src={p.cover as string} alt={p.alt} height={340} />
+                    )}
+                  </div>
+                  <Caption title={p.title} price={p.price} dark />
+                </Link>
+              );
+            })}
           </div>
         )}
       </div>
@@ -125,43 +158,41 @@ export function HomeHero({ products, readingsEnabled }: { products: HomeProduct[
 
 function FormatIcon({ children }: { children: React.ReactNode }) {
   return (
-    <span aria-hidden="true" className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-gold/15 text-gold">
-      <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
+    <span aria-hidden="true" className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-[#F3DDB0]">
+      <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="#6B4300" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
         {children}
       </svg>
     </span>
   );
 }
 
-export function HomeFormatNote() {
+export function HomeFormatNote({ overlap }: { overlap: boolean }) {
   return (
-    <section id="productos" className="scroll-mt-24 border-b border-gold/15 bg-noir-surface px-5 py-8">
-      <div className="mx-auto flex max-w-6xl flex-col gap-6 md:flex-row md:items-center md:justify-between">
-        <div className="flex flex-col gap-6 sm:flex-row sm:gap-10">
-          <div className="flex items-center gap-4">
-            <FormatIcon>
-              <path d="M4 5a2 2 0 0 1 2-2h13v17H6a2 2 0 0 0-2 2V5z" />
-              <path d="M8 7h7" />
-            </FormatIcon>
-            <div>
-              <p className="font-ui text-sm font-bold text-gold-pale">{HOME_TEXTS.formatPhysicalTitle}</p>
-              <p className="font-ui text-sm text-gold-dim">{HOME_TEXTS.formatPhysicalText}</p>
-            </div>
+    <section id="productos" className={`scroll-mt-24 px-4 ${overlap ? "pt-[190px]" : "pt-10"}`}>
+      <div className="mx-auto flex max-w-[1232px] flex-wrap items-center justify-between gap-7 rounded-[28px] border border-noir-line bg-noir-surface px-6 py-6 sm:px-8">
+        <div className="flex flex-[1_1_320px] items-start gap-3.5">
+          <FormatIcon>
+            <path d="M4 5a2 2 0 0 1 2-2h13v16H6a2 2 0 0 0-2 2z" />
+            <path d="M19 17H6a2 2 0 0 0-2 2" />
+          </FormatIcon>
+          <div>
+            <p className="font-ui text-base font-bold text-gold-pale">{HOME_TEXTS.formatPhysicalTitle}</p>
+            <p className="mt-0.5 font-ui text-sm leading-normal text-gold-dim">{HOME_TEXTS.formatPhysicalText}</p>
           </div>
-          <div className="flex items-center gap-4">
-            <FormatIcon>
-              <rect x="5" y="2.5" width="14" height="19" rx="2.5" />
-              <path d="M11 18.5h2" />
-            </FormatIcon>
-            <div>
-              <p className="font-ui text-sm font-bold text-gold-pale">{HOME_TEXTS.formatDigitalTitle}</p>
-              <p className="font-ui text-sm text-gold-dim">{HOME_TEXTS.formatDigitalText}</p>
-            </div>
+        </div>
+        <div className="flex flex-[1_1_320px] items-start gap-3.5">
+          <FormatIcon>
+            <rect x="5" y="2.5" width="14" height="19" rx="2.5" />
+            <path d="M11 18.5h2" />
+          </FormatIcon>
+          <div>
+            <p className="font-ui text-base font-bold text-gold-pale">{HOME_TEXTS.formatDigitalTitle}</p>
+            <p className="mt-0.5 font-ui text-sm leading-normal text-gold-dim">{HOME_TEXTS.formatDigitalText}</p>
           </div>
         </div>
         <Link
           href="/tienda"
-          className="focus-ring self-start rounded-full border border-gold/60 px-6 py-2.5 font-ui text-sm font-medium uppercase tracking-wide text-gold transition hover:border-gold hover:bg-gold/10 md:self-auto"
+          className="focus-ring inline-block rounded-full bg-[#D9694A] px-[30px] py-[15px] font-ui text-sm font-bold uppercase tracking-[0.08em] text-[#101A33] transition hover:bg-[#E8805F]"
         >
           Ver todos los ebooks
         </Link>
@@ -172,29 +203,32 @@ export function HomeFormatNote() {
 
 export function HomeStar({ product }: { product: HomeProduct }) {
   return (
-    <section className="bg-noir-surface2/60 px-5 py-14">
-      <div className="mx-auto grid max-w-6xl items-center gap-10 md:grid-cols-[1.2fr_0.8fr]">
-        <div>
-          <p className="font-ui text-xs uppercase tracking-widest2 text-gold-dim">{HOME_TEXTS.starEyebrow}</p>
-          <h2 className="mt-2 font-display text-3xl leading-tight text-gold-pale sm:text-5xl">{product.title}</h2>
-          <p className="mt-4 max-w-xl font-body text-xl leading-relaxed text-gold-pale/85">{HOME_TEXTS.starText}</p>
-          <div className="mt-7 flex flex-wrap items-center gap-5">
+    <section className="mx-auto mt-[72px] max-w-[1232px] px-4">
+      <div
+        className="flex flex-wrap overflow-hidden rounded-[36px] text-white"
+        style={{ background: "linear-gradient(120deg, #1B2A4A, #3B5C94)" }}
+      >
+        <div className="flex flex-[1_1_440px] flex-col justify-center gap-4 p-8 sm:p-14">
+          <span className="font-ui text-xs font-bold uppercase tracking-[0.18em] text-[#E5A93C]">{HOME_TEXTS.starEyebrow}</span>
+          <h2 className="font-display text-4xl leading-[1.08] text-white sm:text-[46px]">{product.title}</h2>
+          <p className="max-w-[500px] font-body text-lg leading-relaxed text-[#D3D8E6]">{HOME_TEXTS.starText}</p>
+          <div className="mt-1.5 flex flex-wrap items-center gap-[22px]">
             <Link
               href={`/tienda/${product.slug}`}
-              className="focus-ring rounded-full bg-gold px-8 py-3.5 font-ui text-sm font-medium uppercase tracking-wide text-noir-bg transition hover:bg-gold-bright"
+              className="focus-ring inline-block rounded-full bg-[#D9694A] px-[30px] py-[15px] font-ui text-sm font-bold uppercase tracking-[0.08em] text-[#101A33] transition hover:bg-[#E8805F]"
             >
               {HOME_TEXTS.starCta}
             </Link>
-            {product.price && <span className="font-display text-3xl text-gold-pale">{product.price}</span>}
+            {product.price && <span className="font-ui text-2xl font-bold text-white">{product.price}</span>}
           </div>
-          <p className="mt-3 font-ui text-xs text-gold-dim">{HOME_TEXTS.starNote}</p>
+          <span className="font-ui text-[13px] text-[#D3D8E6]">{HOME_TEXTS.starNote}</span>
         </div>
-        <div className="flex justify-center md:justify-end">
+        <div className="flex flex-[1_1_440px] items-center justify-center p-8">
           {/* eslint-disable-next-line @next/next/no-img-element */}
           <img
             src={GUIA_POSTER}
             alt={`Portada de ${product.title}`}
-            className="w-full max-w-[17rem] rounded-xl shadow-[0_24px_40px_-14px_rgba(0,0,0,0.5)]"
+            className="max-h-[430px] max-w-full rounded-[14px] object-contain shadow-[0_24px_50px_rgba(0,0,0,0.45)]"
           />
         </div>
       </div>
@@ -205,32 +239,35 @@ export function HomeStar({ product }: { product: HomeProduct }) {
 export function HomeBooks({ products }: { products: HomeProduct[] }) {
   const items = products.filter((p) => p.cover).slice(0, 3);
   if (items.length === 0) return null;
+  const order = [1, 2, 0]; // mostaza, azul y terracota
   return (
-    <section className="mx-auto max-w-6xl px-5 py-16" aria-labelledby="home-libros">
-      <div className="mb-8 flex flex-wrap items-end justify-between gap-2">
-        <h2 id="home-libros" className="font-display text-3xl text-gold-pale">
+    <section className="mx-auto mt-20 max-w-[1232px] px-4" aria-labelledby="home-libros">
+      <div className="mb-[26px] flex flex-wrap items-baseline justify-between gap-4">
+        <h2 id="home-libros" className="font-display text-3xl text-gold-pale sm:text-4xl">
           {HOME_TEXTS.booksTitle}
         </h2>
-        <span className="font-ui text-sm text-gold-dim">{HOME_TEXTS.booksNote}</span>
+        <span className="font-ui text-[15px] text-gold-dim">{HOME_TEXTS.booksNote}</span>
       </div>
-      <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
-        {items.map((p) => (
-          <Link
-            key={p.slug}
-            href={`/tienda/${p.slug}`}
-            className="focus-ring group relative flex flex-col overflow-hidden rounded-3xl border border-gold/20 bg-noir-surface p-6 transition hover:-translate-y-1 hover:border-gold/60"
-          >
-            {p.isNew && <NewTag />}
-            <div className="relative flex h-60 items-end justify-center rounded-2xl bg-noir-surface2 px-4 pb-4 pt-6">
-              <BookCover src={p.cover as string} alt={p.alt} className="max-h-full w-auto max-w-[60%]" />
+      <div className="flex flex-wrap gap-6">
+        {items.map((p, i) => (
+          <Link key={p.slug} href={`/tienda/${p.slug}`} className="focus-ring group flex min-w-[240px] flex-[1_1_300px] flex-col gap-3.5">
+            <div
+              className="relative flex h-[410px] items-center justify-center overflow-hidden rounded-[28px] shadow-[0_24px_50px_rgba(0,0,0,0.35)]"
+              style={{ background: TILE_COLORS[order[i % 3]] }}
+            >
+              {p.isNew && <NewTag />}
+              <TiltBook src={p.cover as string} alt={p.alt} height={290} />
               {/* Tablet con la versión digital */}
-              <div aria-hidden="true" className="absolute bottom-4 right-4 w-20 rounded-lg border-4 border-[#1B2A4A] bg-[#1B2A4A] shadow-lg">
+              <div
+                aria-hidden="true"
+                className="absolute bottom-[34px] right-[8%] h-[190px] w-[136px] rotate-[7deg] rounded-[18px] bg-[#0b0b10] p-[9px]"
+                style={{ boxShadow: "0 26px 40px rgba(0,0,0,0.55), inset 0 0 0 1.5px #2c2c36" }}
+              >
                 {/* eslint-disable-next-line @next/next/no-img-element */}
-                <img src={p.cover as string} alt="" className="aspect-[3/4] w-full rounded-sm object-cover" />
+                <img src={p.cover as string} alt="" className="h-full w-full rounded-[10px] object-cover object-top" />
               </div>
             </div>
-            <span className="mt-5 font-display text-xl leading-snug text-gold-pale group-hover:text-gold">{p.title}</span>
-            {p.price && <span className="mt-1 font-ui text-sm text-gold-dim">{p.price}</span>}
+            <Caption title={p.title} price={p.price} />
           </Link>
         ))}
       </div>
@@ -242,108 +279,102 @@ export function HomeLecturas({ services }: { services: ReadingService[] }) {
   const items = services.slice(0, 3);
   if (items.length === 0) return null;
   return (
-    <section id="lecturas" className="scroll-mt-24 bg-noir-surface2/50 px-5 py-16" aria-labelledby="home-lecturas">
-      <div className="mx-auto max-w-6xl">
-        <div className="flex flex-wrap items-end justify-between gap-5">
-          <div className="max-w-2xl">
-            <p className="font-ui text-xs uppercase tracking-widest2 text-gold-dim">{HOME_TEXTS.lecturasEyebrow}</p>
-            <h2 id="home-lecturas" className="mt-2 font-display text-3xl text-gold-pale sm:text-4xl">
-              {HOME_TEXTS.lecturasTitle}
-            </h2>
-            <p className="mt-4 font-body text-xl leading-relaxed text-gold-pale/85">{HOME_TEXTS.lecturasText}</p>
-          </div>
-          <Link
-            href="/lecturas"
-            className="focus-ring rounded-full border border-gold/60 px-6 py-2.5 font-ui text-sm font-medium uppercase tracking-wide text-gold transition hover:border-gold hover:bg-gold/10"
-          >
-            {HOME_TEXTS.lecturasLink}
-          </Link>
+    <section id="lecturas" className="mx-auto mt-20 max-w-[1232px] scroll-mt-24 px-4" aria-labelledby="home-lecturas">
+      <div className="mb-[26px] flex flex-wrap items-end justify-between gap-5">
+        <div className="flex max-w-[620px] flex-col gap-2.5">
+          <span className="font-ui text-xs font-bold uppercase tracking-[0.18em] text-gold">{HOME_TEXTS.lecturasEyebrow}</span>
+          <h2 id="home-lecturas" className="font-display text-3xl leading-[1.1] text-gold-pale sm:text-[40px]">
+            {HOME_TEXTS.lecturasTitle}
+          </h2>
+          <p className="font-body text-[17px] leading-relaxed text-gold-dim">{HOME_TEXTS.lecturasText}</p>
         </div>
-
-        <div className="mt-8 grid gap-6 md:grid-cols-2 lg:grid-cols-3">
-          {items.map((s) => {
-            const img = s.coverImage || readingImage(s.key);
-            return (
-              <Link
-                key={s.key}
-                href={`/lecturas?servicio=${s.key}#pedido`}
-                className="focus-ring group flex flex-col overflow-hidden rounded-3xl border border-gold/25 bg-noir-surface transition hover:-translate-y-1 hover:border-gold"
-              >
-                {img && (
-                  <div className="h-36 overflow-hidden bg-noir-surface2">
-                    {/* eslint-disable-next-line @next/next/no-img-element */}
-                    <img src={img} alt="" className="h-full w-full object-cover" />
-                  </div>
-                )}
-                <div className="flex flex-1 flex-col p-6">
-                  <span className="self-start rounded-full bg-gold/15 px-3 py-1 font-ui text-xs font-bold uppercase tracking-wide text-gold">
-                    {formatUsd(s.priceUsd)}
-                  </span>
-                  <h3 className="mt-3 font-display text-2xl text-gold-pale">{s.name}</h3>
-                  <p className="mt-2 font-body text-lg leading-relaxed text-gold-pale/80 [-webkit-box-orient:vertical] [-webkit-line-clamp:3] [display:-webkit-box] overflow-hidden">
-                    {s.summary}
-                  </p>
-                  <span className="mt-auto pt-4 font-ui text-sm uppercase tracking-wide text-gold group-hover:text-gold-bright">
-                    Ver detalle →
-                  </span>
-                </div>
-              </Link>
-            );
-          })}
-        </div>
-
-        <ul className="mt-8 flex flex-wrap gap-x-8 gap-y-2 font-ui text-sm text-gold-pale/85">
-          {HOME_TEXTS.lecturasChecks.map((c) => (
-            <li key={c}>
-              <span aria-hidden="true" className="mr-1.5 text-gold">
-                ✓
-              </span>
-              {c}
-            </li>
-          ))}
-        </ul>
+        <Link
+          href="/lecturas"
+          className="focus-ring inline-block rounded-full bg-[#D9694A] px-[30px] py-[15px] font-ui text-sm font-bold uppercase tracking-[0.08em] text-[#101A33] transition hover:bg-[#E8805F]"
+        >
+          {HOME_TEXTS.lecturasLink}
+        </Link>
       </div>
+
+      <div className="flex flex-wrap gap-[22px]">
+        {items.map((s) => {
+          const img = s.coverImage || readingImage(s.key);
+          return (
+            <Link
+              key={s.key}
+              href={`/lecturas?servicio=${s.key}#pedido`}
+              className="focus-ring group flex min-w-[260px] flex-[1_1_280px] flex-col items-start gap-3.5 rounded-[28px] border border-noir-line bg-noir-surface p-7 transition hover:-translate-y-1 hover:border-gold"
+            >
+              {img && (
+                <div className="h-24 w-24 shrink-0 overflow-hidden rounded-full bg-black shadow-[0_10px_24px_rgba(27,42,74,0.25)]">
+                  {/* eslint-disable-next-line @next/next/no-img-element */}
+                  <img src={img} alt="" className="h-full w-full object-cover" />
+                </div>
+              )}
+              <span className="inline-block rounded-full bg-[#F3DDB0] px-3 py-1 font-ui text-[11px] font-bold uppercase tracking-[0.12em] text-[#6B4300]">
+                {formatUsd(s.priceUsd)}
+              </span>
+              <span className="font-ui text-[22px] font-bold leading-tight text-gold-pale">{s.name}</span>
+              <span className="font-ui text-[15px] leading-relaxed text-gold-dim [-webkit-box-orient:vertical] [-webkit-line-clamp:3] [display:-webkit-box] overflow-hidden">
+                {s.summary}
+              </span>
+              <span className="mt-auto font-ui text-[13px] font-bold uppercase tracking-[0.08em] text-gold">Ver detalle →</span>
+            </Link>
+          );
+        })}
+      </div>
+
+      <ul className="mt-[22px] flex flex-wrap gap-x-7 gap-y-2.5 font-ui text-sm text-gold-dim">
+        {HOME_TEXTS.lecturasChecks.map((c) => (
+          <li key={c}>✓ {c}</li>
+        ))}
+      </ul>
     </section>
   );
 }
 
 export function HomeComunidad() {
   return (
-    <section id="comunidad" className="site-band scroll-mt-24 px-5 py-16" style={{ backgroundImage: STARS }} aria-labelledby="home-comunidad">
-      <div className="mx-auto max-w-6xl">
-        <div className="max-w-3xl">
-          <span className="inline-block rounded-full border border-gold/60 px-3 py-1 font-ui text-xs uppercase tracking-widest2 text-gold">
-            {HOME_TEXTS.memberChip}
-          </span>
-          <h2 id="home-comunidad" className="mt-4 font-display text-3xl leading-tight text-gold-pale sm:text-5xl">
+    <section id="comunidad" className="mx-auto mt-20 max-w-[1232px] scroll-mt-24 px-4" aria-labelledby="home-comunidad">
+      <div
+        className="flex flex-col gap-9 rounded-[36px] px-6 py-12 text-white sm:px-12 sm:py-14"
+        style={{ backgroundColor: "#1B2A4A", backgroundImage: STARS }}
+      >
+        <div className="flex max-w-[640px] flex-col gap-3.5">
+          <div>
+            <span className="inline-block rounded-full bg-[#D9694A] px-3 py-1 font-ui text-[11px] font-bold uppercase tracking-[0.12em] text-[#101A33]">
+              {HOME_TEXTS.memberChip}
+            </span>
+          </div>
+          <h2 id="home-comunidad" className="font-display text-4xl leading-[1.1] text-white sm:text-[44px]">
             {HOME_TEXTS.comunidadTitle}
           </h2>
-          <p className="mt-4 font-body text-xl leading-relaxed text-gold-pale/85">{HOME_TEXTS.comunidadText}</p>
+          <p className="font-body text-lg leading-relaxed text-[#D3D8E6]">{HOME_TEXTS.comunidadText}</p>
         </div>
 
-        <div className="mt-10 grid gap-6 md:grid-cols-2">
+        <div className="flex flex-wrap gap-7">
           {[
             { n: "1", title: HOME_TEXTS.comunidadFeature1Title, text: HOME_TEXTS.comunidadFeature1Text },
             { n: "2", title: HOME_TEXTS.comunidadFeature2Title, text: HOME_TEXTS.comunidadFeature2Text },
           ].map((f) => (
-            <div key={f.n} className="rounded-3xl border border-gold/30 bg-noir-surface/70 p-7">
-              <span className="flex h-9 w-9 items-center justify-center rounded-full bg-gold font-ui text-sm font-bold text-noir-bg">
+            <div key={f.n} className="flex flex-[1_1_220px] flex-col gap-2">
+              <span className="flex h-10 w-10 items-center justify-center rounded-full bg-[#E5A93C] font-ui text-base font-bold text-[#101A33]">
                 {f.n}
               </span>
-              <h3 className="mt-4 font-display text-xl leading-snug text-gold-pale">{f.title}</h3>
-              <p className="mt-2 font-body text-lg leading-relaxed text-gold-pale/80">{f.text}</p>
+              <span className="font-ui text-[17px] font-bold text-white">{f.title}</span>
+              <span className="font-ui text-sm leading-relaxed text-[#D3D8E6]">{f.text}</span>
             </div>
           ))}
         </div>
 
-        <div className="mt-8 flex flex-wrap items-center gap-5">
+        <div className="flex flex-wrap items-center gap-4">
           <Link
             href="/membresia"
-            className="focus-ring rounded-full bg-gold px-8 py-3.5 font-ui text-sm font-medium uppercase tracking-wide text-noir-bg transition hover:bg-gold-bright"
+            className="focus-ring inline-block rounded-full bg-[#D9694A] px-[30px] py-[15px] font-ui text-sm font-bold uppercase tracking-[0.08em] text-[#101A33] transition hover:bg-[#E8805F]"
           >
             {HOME_TEXTS.comunidadCta}
           </Link>
-          <span className="font-ui text-sm text-gold-dim">{HOME_TEXTS.comunidadNote}</span>
+          <span className="font-ui text-sm text-[#D3D8E6]">{HOME_TEXTS.comunidadNote}</span>
         </div>
       </div>
     </section>
@@ -352,51 +383,55 @@ export function HomeComunidad() {
 
 export function HomeJoin({ planPrice }: { planPrice: string | null }) {
   return (
-    <section id="newsletter" className="scroll-mt-24 mx-auto max-w-6xl px-5 py-16" aria-labelledby="home-sumate">
-      <div className="mx-auto max-w-2xl text-center">
-        <p className="font-ui text-xs uppercase tracking-widest2 text-gold-dim">{HOME_TEXTS.joinEyebrow}</p>
-        <h2 id="home-sumate" className="mt-2 font-display text-3xl text-gold-pale sm:text-4xl">
+    <section id="newsletter" className="mx-auto mt-20 max-w-[1232px] scroll-mt-24 px-4" aria-labelledby="home-sumate">
+      <div className="mx-auto mb-[30px] max-w-[680px] text-center">
+        <span className="font-ui text-xs font-bold uppercase tracking-[0.18em] text-gold">{HOME_TEXTS.joinEyebrow}</span>
+        <h2 id="home-sumate" className="mt-2.5 font-display text-3xl leading-[1.1] text-gold-pale sm:text-[40px]">
           {HOME_TEXTS.joinTitle}
         </h2>
       </div>
 
-      <div className="mt-10 grid gap-6 lg:grid-cols-2">
-        <div className="flex flex-col rounded-3xl border border-gold/25 bg-noir-surface p-8">
-          <span className="self-start rounded-full bg-gold/15 px-3 py-1 font-ui text-xs font-bold uppercase tracking-wide text-gold">
-            {HOME_TEXTS.newsletterChip}
-          </span>
-          <h3 className="mt-4 font-display text-2xl text-gold-pale">{HOME_TEXTS.newsletterTitle}</h3>
-          <p className="mt-3 font-body text-lg leading-relaxed text-gold-pale/80">{HOME_TEXTS.newsletterText}</p>
-          <div className="mt-6">
-            <HomeSubscribeForm id="home-sumate-email" button={HOME_TEXTS.newsletterButton} />
+      <div className="flex flex-wrap gap-6">
+        <div className="flex flex-[1_1_420px] flex-col gap-4 rounded-[32px] border border-noir-line bg-noir-surface p-8 sm:p-10">
+          <div>
+            <span className="inline-block rounded-full bg-[#F3DDB0] px-3 py-1 font-ui text-[11px] font-bold uppercase tracking-[0.12em] text-[#6B4300]">
+              {HOME_TEXTS.newsletterChip}
+            </span>
           </div>
-          <p className="mt-3 font-ui text-xs text-gold-dim">{HOME_TEXTS.newsletterNote}</p>
+          <h3 className="font-display text-[30px] leading-[1.15] text-gold-pale">{HOME_TEXTS.newsletterTitle}</h3>
+          <p className="font-body text-base leading-relaxed text-gold-dim">{HOME_TEXTS.newsletterText}</p>
+          <div className="mt-1.5">
+            <HomeSubscribeForm id="home-sumate-email" button={HOME_TEXTS.newsletterButton} variant="light" />
+          </div>
+          <span className="font-ui text-[13px] text-gold-dim">{HOME_TEXTS.newsletterNote}</span>
         </div>
 
-        <div className="flex flex-col rounded-3xl border-2 border-gold bg-noir-surface p-8">
-          <span className="self-start rounded-full bg-gold px-3 py-1 font-ui text-xs font-bold uppercase tracking-wide text-noir-bg">
-            {HOME_TEXTS.memberChip}
-          </span>
-          <h3 className="mt-4 font-display text-2xl text-gold-pale">{HOME_TEXTS.memberTitle}</h3>
-          <p className="mt-3 font-body text-lg leading-relaxed text-gold-pale/80">{HOME_TEXTS.memberText}</p>
-          <ul className="mt-5 space-y-2 font-body text-lg text-gold-pale/90">
+        <div className="flex flex-[1_1_420px] flex-col gap-4 rounded-[32px] bg-[#1B2A4A] p-8 text-white sm:p-10">
+          <div>
+            <span className="inline-block rounded-full bg-[#D9694A] px-3 py-1 font-ui text-[11px] font-bold uppercase tracking-[0.12em] text-[#101A33]">
+              {HOME_TEXTS.memberChip}
+            </span>
+          </div>
+          <h3 className="font-display text-[30px] leading-[1.15] text-white">{HOME_TEXTS.memberTitle}</h3>
+          <p className="font-body text-base leading-relaxed text-[#D3D8E6]">{HOME_TEXTS.memberText}</p>
+          <ul className="flex flex-col gap-2.5">
             {HOME_TEXTS.memberBullets.map((b) => (
-              <li key={b} className="flex gap-3">
-                <span aria-hidden="true" className="text-gold">
+              <li key={b} className="flex gap-2.5 font-ui text-[15px] leading-normal text-[#D3D8E6]">
+                <span aria-hidden="true" className="font-bold text-[#E5A93C]">
                   ✓
                 </span>
                 <span>{b}</span>
               </li>
             ))}
           </ul>
-          <div className="mt-auto flex flex-wrap items-center gap-5 pt-7">
+          <div className="mt-auto flex flex-wrap items-center gap-[18px] pt-1.5">
             <Link
               href="/membresia"
-              className="focus-ring rounded-full bg-gold px-8 py-3.5 font-ui text-sm font-medium uppercase tracking-wide text-noir-bg transition hover:bg-gold-bright"
+              className="focus-ring inline-block rounded-full bg-[#D9694A] px-[30px] py-[15px] font-ui text-sm font-bold uppercase tracking-[0.08em] text-[#101A33] transition hover:bg-[#E8805F]"
             >
               {HOME_TEXTS.memberCta}
             </Link>
-            {planPrice && <span className="font-display text-2xl text-gold-pale">{planPrice}</span>}
+            {planPrice && <span className="font-ui text-xl font-bold text-white">{planPrice}</span>}
           </div>
         </div>
       </div>
