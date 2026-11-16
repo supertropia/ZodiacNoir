@@ -1,5 +1,4 @@
 import type { Metadata, Viewport } from "next";
-import Script from "next/script";
 import "./globals.css";
 import { Providers } from "@/components/Providers";
 import { Header } from "@/components/Header";
@@ -47,16 +46,15 @@ export default async function RootLayout({ children }: { children: React.ReactNo
 
   return (
     <html lang="es" data-theme="day" data-fontsize="md">
+      <head>
+        <script
+          async
+          src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-6856045985080711"
+          crossOrigin="anonymous"
+        ></script>
+      </head>
       <body className="bg-velvet min-h-screen font-body">
         <CopyProtection allowCopy={allowCopy} />
-        {process.env.NEXT_PUBLIC_ADSENSE_CLIENT && (
-          <Script
-            async
-            src={`https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=${process.env.NEXT_PUBLIC_ADSENSE_CLIENT}`}
-            crossOrigin="anonymous"
-            strategy="afterInteractive"
-          />
-        )}
         <Providers>
           <SiteTracker />
           <BuyClickTracker />
