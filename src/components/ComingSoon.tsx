@@ -21,6 +21,13 @@ const COPY: Record<
     messageLabel: "Consulta",
     messagePlaceholder: "Si tienes alguna pregunta, escríbela aquí",
   },
+  cursos: {
+    eyebrow: "Cursos Zodiac Noir",
+    text: "Estamos preparando nuestros cursos de astrología. Mientras tanto, puedes seguir explorando el sitio.",
+    formIntro: "Déjanos tu correo y te avisamos apenas abramos los cursos.",
+    messageLabel: "Consulta",
+    messagePlaceholder: "Cuéntanos qué te gustaría aprender o qué quieres consultar",
+  },
 };
 
 /**
