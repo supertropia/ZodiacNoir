@@ -3,6 +3,7 @@ import { prisma, safeQuery } from "@/lib/prisma";
 import { livePublicationFilter } from "@/lib/publication";
 import { signs } from "@/data/signs";
 import { getReadingsEnabled } from "@/lib/site-settings";
+import { isPageLive } from "@/lib/page-visibility";
 import { buildCategoryTree, categoryHref, loadCategoryRows, withProductCounts, dropEmptyCategories, type CategoryNode } from "@/lib/store-categories";
 
 export const dynamic = "force-dynamic";
@@ -10,10 +11,13 @@ export const dynamic = "force-dynamic";
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   const siteUrl = process.env.NEXTAUTH_URL || "https://zodiacnoirweb.com";
   const readingsEnabled = await getReadingsEnabled();
+  // Cursos solo se lista cuando la página está abierta al público.
+  const cursosOpen = await isPageLive("cursos");
 
   const staticPages: MetadataRoute.Sitemap = [
     { url: `${siteUrl}/`, changeFrequency: "daily", priority: 1 },
     ...(readingsEnabled ? [{ url: `${siteUrl}/lecturas`, changeFrequency: "weekly" as const, priority: 0.9 }] : []),
+    ...(cursosOpen ? [{ url: `${siteUrl}/cursos`, changeFrequency: "weekly" as const, priority: 0.8 }] : []),
     { url: `${siteUrl}/blog`, changeFrequency: "daily", priority: 0.9 },
     { url: `${siteUrl}/signos`, changeFrequency: "monthly", priority: 0.7 },
     { url: `${siteUrl}/efemerides`, changeFrequency: "weekly", priority: 0.8 },
