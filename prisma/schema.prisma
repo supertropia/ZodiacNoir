@@ -553,3 +553,34 @@ model PageWaitlist {
   @@unique([pageKey, email])
   @@index([pageKey, createdAt])
 }
+
+// Contenido ampliado de cada uno de los doce signos, con formato de artículo (portada, texto, SEO, preguntas, video).
+// El signo se identifica por su slug ("aries", "tauro"…). Si un signo no tiene fila, o su contenido no está publicado,
+// la web sigue mostrando la ficha simple de siempre (los datos viven en src/data/signs.ts).
+model SignContent {
+  slug              String    @id
+  // Título de la página (opcional): si está vacío se usa el nombre del signo.
+  title             String?
+  excerpt           String    @default("")
+  content           String    @default("") @db.Text
+  coverImage        String?
+  coverImagePosX    Int       @default(50)
+  coverImagePosY    Int       @default(50)
+  coverImageAlt     String?
+  featuredProductId String?
+  videoUrl          String?
+  // Si es true, solo lo pueden leer completo los miembros con membresía activa.
+  isPremium         Boolean   @default(false)
+  // false = la web muestra la ficha simple. true (con fecha cumplida) = muestra este contenido.
+  published         Boolean   @default(false)
+  publishedAt       DateTime?
+  readingTimeMin    Int       @default(1)
+  // --- SEO (todos opcionales) ---
+  metaTitle         String?
+  metaDescription   String?
+  focusKeyword      String?
+  tags              String[]  @default([])
+  faq               Json      @default("[]")
+  createdAt         DateTime  @default(now())
+  updatedAt         DateTime  @updatedAt
+}
