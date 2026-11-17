@@ -14,7 +14,7 @@ type NavEntry = { href: string; label: string; highlight?: boolean; mobileOnly?:
 
 // "Lecturas" va primero y resaltada: es el servicio central del sitio. "Membresía" también va resaltada.
 // "Sobre nosotros" queda solo en el menú del celular (en escritorio es accesible desde el pie de página
-// y no entra en la barra junto a los otros enlaces). "Comunidad" se ve en escritorio y en el celular.
+// y no entra en la barra junto a los otros enlaces). "Comunidad" y "Cursos" se ven en escritorio y en el celular.
 const NAV: NavEntry[] = [
   { href: "/lecturas", label: "Lecturas", highlight: true },
   { href: "/blog", label: "Blog" },
@@ -23,6 +23,7 @@ const NAV: NavEntry[] = [
   { href: "/tienda", label: "Tienda" },
   { href: "/membresia", label: "Membresía", highlight: true },
   { href: "/comunidad", label: "Comunidad" },
+  { href: "/cursos", label: "Cursos" },
   { href: "/sobre-nosotros", label: "Sobre nosotros", mobileOnly: true },
 ];
 
@@ -31,10 +32,14 @@ export async function Header() {
   const isAdmin = isAdminEmail(session?.user?.email);
   // "Lecturas" solo aparece en el menú cuando se publican desde el panel.
   const readingsEnabled = await getReadingsEnabled();
-  // "Comunidad" también aparece solo cuando la página está abierta (visible, o programada y ya llegó la hora).
+  // "Comunidad" y "Cursos" también aparecen solo cuando la página está abierta (visible, o programada y ya llegó la hora).
   const communityOpen = await isPageLive("comunidad");
+  const cursosOpen = await isPageLive("cursos");
   const navItems = NAV.filter(
-    (item) => (readingsEnabled || item.href !== "/lecturas") && (communityOpen || item.href !== "/comunidad")
+    (item) =>
+      (readingsEnabled || item.href !== "/lecturas") &&
+      (communityOpen || item.href !== "/comunidad") &&
+      (cursosOpen || item.href !== "/cursos")
   );
 
   return (
