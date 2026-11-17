@@ -271,6 +271,9 @@ model ReadingOrder {
   fileUrl              String?
   // Pedido de prueba creado por la administración (precio USD 1). No cuenta en las ventas.
   isTest               Boolean   @default(false)
+  // Condiciones del servicio de lecturas que la persona aceptó al comprar: número de versión y momento.
+  termsVersion         Int?
+  termsAcceptedAt      DateTime?
   createdAt            DateTime  @default(now())
   updatedAt            DateTime  @updatedAt
 
