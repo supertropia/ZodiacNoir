@@ -15,6 +15,9 @@ import {
   getFocusLabel,
 } from "@/lib/lecturas";
 import { loadServiceNames } from "@/lib/reading-services";
+import { getReadingTerms, getReceptionMessage } from "@/lib/reading-terms";
+import { ReadingTermsManager } from "@/components/admin/ReadingTermsManager";
+import { ReadingReceptionMessageForm } from "@/components/admin/ReadingReceptionMessageForm";
 
 export const metadata = { title: "Lecturas · Panel" };
 export const dynamic = "force-dynamic";
@@ -100,6 +103,12 @@ function OrderCard({ order, now, serviceNames }: { order: Order; now: Date; serv
           }
         />
         {order.paidAt && <Row label="Pagado" value={formatArgentinaDateTime(order.paidAt)} />}
+        {order.termsVersion && (
+          <Row
+            label="Condiciones"
+            value={`Versión ${order.termsVersion}${order.termsAcceptedAt ? `, aceptadas el ${formatArgentinaDateTime(order.termsAcceptedAt)}` : ""}`}
+          />
+        )}
         {order.deliverBy && order.status === "paid" && <Row label="Entregar antes de" value={formatArgentinaDateTime(order.deliverBy)} />}
         {order.deliveredAt && <Row label="Entregado" value={formatArgentinaDateTime(order.deliveredAt)} />}
         {order.mercadoPagoPaymentId && <Row label="Pago en MP" value={order.mercadoPagoPaymentId} />}
@@ -133,6 +142,8 @@ export default async function AdminLecturasPage() {
   const readingsState = await getPageState("lecturas");
   const readingsEnabled = readingsState.live;
   const serviceNames = await loadServiceNames();
+  const terms = await getReadingTerms();
+  const reception = await getReceptionMessage();
 
   const toDeliver = orders
     .filter((o) => o.status === "paid")
@@ -198,6 +209,23 @@ export default async function AdminLecturasPage() {
             Ver los correos dejados en «Próximamente»
           </Link>
         </p>
+      </section>
+
+      <section className="space-y-10 rounded-2xl border border-gold/25 bg-noir-surface/50 p-6">
+        <div>
+          <p className="font-ui text-xs uppercase tracking-widest2 text-gold-dim">Compras de lecturas</p>
+          <h2 className="mt-1 font-display text-xl text-gold-pale">Condiciones y mensaje de recepción</h2>
+        </div>
+        <ReadingTermsManager
+          terms={
+            terms
+              ? { url: terms.url, name: terms.name, version: terms.version, updatedLabel: formatArgentinaDateTime(new Date(terms.updatedAt)) }
+              : null
+          }
+        />
+        <div className="border-t border-gold/15 pt-8">
+          <ReadingReceptionMessageForm key={reception.text} initial={reception.text} isDefault={reception.isDefault} />
+        </div>
       </section>
 
       <section>
