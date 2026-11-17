@@ -7,6 +7,7 @@ import { CONTACT_EMAIL } from "@/lib/site";
 export async function Footer() {
   const readingsEnabled = await getReadingsEnabled();
   const communityOpen = await isPageLive("comunidad");
+  const cursosOpen = await isPageLive("cursos");
   return (
     <footer className="site-band mt-24 border-t border-gold/15">
       <div className="mx-auto grid max-w-6xl gap-10 px-5 py-14 sm:grid-cols-3">
@@ -33,6 +34,9 @@ export async function Footer() {
             <li><Link href="/sobre-nosotros" className="hover:text-gold">Editorial y método</Link></li>
             {communityOpen && (
               <li><Link href="/comunidad" className="hover:text-gold">Comunidad Zodiac Noir</Link></li>
+            )}
+            {cursosOpen && (
+              <li><Link href="/cursos" className="hover:text-gold">Cursos</Link></li>
             )}
           </ul>
         </div>
