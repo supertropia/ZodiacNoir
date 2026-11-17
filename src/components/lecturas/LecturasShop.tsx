@@ -62,6 +62,7 @@ export function LecturasShop({
   paypal,
   memberDiscount,
   testMode = false,
+  terms = null,
 }: {
   services: ShopService[];
   initialService: ReadingServiceKey | null;
@@ -77,6 +78,8 @@ export function LecturasShop({
   memberDiscount: MemberDiscountView;
   /** Modo prueba de la administración: precio USD 1 y pedido marcado como PRUEBA. */
   testMode?: boolean;
+  /** Condiciones del servicio de lecturas vigentes (null si todavía no hay un PDF publicado). */
+  terms?: { version: number; updatedLabel: string } | null;
 }) {
   const [selected, setSelected] = useState<ReadingServiceKey | null>(initialService);
   const [name, setName] = useState(defaultName);
@@ -96,6 +99,7 @@ export function LecturasShop({
   const [partnerPlace, setPartnerPlace] = useState("");
   const [viewer, setViewer] = useState<{ title: string; images: string[]; fadeLast: boolean } | null>(null);
   const [consent, setConsent] = useState(false);
+  const [acceptTerms, setAcceptTerms] = useState(false);
   const [website, setWebsite] = useState(""); // trampa para bots: las personas no lo ven
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
@@ -158,6 +162,7 @@ export function LecturasShop({
           partnerBirthTime: service.formType === "synastry" ? (partnerTimeMode === "unknown" ? "" : partnerTime) : undefined,
           partnerBirthPlace: service.formType === "synastry" ? partnerPlace : undefined,
           consent,
+          acceptReadingTerms: terms ? acceptTerms : undefined,
           website,
           test: testMode ? true : undefined,
           provider: providerRef.current === "paypal" ? "paypal" : "mercadopago",
@@ -320,9 +325,7 @@ export function LecturasShop({
                     <ul className="space-y-2.5 px-4 pb-4 font-body text-base leading-relaxed text-gold-pale/85">
                       {s.includes.map((item) => (
                         <li key={item} className="flex gap-2.5">
-                          <span aria-hidden="true" className="mt-1 text-gold">
-                            ✦
-                          </span>
+                          <span aria-hidden="true" className="mt-2.5 h-1.5 w-1.5 shrink-0 rounded-full bg-gold" />
                           <span>{item}</span>
                         </li>
                       ))}
@@ -729,6 +732,25 @@ export function LecturasShop({
                 ).
               </span>
             </label>
+
+            {terms && (
+              <label className="flex cursor-pointer items-start gap-3 font-ui text-sm leading-relaxed text-gold-pale/85">
+                <input
+                  type="checkbox"
+                  required
+                  checked={acceptTerms}
+                  onChange={(e) => setAcceptTerms(e.target.checked)}
+                  className="focus-ring mt-1 h-4 w-4 shrink-0 accent-[#C9A24B]"
+                />
+                <span>
+                  Leí y acepto las{" "}
+                  <Link href="/lecturas/condiciones" target="_blank" className="text-gold underline hover:text-gold-bright">
+                    condiciones del servicio de lecturas
+                  </Link>{" "}
+                  (entrega, plazos y reembolsos; versión {terms.version}, actualizada el {terms.updatedLabel}).
+                </span>
+              </label>
+            )}
 
             {qrLink && <PaymentQr url={qrLink} orderId={qrOrderId} testMode={testMode} />}
 
