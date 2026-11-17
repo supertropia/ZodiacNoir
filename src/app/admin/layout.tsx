@@ -33,6 +33,7 @@ export default async function AdminLayout({ children }: { children: React.ReactN
           </Link>
           <nav className="flex flex-wrap items-center gap-5 font-ui text-sm text-gold-pale/80">
             <Link href="/admin" className="hover:text-gold">Artículos</Link>
+            <Link href="/admin/signos" className="hover:text-gold">Signos</Link>
             <Link href="/admin/lecturas" className="hover:text-gold">
               Lecturas
               {pendingReadings > 0 && (
