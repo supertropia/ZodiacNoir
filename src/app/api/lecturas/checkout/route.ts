@@ -10,6 +10,7 @@ import { canUsePaypal } from "@/lib/paypal-access";
 import { getServerSession } from "next-auth";
 import { authOptions } from "@/lib/auth";
 import { discountedUsd, getMemberDiscounts } from "@/lib/member-discount";
+import { getReadingTerms } from "@/lib/reading-terms";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -45,6 +46,14 @@ export async function POST(req: Request) {
     if (!service.published && !isAdmin) {
       return NextResponse.json({ error: "Esta lectura todavía no está disponible." }, { status: 403 });
     }
+
+    // Condiciones del servicio de lecturas: si hay un PDF publicado, la persona tiene que haberlas aceptado.
+    // Se guarda la versión aceptada y el momento en el pedido.
+    const terms = await getReadingTerms();
+    if (terms && body.acceptReadingTerms !== true) {
+      return NextResponse.json({ error: "Debes aceptar las condiciones del servicio de lecturas para continuar." }, { status: 400 });
+    }
+    const termsData = terms ? { termsVersion: terms.version, termsAcceptedAt: new Date() } : {};
 
     // Descuento de miembro: solo con la sesión iniciada y una membresía activa. Se calcula acá, en el
     // servidor, sobre el precio de lista; lo que llegue desde el navegador no se toma en cuenta.
@@ -107,6 +116,7 @@ export async function POST(req: Request) {
           exchangeRate: 0,
           priceArs: 0,
           isTest,
+          ...termsData,
         },
       });
 
@@ -161,6 +171,7 @@ export async function POST(req: Request) {
         exchangeRate: quote.rate,
         priceArs,
         isTest,
+        ...termsData,
       },
     });
 
