@@ -14,6 +14,8 @@ import { getMemberDiscounts, readingsDiscountView } from "@/lib/member-discount"
 import { getPaypalVisibility } from "@/lib/paypal-access";
 import { READING_DELIVERY_WINDOW, type ReadingServiceKey } from "@/lib/lecturas";
 import { loadReadingServices } from "@/lib/reading-services";
+import { getReadingTerms } from "@/lib/reading-terms";
+import { formatArgentinaDate } from "@/lib/reading-terms-shared";
 import { serializeJsonLd } from "@/lib/seo";
 import { pageMetadata } from "@/lib/page-seo";
 
@@ -119,6 +121,7 @@ export default async function LecturasPage({
   const quote = await getUsdArsQuote();
   const paypal = await getPaypalVisibility();
   const memberDiscount = readingsDiscountView(await getMemberDiscounts(session?.user?.email ?? null));
+  const readingTerms = await getReadingTerms();
 
   // El público ve los servicios publicados; la administración también ve los ocultos, para probarlos.
   const readingServices = await loadReadingServices({ includeHidden: isAdmin });
@@ -271,6 +274,7 @@ export default async function LecturasPage({
           paypal={paypal}
           memberDiscount={memberDiscount}
           testMode={testMode}
+          terms={readingTerms ? { version: readingTerms.version, updatedLabel: formatArgentinaDate(new Date(readingTerms.updatedAt)) } : null}
         />
       </section>
 
