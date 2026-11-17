@@ -5,7 +5,10 @@
 import type { ReadingOrder } from "@prisma/client";
 import { loadServiceNames } from "@/lib/reading-services";
 import {
+  READING_DELIVERY_MAX_BUSINESS_DAYS,
+  READING_DELIVERY_MIN_BUSINESS_DAYS,
   READING_DELIVERY_WINDOW,
+  addBusinessDays,
   formatArgentinaDateTime,
   formatArs,
   formatBirthDate,
@@ -14,6 +17,8 @@ import {
   getFocusLabel,
 } from "./lecturas";
 import { getSiteUrl } from "./lecturas-mp";
+import { getReadingTerms, getReceptionMessage } from "./reading-terms";
+import { formatArgentinaDate } from "./reading-terms-shared";
 import { CONTACT_EMAIL } from "./site";
 
 function escapeHtml(value: string): string {
@@ -94,6 +99,27 @@ async function sendEmail(params: { to: string; subject: string; html: string; re
   }
 }
 
+/** Convierte el mensaje editable en párrafos: una línea en blanco separa párrafos y un salto simple es un salto de línea. */
+function messageToHtml(text: string): string {
+  return text
+    .split(/\n\s*\n/)
+    .map((block) => block.trim())
+    .filter(Boolean)
+    .map((block) => `<p>${escapeHtml(block).replace(/\n/g, "<br>")}</p>`)
+    .join("\n");
+}
+
+/** Recuadro con las fechas de entrega, calculadas solas (5 a 7 días hábiles desde la confirmación del pago). */
+function deliveryBox(from: Date, to: Date): string {
+  return `<p style="margin:0 0 16px;padding:12px 16px;background:#FBF3E0;border-left:3px solid #C8961B;border-radius:4px;font-size:16px;">Plazo de entrega: <strong>entre el ${escapeHtml(formatArgentinaDate(from))} y el ${escapeHtml(formatArgentinaDate(to))}</strong> (${READING_DELIVERY_WINDOW} desde la confirmación del pago, de lunes a viernes).</p>`;
+}
+
+/** Línea del correo que recuerda qué condiciones aceptó la persona al comprar. */
+function termsLine(version: number | null | undefined, siteUrl: string): string {
+  if (!version) return "";
+  return `<p style="font-size:14px;color:#6A5C85;">Al comprar aceptaste las <a href="${siteUrl}/lecturas/condiciones" style="color:#5B34B0;">condiciones del servicio de lecturas</a> (versión ${version}).</p>`;
+}
+
 function detailsTable(order: ReadingOrder, names: Map<string, string>): string {
   const rows: [string, string][] = [
     ["Lectura", serviceName(order, names)],
@@ -131,6 +157,11 @@ export async function sendReadingPaidEmails(order: ReadingOrder): Promise<void> 
   const siteUrl = getSiteUrl();
   const contactEmail = process.env.CONTACT_TO_EMAIL;
   const deadline = order.deliverBy ? formatArgentinaDateTime(order.deliverBy) : null;
+  // Fechas del plazo prometido: de 5 a 7 días hábiles desde la confirmación del pago.
+  const paidBase = order.paidAt ?? new Date();
+  const fromDate = addBusinessDays(paidBase, READING_DELIVERY_MIN_BUSINESS_DAYS);
+  const toDate = order.deliverBy ?? addBusinessDays(paidBase, READING_DELIVERY_MAX_BUSINESS_DAYS);
+  const receptionTemplate = (await getReceptionMessage()).text;
 
   await sendEmail({
     to: order.email,
@@ -138,9 +169,9 @@ export async function sendReadingPaidEmails(order: ReadingOrder): Promise<void> 
     subject: `${testTag(order)}Recibimos tu pago: tu ${serviceName(order, names).toLowerCase()} llega en un plazo de ${READING_DELIVERY_WINDOW}`,
     html: layout(
       `Gracias, ${escapeHtml(firstName(order))}. Ya estamos con tu lectura`,
-      `${testNote(order)}<p>Confirmamos tu pedido de <strong>${escapeHtml(serviceName(order, names))}</strong>. La estamos preparando y te llegará a este mismo correo${
-        deadline ? `, a más tardar el <strong>${escapeHtml(deadline)}</strong> (hora de Argentina)` : ""
-      }.</p>
+      `${testNote(order)}<p>Confirmamos tu pedido de <strong>${escapeHtml(serviceName(order, names))}</strong>.</p>
+      ${deliveryBox(fromDate, toDate)}
+      ${messageToHtml(receptionTemplate)}
       <p>Estos son los datos que cargaste. Si ves algún error, responde este correo cuanto antes y lo corregimos:</p>
       ${detailsTable(order, names)}
       ${
@@ -149,7 +180,8 @@ export async function sendReadingPaidEmails(order: ReadingOrder): Promise<void> 
              <p style="margin:0;white-space:pre-wrap;">${escapeHtml(order.about)}</p>`
           : ""
       }
-      <p style="margin-top:20px;">También puedes seguir tu pedido en <a href="${siteUrl}/mi-cuenta" style="color:#5B34B0;">Mi cuenta</a>.</p>`
+      <p style="margin-top:20px;">También puedes seguir tu pedido en <a href="${siteUrl}/mi-cuenta" style="color:#5B34B0;">Mi cuenta</a>.</p>
+      ${termsLine(order.termsVersion, siteUrl)}`
     ),
   });
 
@@ -197,7 +229,30 @@ export async function sendReadingDeliveredEmail(order: ReadingOrder): Promise<bo
         <a href="${escapeHtml(order.fileUrl)}" style="background:#C8961B;color:#1E1233;text-decoration:none;font-family:Arial,Helvetica,sans-serif;font-size:14px;font-weight:bold;letter-spacing:1px;text-transform:uppercase;padding:13px 26px;border-radius:999px;display:inline-block;">Descargar mi lectura</a>
       </p>
       <p>Guarda este correo: el enlace seguirá disponible. También encuentras tu lectura en <a href="${siteUrl}/mi-cuenta" style="color:#5B34B0;">Mi cuenta</a>, iniciando sesión con este correo.</p>
-      <p>Si quieres comentarme algo sobre ella, responde este correo. Gracias por confiar en Zodiac Noir ✦</p>`
+      <p>Si quieres comentarme algo sobre ella, responde este correo. Gracias por confiar en Zodiac Noir.</p>`
+    ),
+  });
+}
+
+/** Correo de prueba para la administración: muestra el mensaje de recepción con datos de ejemplo. */
+export async function sendReadingReceptionTest(to: string, template: string): Promise<boolean> {
+  const siteUrl = getSiteUrl();
+  const terms = await getReadingTerms();
+  const now = new Date();
+  const fromDate = addBusinessDays(now, READING_DELIVERY_MIN_BUSINESS_DAYS);
+  const toDate = addBusinessDays(now, READING_DELIVERY_MAX_BUSINESS_DAYS);
+
+  return sendEmail({
+    to,
+    subject: `[PRUEBA] Recibimos tu pago: tu carta natal llega en un plazo de ${READING_DELIVERY_WINDOW}`,
+    html: layout(
+      "Gracias, Laura. Ya estamos con tu lectura",
+      `<p style="margin:0 0 16px;padding:10px 14px;background:#FFF4D6;border-radius:6px;font-family:Arial,Helvetica,sans-serif;font-size:13px;color:#6B4A00;">Este es un correo de PRUEBA con datos de ejemplo. No se envió a ninguna clienta.</p>
+      <p>Confirmamos tu pedido de <strong>Carta natal</strong>.</p>
+      ${deliveryBox(fromDate, toDate)}
+      ${messageToHtml(template)}
+      <p style="color:#6A5C85;font-family:Arial,Helvetica,sans-serif;font-size:13px;">[Aquí va la tabla con los datos que cargó la persona, como en los correos reales.]</p>
+      ${termsLine(terms?.version ?? null, siteUrl)}`
     ),
   });
 }
