@@ -1,96 +1,77 @@
-"use client";
+import Link from "next/link";
+import { ComingSoonCountdown } from "@/components/ComingSoonCountdown";
+import { ComingSoonForm } from "@/components/ComingSoonForm";
+import { formatArDateTime, type PageKey } from "@/lib/page-visibility-shared";
 
-import { useState } from "react";
-import type { PageKey } from "@/lib/page-visibility-shared";
+const COPY: Record<
+  PageKey,
+  { eyebrow: string; text: string; formIntro: string; messageLabel: string; messagePlaceholder: string }
+> = {
+  lecturas: {
+    eyebrow: "Lecturas personalizadas",
+    text: "Estamos preparando nuestras lecturas personalizadas. Mientras tanto, puedes seguir explorando el sitio.",
+    formIntro: "¿Quieres reservar tu lectura o hacer una consulta? Déjanos tu correo y te escribimos apenas abramos.",
+    messageLabel: "Reserva o consulta",
+    messagePlaceholder: "Cuéntanos qué lectura te interesa o qué quieres consultar",
+  },
+  comunidad: {
+    eyebrow: "Comunidad Zodiac Noir",
+    text: "Estamos preparando un espacio para miembros donde compartir procesos, creaciones y ejercicios de arteterapia. Mientras tanto, puedes seguir explorando el sitio.",
+    formIntro: "Déjanos tu correo y te avisamos apenas abramos la Comunidad.",
+    messageLabel: "Consulta",
+    messagePlaceholder: "Si tienes alguna pregunta, escríbela aquí",
+  },
+  cursos: {
+    eyebrow: "Cursos Zodiac Noir",
+    text: "Estamos preparando nuestros cursos de astrología. Mientras tanto, puedes seguir explorando el sitio.",
+    formIntro: "Déjanos tu correo y te avisamos apenas abramos los cursos.",
+    messageLabel: "Consulta",
+    messagePlaceholder: "Cuéntanos qué te gustaría aprender o qué quieres consultar",
+  },
+};
 
-// Formulario de la pantalla "Próximamente": correo + mensaje opcional para reservas y consultas.
-export function ComingSoonForm({ pageKey, messageLabel, messagePlaceholder }: { pageKey: PageKey; messageLabel: string; messagePlaceholder: string }) {
-  const [email, setEmail] = useState("");
-  const [message, setMessage] = useState("");
-  const [website, setWebsite] = useState(""); // campo trampa para robots: las personas no lo ven
-  const [status, setStatus] = useState<"idle" | "sending" | "done">("idle");
-  const [error, setError] = useState("");
-
-  const onSubmit = async (e: React.FormEvent) => {
-    e.preventDefault();
-    if (status === "sending") return;
-    setStatus("sending");
-    setError("");
-    try {
-      const res = await fetch("/api/pages/waitlist", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ pageKey, email, message, website }),
-      });
-      const data = await res.json().catch(() => ({}));
-      if (!res.ok) throw new Error(data?.error || "No pudimos guardar tu correo.");
-      setStatus("done");
-    } catch (err) {
-      setError(err instanceof Error ? err.message : "Algo salió mal. Inténtalo de nuevo.");
-      setStatus("idle");
-    }
-  };
-
-  if (status === "done") {
-    return (
-      <div role="status" className="rounded-2xl border border-gold/40 bg-gold/5 p-6 text-center">
-        <p className="font-display text-xl text-gold-pale">¡Listo, recibimos tu correo! ✦</p>
-        <p className="mt-2 font-body text-lg text-gold-pale/85">Te escribiremos apenas tengamos novedades.</p>
-      </div>
-    );
-  }
-
-  const inputClass =
-    "focus-ring w-full rounded-xl border border-gold/30 bg-noir-bg/60 px-4 py-3 font-body text-lg text-gold-pale placeholder:text-gold-dim/70";
-
+/**
+ * Pantalla "Próximamente" de una página cerrada. Si la página está programada, muestra la fecha y una cuenta
+ * regresiva que la abre sola al llegar la hora. Siempre ofrece dejar el correo para reservas y consultas.
+ */
+export function ComingSoon({ pageKey, publishAt }: { pageKey: PageKey; publishAt: Date | null }) {
+  const copy = COPY[pageKey];
   return (
-    <form onSubmit={onSubmit} className="space-y-4 text-left" noValidate>
-      <div>
-        <label htmlFor="cs-email" className="mb-1 block font-ui text-xs uppercase tracking-wide text-gold-dim">
-          Tu correo
-        </label>
-        <input
-          id="cs-email"
-          type="email"
-          required
-          autoComplete="email"
-          value={email}
-          onChange={(e) => setEmail(e.target.value)}
-          placeholder="tu@correo.com"
-          className={inputClass}
-        />
-      </div>
-      <div>
-        <label htmlFor="cs-message" className="mb-1 block font-ui text-xs uppercase tracking-wide text-gold-dim">
-          {messageLabel} <span className="normal-case text-gold-dim/80">(opcional)</span>
-        </label>
-        <textarea
-          id="cs-message"
-          rows={3}
-          maxLength={1000}
-          value={message}
-          onChange={(e) => setMessage(e.target.value)}
-          placeholder={messagePlaceholder}
-          className={inputClass}
-        />
-      </div>
-      {/* Campo trampa: oculto para las personas, los robots suelen completarlo. */}
-      <div aria-hidden="true" className="absolute -left-[9999px] h-0 w-0 overflow-hidden">
-        <label htmlFor="cs-website">No completar</label>
-        <input id="cs-website" type="text" tabIndex={-1} autoComplete="off" value={website} onChange={(e) => setWebsite(e.target.value)} />
-      </div>
-      {error && (
-        <p role="alert" className="font-ui text-sm text-wine-bright">
-          {error}
-        </p>
+    <div className="mx-auto max-w-2xl px-5 py-20 text-center">
+      <p className="font-ui text-xs uppercase tracking-widest2 text-gold-dim">{copy.eyebrow}</p>
+      <h1 className="mt-4 font-display text-4xl text-gold-pale sm:text-5xl">
+        Muy <span className="italic text-gold">pronto</span>
+      </h1>
+      <p className="mt-6 font-body text-xl leading-relaxed text-gold-pale/85">{copy.text}</p>
+
+      {publishAt && (
+        <div className="mt-8">
+          <p className="mb-4 font-ui text-sm text-gold-pale/85">
+            Abrimos el <strong className="text-gold">{formatArDateTime(publishAt)}</strong> (hora de Buenos Aires)
+          </p>
+          <ComingSoonCountdown targetIso={publishAt.toISOString()} serverNowIso={new Date().toISOString()} />
+        </div>
       )}
-      <button
-        type="submit"
-        disabled={status === "sending"}
-        className="focus-ring w-full rounded-full bg-gold px-6 py-3 font-ui text-sm font-medium uppercase tracking-wide text-noir-bg transition hover:bg-gold-bright disabled:opacity-60"
-      >
-        {status === "sending" ? "Enviando…" : "Avísame cuando abra"}
-      </button>
-    </form>
+
+      <div className="mt-10 rounded-2xl border border-gold/25 bg-noir-surface/50 p-6">
+        <p className="mb-5 font-body text-lg text-gold-pale/90">{copy.formIntro}</p>
+        <ComingSoonForm pageKey={pageKey} messageLabel={copy.messageLabel} messagePlaceholder={copy.messagePlaceholder} />
+      </div>
+
+      <div className="mt-8 flex flex-wrap justify-center gap-3">
+        <Link
+          href="/blog"
+          className="focus-ring rounded-full border border-gold/50 px-6 py-3 font-ui text-sm font-medium uppercase tracking-wide text-gold transition hover:bg-gold/10"
+        >
+          Explorar el blog
+        </Link>
+        <Link
+          href="/efemerides"
+          className="focus-ring rounded-full border border-gold/50 px-6 py-3 font-ui text-sm font-medium uppercase tracking-wide text-gold transition hover:bg-gold/10"
+        >
+          Ver efemérides
+        </Link>
+      </div>
+    </div>
   );
 }
