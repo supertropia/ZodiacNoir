@@ -4,6 +4,7 @@ import { ArticleCard } from "@/components/ArticleCard";
 import { SocialLinks } from "@/components/SocialLinks";
 import { HomeAnnouncementCard } from "@/components/HomeAnnouncementCard";
 import { HomeEvents } from "@/components/home/HomeEvents";
+import { HomeCursos } from "@/components/home/HomeCursos";
 import {
   HomeBooks,
   HomeComunidad,
@@ -71,6 +72,8 @@ export default async function HomePage() {
   const readingsEnabled = await getReadingsEnabled();
   const readingServices = readingsEnabled ? await loadReadingServices() : [];
   const communityLive = await isPageLive("comunidad");
+  // Cursos nace oculto: el bloque solo aparece cuando se abre la página desde el panel.
+  const cursosLive = await isPageLive("cursos");
   // La novedad (agendas en Amazon) solo se muestra cuando se activa desde el panel.
   const announcement = await getPublicHomeAnnouncement();
 
@@ -122,6 +125,9 @@ export default async function HomePage() {
 
       {/* Comunidad: solo visible cuando se publica desde el panel */}
       {communityLive && <HomeComunidad />}
+
+      {/* Cursos: solo visible cuando se abre desde el panel (Visibilidad) */}
+      {cursosLive && <HomeCursos />}
 
       <HomeJoin planPrice={planPrice} />
 
