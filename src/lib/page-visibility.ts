@@ -23,11 +23,13 @@ export type PageState = {
 
 // Qué pasa si una página nunca se configuró desde el panel:
 //   - Comunidad ya estaba abierta antes de existir este control: sigue abierta.
+//   - Cursos nace oculta: no se ve hasta que se abra desde el panel (Visibilidad).
 //   - Lecturas se manejaba con el interruptor anterior ("readings_enabled"): se respeta ese valor.
 const LEGACY_READINGS_KEY = "readings_enabled";
 
 async function defaultMode(key: PageKey): Promise<PageMode> {
   if (key === "comunidad") return "visible";
+  if (key === "cursos") return "hidden";
   const legacy = await safeQuery(() => prisma.siteSetting.findUnique({ where: { key: LEGACY_READINGS_KEY } }));
   return legacy?.value === "true" ? "visible" : "hidden";
 }
