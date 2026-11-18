@@ -23,7 +23,7 @@ const SITE_URL = process.env.NEXTAUTH_URL || "https://zodiacnoirweb.com";
 
 const PAGE_TITLE = "Lecturas personalizadas de astrología";
 const PAGE_DESCRIPTION =
-  "Lecturas astrológicas escritas para ti desde la astrología humanista y la psicología junguiana: carta natal, revolución solar, sinastría y más. Las recibes en PDF por correo en un plazo de 5 a 7 días hábiles desde la confirmación del pago.";
+  "Lecturas astrológicas escritas para ti desde la astrología humanista y la psicología junguiana: carta natal, revolución solar, sinastría y más. Las recibes en PDF por correo en un plazo de 10 a 15 días hábiles desde la confirmación del pago.";
 
 export const dynamic = "force-dynamic";
 
@@ -230,7 +230,7 @@ export default async function LecturasPage({
             </p>
             <ul className="mt-6 flex flex-wrap gap-2.5 font-ui text-xs uppercase tracking-wide text-gold-pale">
               <li className="rounded-full border border-gold/40 bg-gold/10 px-3.5 py-1.5">
-                PDF a tu correo en 5 a 7 días hábiles
+                PDF a tu correo en 10 a 15 días hábiles
               </li>
               <li className="rounded-full border border-gold/40 bg-gold/10 px-3.5 py-1.5">Pago con tarjeta, transferencia o efectivo</li>
               <li className="rounded-full border border-gold/40 bg-gold/10 px-3.5 py-1.5">Lectura personalizada</li>
