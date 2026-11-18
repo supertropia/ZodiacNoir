@@ -1,6 +1,7 @@
 import { prisma } from "@/lib/prisma";
 import Link from "next/link";
 import { ReadingMarkDelivered } from "@/components/admin/ReadingMarkDelivered";
+import { ReadingReschedule } from "@/components/admin/ReadingReschedule";
 import { PageVisibilityControl } from "@/components/admin/PageVisibilityControl";
 import { getPageState } from "@/lib/page-visibility";
 import { PAGE_LABELS, dateToArLocalInput, formatArDateTime } from "@/lib/page-visibility-shared";
@@ -109,6 +110,13 @@ function OrderCard({ order, now, serviceNames }: { order: Order; now: Date; serv
             value={`Versión ${order.termsVersion}${order.termsAcceptedAt ? `, aceptadas el ${formatArgentinaDateTime(order.termsAcceptedAt)}` : ""}`}
           />
         )}
+        {order.termsSignedName && <Row label="Firma de aceptación" value={order.termsSignedName} />}
+        {order.rescheduleNewBy && (
+          <Row
+            label="Reprogramada"
+            value={`Nueva fecha: ${formatArgentinaDateTime(order.rescheduleNewBy)}${order.rescheduleReason ? ` · Motivo: ${order.rescheduleReason}` : ""}${order.rescheduleNotifiedAt ? " · Cliente avisado" : ""}`}
+          />
+        )}
         {order.deliverBy && order.status === "paid" && <Row label="Entregar antes de" value={formatArgentinaDateTime(order.deliverBy)} />}
         {order.deliveredAt && <Row label="Entregado" value={formatArgentinaDateTime(order.deliveredAt)} />}
         {order.mercadoPagoPaymentId && <Row label="Pago en MP" value={order.mercadoPagoPaymentId} />}
@@ -126,10 +134,11 @@ function OrderCard({ order, now, serviceNames }: { order: Order; now: Date; serv
         <div className="mt-5 border-t border-gold/15 pt-4">
           <p className="font-ui text-xs text-gold-dim">
             {order.status === "delivered"
-              ? "La lectura figura como entregada."
-              : "Envía la lectura desde tu correo y, después, márcala como entregada."}
+              ? "La lectura figura como entregada. Si necesitas la constancia otra vez, descárgala acá."
+              : "Descarga la constancia, envía la lectura con la constancia adjunta desde tu correo y, después, márcala como entregada."}
           </p>
           <ReadingMarkDelivered orderId={order.id} delivered={order.status === "delivered"} />
+          {order.status === "paid" && <ReadingReschedule orderId={order.id} rescheduled={Boolean(order.rescheduleNewBy)} />}
         </div>
       )}
     </article>
