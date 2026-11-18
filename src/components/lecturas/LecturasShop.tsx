@@ -100,6 +100,7 @@ export function LecturasShop({
   const [viewer, setViewer] = useState<{ title: string; images: string[]; fadeLast: boolean } | null>(null);
   const [consent, setConsent] = useState(false);
   const [acceptTerms, setAcceptTerms] = useState(false);
+  const [signedName, setSignedName] = useState("");
   const [website, setWebsite] = useState(""); // trampa para bots: las personas no lo ven
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
@@ -163,6 +164,7 @@ export function LecturasShop({
           partnerBirthPlace: service.formType === "synastry" ? partnerPlace : undefined,
           consent,
           acceptReadingTerms: terms ? acceptTerms : undefined,
+          signedName: terms ? signedName : undefined,
           website,
           test: testMode ? true : undefined,
           provider: providerRef.current === "paypal" ? "paypal" : "mercadopago",
@@ -734,22 +736,46 @@ export function LecturasShop({
             </label>
 
             {terms && (
-              <label className="flex cursor-pointer items-start gap-3 font-ui text-sm leading-relaxed text-gold-pale/85">
-                <input
-                  type="checkbox"
-                  required
-                  checked={acceptTerms}
-                  onChange={(e) => setAcceptTerms(e.target.checked)}
-                  className="focus-ring mt-1 h-4 w-4 shrink-0 accent-[#C9A24B]"
-                />
-                <span>
-                  Leí y acepto las{" "}
-                  <Link href="/lecturas/condiciones" target="_blank" className="text-gold underline hover:text-gold-bright">
-                    condiciones del servicio de lecturas
-                  </Link>{" "}
-                  (entrega, plazos y reembolsos; versión {terms.version}, actualizada el {terms.updatedLabel}).
-                </span>
-              </label>
+              <div className="space-y-3">
+                <label className="flex cursor-pointer items-start gap-3 font-ui text-sm leading-relaxed text-gold-pale/85">
+                  <input
+                    type="checkbox"
+                    required
+                    checked={acceptTerms}
+                    onChange={(e) => setAcceptTerms(e.target.checked)}
+                    className="focus-ring mt-1 h-4 w-4 shrink-0 accent-[#C9A24B]"
+                  />
+                  <span>
+                    Leí y acepto las{" "}
+                    <Link href="/lecturas/condiciones" target="_blank" className="text-gold underline hover:text-gold-bright">
+                      condiciones del servicio de lecturas
+                    </Link>{" "}
+                    (entrega, plazos y reembolsos; versión {terms.version}, actualizada el {terms.updatedLabel}). Declaro mi conformidad:
+                    es un compromiso de ambas partes.
+                  </span>
+                </label>
+                {acceptTerms && (
+                  <div>
+                    <label htmlFor="reading-signed-name" className={labelClass}>
+                      Escribe tu nombre completo como firma de conformidad
+                    </label>
+                    <input
+                      id="reading-signed-name"
+                      type="text"
+                      required
+                      autoComplete="name"
+                      maxLength={120}
+                      value={signedName}
+                      onChange={(e) => setSignedName(e.target.value)}
+                      placeholder="Nombre y apellido"
+                      className={inputClass}
+                    />
+                    <p className="mt-1 font-ui text-xs text-gold-dim">
+                      Tu nombre escrito tiene valor de firma electrónica y quedará registrado en la constancia de entrega.
+                    </p>
+                  </div>
+                )}
+              </div>
             )}
 
             {qrLink && <PaymentQr url={qrLink} orderId={qrOrderId} testMode={testMode} />}
