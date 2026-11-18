@@ -7,6 +7,7 @@ import { FontSizeControl } from "./FontSizeControl";
 import { SearchBar } from "./SearchBar";
 import { AccountMenu } from "./AccountMenu";
 import { MobileNav } from "./MobileNav";
+import { SocialLinks } from "./SocialLinks";
 import { getReadingsEnabled } from "@/lib/site-settings";
 import { isPageLive } from "@/lib/page-visibility";
 
@@ -45,6 +46,10 @@ export async function Header() {
   return (
     <header className="site-band sticky top-0 z-40 border-b border-gold/15 bg-noir-bg/85 backdrop-blur supports-[backdrop-filter]:bg-noir-bg/70">
       <div className="relative mx-auto max-w-6xl px-5">
+        {/* Franja fina de redes: solo íconos, arriba a la derecha (en el celular van dentro del menú) */}
+        <div className="hidden items-center justify-end border-b border-gold/10 py-0.5 sm:flex">
+          <SocialLinks variant="header" />
+        </div>
         <div className="flex items-center justify-between gap-3 py-3">
           <Link href="/" className="group flex items-center gap-2">
             {/* Marca: disco negro con aro y luna dorados (destaca sobre el fondo claro) */}
