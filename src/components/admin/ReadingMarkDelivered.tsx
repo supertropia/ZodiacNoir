@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 
 // Botón del panel: marca el pedido como entregado (o lo devuelve a «por entregar» si te equivocaste).
 // No sube archivos ni manda correos: la lectura se envía desde tu propio correo.
+// Al lado está el botón para descargar la constancia de entrega (PDF) que se adjunta con la lectura.
 export function ReadingMarkDelivered({ orderId, delivered }: { orderId: string; delivered: boolean }) {
   const router = useRouter();
   const [loading, setLoading] = useState(false);
@@ -44,6 +45,12 @@ export function ReadingMarkDelivered({ orderId, delivered }: { orderId: string; 
       >
         {loading ? "Guardando…" : delivered ? "Deshacer: volver a «por entregar»" : "Marcar como entregada"}
       </button>
+      <a
+        href={`/api/admin/lecturas/${orderId}/constancia`}
+        className="focus-ring shrink-0 rounded-full border border-gold/50 px-6 py-2.5 font-ui text-xs font-medium uppercase tracking-wide text-gold transition hover:bg-gold/10"
+      >
+        Descargar constancia
+      </a>
       {error && (
         <p role="alert" className="font-ui text-xs text-wine-bright">
           {error}
