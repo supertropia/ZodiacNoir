@@ -3,6 +3,7 @@
 import { useState } from "react";
 import Link from "next/link";
 import { signOut } from "next-auth/react";
+import { SocialLinks } from "./SocialLinks";
 
 type NavItem = { href: string; label: string };
 
@@ -64,6 +65,10 @@ export function MobileNav({
                 Mi cuenta
               </Link>
             )}
+
+            <div className="flex justify-center py-2 sm:hidden">
+              <SocialLinks variant="header" />
+            </div>
 
             <div className="flex items-center justify-between py-3">
               {email ? (
