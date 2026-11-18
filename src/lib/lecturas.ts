@@ -6,13 +6,13 @@
 // se calcula en el momento de la compra (ver src/lib/exchange-rate.ts).
 
 /** Plazo mínimo prometido, en días hábiles, desde que se confirma el pago. */
-export const READING_DELIVERY_MIN_BUSINESS_DAYS = 5;
+export const READING_DELIVERY_MIN_BUSINESS_DAYS = 10;
 
 /**
  * Plazo máximo prometido, en días hábiles, desde que se confirma el pago. Es el que se usa como
  * fecha límite de entrega (deliverBy) de cada pedido y el que marca el atraso en el panel.
  */
-export const READING_DELIVERY_MAX_BUSINESS_DAYS = 7;
+export const READING_DELIVERY_MAX_BUSINESS_DAYS = 15;
 
 /** Cómo se escribe el plazo en los textos del sitio y de los correos. */
 export const READING_DELIVERY_WINDOW = `${READING_DELIVERY_MIN_BUSINESS_DAYS} a ${READING_DELIVERY_MAX_BUSINESS_DAYS} días hábiles`;
