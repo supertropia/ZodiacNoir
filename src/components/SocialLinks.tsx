@@ -40,6 +40,13 @@ function SocialIcon({ id, size }: { id: SocialId; size: number }) {
           <circle cx="17.2" cy="6.8" r="0.6" fill="currentColor" />
         </svg>
       );
+    case "tiktok":
+      return (
+        <svg {...common}>
+          <path d="M14 3v11.5a3.5 3.5 0 11-3.5-3.5" />
+          <path d="M14 3c.4 2.6 2.1 4.2 5 4.5" />
+        </svg>
+      );
     case "facebook":
       return (
         <svg {...common}>
@@ -56,13 +63,14 @@ function SocialIcon({ id, size }: { id: SocialId; size: number }) {
   }
 }
 
-type Variant = "strip" | "full" | "footer";
+type Variant = "strip" | "full" | "footer" | "header";
 
 /**
  * Enlaces a tus redes, en tres presentaciones:
  * - "strip":  píldoras chicas y discretas (página principal) — solo las destacadas.
  * - "full":   píldoras más grandes (Sobre nosotros) — todas.
  * - "footer": lista simple de texto con ícono (pie de página) — todas.
+ * - "header": solo íconos, chicos y sin texto (encabezado y menú del celular) — todas.
  */
 export function SocialLinks({ variant }: { variant: Variant }) {
   if (variant === "footer") {
@@ -79,6 +87,27 @@ export function SocialLinks({ variant }: { variant: Variant }) {
             >
               <SocialIcon id={link.id} size={15} />
               {link.label}
+            </a>
+          </li>
+        ))}
+      </ul>
+    );
+  }
+
+  if (variant === "header") {
+    return (
+      <ul className="flex items-center gap-1">
+        {SOCIAL_LINKS.map((link) => (
+          <li key={link.id}>
+            <a
+              href={link.href}
+              target="_blank"
+              rel="noopener noreferrer"
+              title={link.label}
+              aria-label={link.description}
+              className="focus-ring flex h-8 w-8 items-center justify-center rounded-full text-gold-pale/80 transition hover:bg-gold/10 hover:text-gold"
+            >
+              <SocialIcon id={link.id} size={16} />
             </a>
           </li>
         ))}
