@@ -1,10 +1,11 @@
 // Única fuente de verdad para tus redes y canales. Se usa en:
+// - la franja de iconos del encabezado (arriba, en todas las páginas) y el menú del celular
 // - la franja de redes de la página principal
 // - la sección "Podés encontrarme en mis redes" de Sobre nosotros
 // - la columna "Seguinos" del pie de página
 // Para cambiar un enlace o agregar una red, alcanza con editar esta lista.
 
-export type SocialId = "youtube" | "spotify" | "instagram" | "facebook" | "x";
+export type SocialId = "youtube" | "spotify" | "instagram" | "tiktok" | "facebook" | "x";
 
 export type SocialLink = {
   id: SocialId;
@@ -36,6 +37,13 @@ export const SOCIAL_LINKS: SocialLink[] = [
     label: "Instagram",
     description: "Seguí a Zodiac Noir en Instagram",
     href: "https://www.instagram.com/astrologia_zodiac_noir/",
+    featured: true,
+  },
+  {
+    id: "tiktok",
+    label: "TikTok",
+    description: "Mira los videos de Zodiac Noir en TikTok",
+    href: "https://www.tiktok.com/@astrologia_zodiac_noir",
     featured: true,
   },
   {
