@@ -53,7 +53,23 @@ export async function POST(req: Request) {
     if (terms && body.acceptReadingTerms !== true) {
       return NextResponse.json({ error: "Debes aceptar las condiciones del servicio de lecturas para continuar." }, { status: 400 });
     }
-    const termsData = terms ? { termsVersion: terms.version, termsAcceptedAt: new Date() } : {};
+    // Firma electrónica: el nombre completo escrito por la persona (al menos nombre y apellido).
+    const signedName = typeof body.signedName === "string" ? body.signedName.replace(/\s+/g, " ").trim() : "";
+    if (terms && (signedName.length < 5 || signedName.length > 120 || !signedName.includes(" "))) {
+      return NextResponse.json({ error: "Escribe tu nombre completo (nombre y apellido) como firma de conformidad." }, { status: 400 });
+    }
+    const forwarded = req.headers.get("x-forwarded-for") ?? "";
+    const clientIp = (forwarded.split(",")[0] || req.headers.get("x-real-ip") || "").trim().slice(0, 64);
+    const clientAgent = (req.headers.get("user-agent") ?? "").slice(0, 300);
+    const termsData = terms
+      ? {
+          termsVersion: terms.version,
+          termsAcceptedAt: new Date(),
+          termsSignedName: signedName,
+          termsAcceptedIp: clientIp || null,
+          termsAcceptedAgent: clientAgent || null,
+        }
+      : {};
 
     // Descuento de miembro: solo con la sesión iniciada y una membresía activa. Se calcula acá, en el
     // servidor, sobre el precio de lista; lo que llegue desde el navegador no se toma en cuenta.
