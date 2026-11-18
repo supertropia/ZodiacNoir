@@ -90,7 +90,7 @@ export default function TerminosPage() {
             </li>
 
             <li>
-              <strong>Plazo de entrega.</strong> La lectura se entrega en un plazo de 5 a 7 días hábiles
+              <strong>Plazo de entrega.</strong> La lectura se entrega en un plazo de 10 a 15 días hábiles
               desde la confirmación del pago, por correo electrónico, al correo que indicaste. Revisa también la carpeta de
               correo no deseado. Si por una causa ajena se produjera una demora, te avisaremos.
             </li>
