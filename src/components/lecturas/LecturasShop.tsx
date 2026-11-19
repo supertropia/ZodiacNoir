@@ -11,6 +11,7 @@ import type { MemberDiscountView } from "@/lib/discount-math";
 import {
   BIRTH_TIME_OPTIONS,
   READING_DELIVERY_WINDOW,
+  READING_FOCUS_MAX,
   READING_FOCUS_OPTIONS,
   formatArs,
   formatUsd,
@@ -88,7 +89,7 @@ export function LecturasShop({
   const [timeMode, setTimeMode] = useState<BirthTimeMode>("exact");
   const [birthTime, setBirthTime] = useState("");
   const [birthPlace, setBirthPlace] = useState("");
-  const [focus, setFocus] = useState("general");
+  const [topics, setTopics] = useState<string[]>([]);
   const [about, setAbout] = useState("");
   const [solarYear, setSolarYear] = useState(currentYear);
   const [solarPlace, setSolarPlace] = useState("");
@@ -153,7 +154,7 @@ export function LecturasShop({
           birthTimeMode: timeMode,
           birthTime: timeMode === "unknown" ? "" : birthTime,
           birthPlace,
-          focus,
+          focus: topics,
           about,
           solarYear: service.formType === "solar" || service.formType === "year" ? solarYear : undefined,
           solarPlace: service.formType === "solar" ? solarPlace : undefined,
@@ -676,35 +677,74 @@ export function LecturasShop({
             )}
 
             <div>
-              <label htmlFor="lec-focus" className={labelClass}>
-                ¿Qué te gustaría profundizar?
+              <label htmlFor="lec-about" className="mb-1 block font-display text-xl text-gold-pale">
+                Lo que me trae a esta lectura es…
               </label>
-              <select id="lec-focus" value={focus} onChange={(e) => setFocus(e.target.value)} className={inputClass}>
-                {READING_FOCUS_OPTIONS.map((o) => (
-                  <option key={o.value} value={o.value} className="bg-day-surface text-day-ink">
-                    {o.label}
-                  </option>
-                ))}
-              </select>
-            </div>
-
-            <div>
-              <label htmlFor="lec-about" className={labelClass}>
-                Cuéntame sobre ti <span className="normal-case text-gold-dim">(opcional)</span>
-              </label>
+              <p className="mb-3 font-ui text-sm leading-relaxed text-gold-pale/80">
+                Siéntete libre de contarme qué te acerca a esta lectura. Mientras más sincera sea tu consulta, más a medida será tu lectura. Lo
+                que escribas aquí es confidencial: lo leo solo yo y lo uso únicamente para preparar tu lectura.
+              </p>
               <textarea
                 id="lec-about"
-                rows={5}
+                rows={6}
                 maxLength={ABOUT_MAX}
                 value={about}
                 onChange={(e) => setAbout(e.target.value)}
                 className={inputClass}
-                placeholder="Qué momento estás viviendo, qué preguntas traes, qué te gustaría que mire con atención…"
+                placeholder={
+                  "Por ejemplo: “Estoy en un momento de cambios y quisiera entender hacia dónde ir…”, “Hace tiempo me pregunto por…”, “Me gustaría comprender por qué me repito en…”. Escribe con tus palabras, no hay una forma correcta."
+                }
               />
               <p className="mt-1 text-right font-ui text-xs text-gold-dim">
                 {about.length}/{ABOUT_MAX}
               </p>
             </div>
+
+            <fieldset>
+              <legend className="mb-1 font-display text-xl text-gold-pale">Temas que me interesa conocer</legend>
+              <p className="mb-3 font-ui text-sm leading-relaxed text-gold-pale/80">
+                Tu lectura recorre toda tu carta, así que no hace falta marcar todo. Estos temas me sirven para enfocarla en lo que hoy se está
+                moviendo en ti. Puedes marcar uno, dos o hasta tres; no es necesario llegar a tres. Elige solo los que coincidan con lo que me
+                contaste arriba. Si no marcas ninguno, los elijo yo a partir de tu texto.
+              </p>
+              <div className="grid gap-x-6 gap-y-2.5 sm:grid-cols-2">
+                {READING_FOCUS_OPTIONS.map((o) => {
+                  const checked = topics.includes(o.value);
+                  const blocked = !checked && topics.length >= READING_FOCUS_MAX;
+                  return (
+                    <label
+                      key={o.value}
+                      className={`flex items-start gap-3 font-ui text-sm leading-snug text-gold-pale/90 ${
+                        blocked ? "cursor-not-allowed opacity-50" : "cursor-pointer"
+                      }`}
+                    >
+                      <input
+                        type="checkbox"
+                        checked={checked}
+                        disabled={blocked}
+                        onChange={(e) =>
+                          setTopics((current) =>
+                            e.target.checked ? [...current, o.value].slice(0, READING_FOCUS_MAX) : current.filter((v) => v !== o.value)
+                          )
+                        }
+                        className="focus-ring mt-0.5 h-4 w-4 shrink-0 accent-[#C9A24B]"
+                      />
+                      <span>{o.label}</span>
+                    </label>
+                  );
+                })}
+              </div>
+              <p className="mt-3 font-ui text-xs text-gold-dim" aria-live="polite">
+                {topics.length === 0
+                  ? `Puedes marcar hasta ${READING_FOCUS_MAX} temas (opcional).`
+                  : `Elegiste ${topics.length} (máximo ${READING_FOCUS_MAX}).`}
+              </p>
+              {topics.length > 0 && about.trim().length < 15 && (
+                <p className="mt-2 font-ui text-xs text-gold-pale/80">
+                  Cuéntame un poco más arriba para enfocar bien tu lectura. Puedes continuar igual si prefieres no escribir nada.
+                </p>
+              )}
+            </fieldset>
 
             {/* Trampa para bots: oculto para las personas */}
             <div aria-hidden="true" className="absolute -left-[9999px] h-0 w-0 overflow-hidden">
