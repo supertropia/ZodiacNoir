@@ -240,18 +240,56 @@ export const DEFAULT_READING_SERVICES: DefaultService[] = [
   },
 ];
 
-/** Áreas que la persona puede pedir que se profundicen. */
+/** Máximo de temas que la persona puede marcar al pedir su lectura. */
+export const READING_FOCUS_MAX = 3;
+
+/**
+ * Temas que la persona puede marcar al pedir su lectura (hasta READING_FOCUS_MAX, opcionales).
+ * Son los mismos catorce temas del programa con el que se redactan los informes.
+ * El orden es el de lectura por filas: la pantalla los muestra en dos columnas.
+ */
 export const READING_FOCUS_OPTIONS: { value: string; label: string }[] = [
-  { value: "general", label: "Una visión general, sin un tema en particular" },
-  { value: "vocacion", label: "Vocación, trabajo y propósito" },
-  { value: "vinculos", label: "Vínculos y pareja" },
-  { value: "sombra", label: "Sombra y crecimiento personal" },
-  { value: "transicion", label: "Una etapa de cambio o de crisis" },
-  { value: "hogar", label: "Hogar, familia y raíces" },
+  { value: "amor", label: "Amor y pareja" },
+  { value: "amistades", label: "Amistades y vínculos con otras personas" },
+  { value: "trabajo", label: "Trabajo y vocación" },
+  { value: "dinero", label: "Dinero y recursos" },
+  { value: "familia", label: "Familia y raíces" },
+  { value: "hogar-viajes", label: "Hogar, mudanzas y viajes" },
+  { value: "proposito", label: "Propósito y rumbo de vida" },
+  { value: "emociones", label: "Emociones y bienestar interior" },
+  { value: "autoestima", label: "Autoestima y confianza" },
+  { value: "crisis", label: "Crisis, duelo y transformación" },
+  { value: "estudio", label: "Estudio y aprendizaje" },
+  { value: "cuerpo", label: "Cuerpo, energía y cuidado" },
+  { value: "patrones", label: "Patrones que se repiten" },
+  { value: "creatividad", label: "Creatividad y expresión" },
 ];
 
+/** Valores del formulario anterior (un solo área). Solo sirven para mostrar los pedidos viejos. */
+const LEGACY_FOCUS_LABELS: Record<string, string> = {
+  general: "Una visión general, sin un tema en particular",
+  vocacion: "Vocación, trabajo y propósito",
+  vinculos: "Vínculos y pareja",
+  sombra: "Sombra y crecimiento personal",
+  transicion: "Una etapa de cambio o de crisis",
+  hogar: "Hogar, familia y raíces",
+};
+
+/** Los temas se guardan en un solo texto, separados por comas (por ejemplo "trabajo,dinero"). Vacío = ninguno. */
+export function parseFocus(value: string | null | undefined): string[] {
+  return (value ?? "")
+    .split(",")
+    .map((v) => v.trim())
+    .filter(Boolean);
+}
+
+/** Temas escritos para leer, separados por comas. Sin temas marcados, lo aclara. */
 export function getFocusLabel(value: string): string {
-  return READING_FOCUS_OPTIONS.find((o) => o.value === value)?.label ?? value;
+  const values = parseFocus(value);
+  if (values.length === 0) return "Ninguno marcado (se eligen según su consulta)";
+  return values
+    .map((v) => READING_FOCUS_OPTIONS.find((o) => o.value === v)?.label ?? LEGACY_FOCUS_LABELS[v] ?? v)
+    .join(", ");
 }
 
 export type BirthTimeMode = "exact" | "approx" | "unknown";
