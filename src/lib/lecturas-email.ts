@@ -136,7 +136,7 @@ function detailsTable(order: ReadingOrder, names: Map<string, string>): string {
     rows.push(["Hora (2.ª persona)", getBirthTimeLabel(order.partnerBirthTimeMode ?? "unknown", order.partnerBirthTime)]);
     if (order.partnerBirthPlace) rows.push(["Lugar (2.ª persona)", order.partnerBirthPlace]);
   }
-  rows.push(["Área de interés", getFocusLabel(order.focus)]);
+  rows.push(["Temas que le interesan", getFocusLabel(order.focus)]);
 
   return `<table style="border-collapse:collapse;width:100%;font-family:Arial,Helvetica,sans-serif;font-size:14px;">
 ${rows
@@ -176,7 +176,7 @@ export async function sendReadingPaidEmails(order: ReadingOrder): Promise<void> 
       ${detailsTable(order, names)}
       ${
         order.about
-          ? `<p style="margin:16px 0 4px;font-family:Arial,Helvetica,sans-serif;font-size:13px;color:#6A5C85;">Lo que nos contaste y quieres que miremos con atención:</p>
+          ? `<p style="margin:16px 0 4px;font-family:Arial,Helvetica,sans-serif;font-size:13px;color:#6A5C85;">Lo que te trae a esta lectura:</p>
              <p style="margin:0;white-space:pre-wrap;">${escapeHtml(order.about)}</p>`
           : ""
       }
@@ -197,7 +197,7 @@ export async function sendReadingPaidEmails(order: ReadingOrder): Promise<void> 
         ${detailsTable(order, names)}
         ${
           order.about
-            ? `<p style="margin-top:16px;font-family:Arial,Helvetica,sans-serif;font-size:13px;color:#6A5C85;">Lo que contó sobre sí:</p>
+            ? `<p style="margin-top:16px;font-family:Arial,Helvetica,sans-serif;font-size:13px;color:#6A5C85;">Lo que la trae a esta lectura:</p>
                <p style="margin:0;white-space:pre-wrap;">${escapeHtml(order.about)}</p>`
             : ""
         }
