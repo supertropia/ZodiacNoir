@@ -2,6 +2,8 @@ import { prisma } from "@/lib/prisma";
 import Link from "next/link";
 import { ReadingMarkDelivered } from "@/components/admin/ReadingMarkDelivered";
 import { ReadingReschedule } from "@/components/admin/ReadingReschedule";
+import { ReadingSheetCopy } from "@/components/admin/ReadingSheetCopy";
+import { buildReadingSheet } from "@/lib/lecturas-ficha";
 import { PageVisibilityControl } from "@/components/admin/PageVisibilityControl";
 import { getPageState } from "@/lib/page-visibility";
 import { PAGE_LABELS, dateToArLocalInput, formatArDateTime } from "@/lib/page-visibility-shared";
@@ -94,7 +96,7 @@ function OrderCard({ order, now, serviceNames }: { order: Order; now: Date; serv
             <Row label="Lugar (2.ª)" value={order.partnerBirthPlace ?? "—"} />
           </>
         )}
-        <Row label="Profundizar" value={getFocusLabel(order.focus)} />
+        <Row label="Temas" value={getFocusLabel(order.focus)} />
         <Row
           label="Pago"
           value={
@@ -125,10 +127,12 @@ function OrderCard({ order, now, serviceNames }: { order: Order; now: Date; serv
 
       {order.about && (
         <div className="mt-5 rounded-xl border border-gold/15 bg-noir-bg/40 p-4">
-          <p className="font-ui text-xs uppercase tracking-wide text-gold-dim">Sobre la persona</p>
+          <p className="font-ui text-xs uppercase tracking-wide text-gold-dim">Lo que la trae a esta lectura</p>
           <p className="mt-2 whitespace-pre-line font-body text-base leading-relaxed text-gold-pale/90">{order.about}</p>
         </div>
       )}
+
+      <ReadingSheetCopy sheet={buildReadingSheet(order, serviceNames.get(order.service) ?? order.service)} />
 
       {(order.status === "paid" || order.status === "delivered") && (
         <div className="mt-5 border-t border-gold/15 pt-4">
