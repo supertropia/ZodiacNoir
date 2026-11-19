@@ -5,6 +5,7 @@ import { validateEmail } from "./email-validation";
 import { normalizeName } from "./name-validation";
 import {
   BIRTH_TIME_OPTIONS,
+  READING_FOCUS_MAX,
   READING_FOCUS_OPTIONS,
   type BirthTimeMode,
   type ReadingService,
@@ -23,6 +24,7 @@ export type ReadingRequest = {
   birthTime: string | null;
   birthTimeMode: BirthTimeMode;
   birthPlace: string;
+  /** Temas marcados, separados por comas ("" si no marcó ninguno). */
   focus: string;
   about: string | null;
   solarYear: number | null;
@@ -101,14 +103,22 @@ export async function validateReadingRequest(body: any, now = new Date()): Promi
   const birthPlace = cleanLine(body?.birthPlace);
   if (!validPlace(birthPlace)) return fail("Escribe la ciudad y el país donde naciste.");
 
-  const focus = READING_FOCUS_OPTIONS.find((o) => o.value === body?.focus)?.value;
-  if (!focus) return fail("Elige el área que más te interesa.");
+  // Temas de interés: opcionales, hasta READING_FOCUS_MAX. Llegan como lista; se guardan separados por comas.
+  const rawTopics: unknown[] = Array.isArray(body?.focus) ? body.focus : typeof body?.focus === "string" && body.focus ? [body.focus] : [];
+  const topics: string[] = [];
+  for (const topic of rawTopics) {
+    const valid = READING_FOCUS_OPTIONS.find((o) => o.value === topic)?.value;
+    if (!valid) return fail("Hay un tema que no pudimos reconocer. Vuelve a marcar los temas, por favor.");
+    if (!topics.includes(valid)) topics.push(valid);
+  }
+  if (topics.length > READING_FOCUS_MAX) return fail(`Puedes marcar hasta ${READING_FOCUS_MAX} temas.`);
+  const focus = topics.join(",");
 
   let about: string | null = null;
   if (typeof body?.about === "string" && body.about.trim()) {
     const aboutText = body.about.replace(/\r\n/g, "\n").trim();
-    if (aboutText.length > ABOUT_MAX_LENGTH) return fail(`El texto sobre ti no puede superar los ${ABOUT_MAX_LENGTH} caracteres.`);
-    if (FORBIDDEN_TEXT_RE.test(aboutText.replace(/\n/g, " "))) return fail("El texto sobre ti tiene caracteres que no podemos aceptar.");
+    if (aboutText.length > ABOUT_MAX_LENGTH) return fail(`Lo que cuentas no puede superar los ${ABOUT_MAX_LENGTH} caracteres.`);
+    if (FORBIDDEN_TEXT_RE.test(aboutText.replace(/\n/g, " "))) return fail("Lo que cuentas tiene caracteres que no podemos aceptar.");
     about = aboutText;
   }
 
