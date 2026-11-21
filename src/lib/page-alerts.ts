@@ -61,9 +61,9 @@ export async function sendPublishAlert(alert: PublishAlert): Promise<SendResult>
     const { error } = await resend.emails.send({
       from: FROM(),
       to: CONTACT_EMAIL,
-      subject: `✦ Ya se publicó ${what}: ${alert.title}`,
+      subject: `Ya se publicó ${what}: ${alert.title}`,
       html: `
-        <p><strong>Ya se publicó ${what} «${title}» ✦</strong></p>
+        <p><strong>Ya se publicó ${what} «${title}»</strong></p>
         <p>Se publicó el ${escapeHtml(day)} a las ${escapeHtml(time)} (hora de Buenos Aires).</p>
         <p><a href="${escapeHtml(alert.url)}">Verlo en el sitio</a></p>
       `,
@@ -96,7 +96,7 @@ export async function sendWaitlistAlert(entry: WaitlistAlert): Promise<void> {
       replyTo: entry.email,
       subject: `Reserva o consulta desde «Próximamente»: ${entry.pageLabel}`,
       html: `
-        <p><strong>Alguien dejó su correo en la pantalla «Próximamente» de ${escapeHtml(entry.pageLabel)} ✦</strong></p>
+        <p><strong>Alguien dejó su correo en la pantalla «Próximamente» de ${escapeHtml(entry.pageLabel)}</strong></p>
         <p>Correo: <strong>${escapeHtml(entry.email)}</strong></p>
         ${
           entry.message
