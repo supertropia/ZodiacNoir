@@ -271,9 +271,7 @@ function DesignGrid({
               {thumb ? (
                 <img src={thumb} alt="" loading="lazy" decoding="async" className="max-h-full max-w-full rounded object-contain" />
               ) : (
-                <span className="font-display text-4xl text-gold/50" aria-hidden="true">
-                  ✦
-                </span>
+                <span className="font-display text-4xl text-gold/50" aria-hidden="true" />
               )}
             </span>
             <span className="flex flex-1 flex-col p-3.5">
@@ -968,9 +966,7 @@ function SingleProduct({ product, titleAs = "h2", shareUrl, pageHref, onClose, o
               {heroSrc ? (
                 <img src={heroSrc} alt={coverAlt} onLoad={onHeroLoad} className="block h-auto w-full" />
               ) : (
-                <div className="flex aspect-[4/5] items-center justify-center font-display text-6xl text-gold/50" aria-hidden="true">
-                  ✦
-                </div>
+                <div className="flex aspect-[4/5] items-center justify-center font-display text-6xl text-gold/50" aria-hidden="true" />
               )}
             </div>
           }
@@ -1067,9 +1063,7 @@ function DesignCard({
               {heroSrc ? (
                 <img src={heroSrc} alt={coverAlt} loading="lazy" className="block h-auto w-full" />
               ) : (
-                <div className="flex aspect-[4/5] items-center justify-center font-display text-6xl text-gold/50" aria-hidden="true">
-                  ✦
-                </div>
+                <div className="flex aspect-[4/5] items-center justify-center font-display text-6xl text-gold/50" aria-hidden="true" />
               )}
             </div>
           }
@@ -1203,9 +1197,7 @@ function CollectionProduct({
               {heroSrc ? (
                 <img key={heroSrc} src={heroSrc} alt={coverAlt} onLoad={onCoverLoad} className="block h-auto w-full" />
               ) : (
-                <div className="flex aspect-[4/5] items-center justify-center font-display text-6xl text-gold/50" aria-hidden="true">
-                  ✦
-                </div>
+                <div className="flex aspect-[4/5] items-center justify-center font-display text-6xl text-gold/50" aria-hidden="true" />
               )}
             </div>
           }
