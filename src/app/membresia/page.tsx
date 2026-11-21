@@ -38,7 +38,7 @@ export default async function MembresiaPage() {
 
       {isMember && (
         <div className="mt-6 rounded-xl border border-gold/30 bg-gold/10 px-5 py-4 font-ui text-sm text-gold">
-          Ya sos miembro de Zodiac Noir Plus. Gracias por tu apoyo ✦
+          Ya sos miembro de Zodiac Noir Plus. Gracias por tu apoyo
         </div>
       )}
 
