@@ -31,7 +31,7 @@ function PaymentNotice({ paypal, arsEstimate }: { paypal: PaypalVisibility; arsE
         de Mercado Pago.
       </p>
       {paypal === "hidden" && (
-        <p>Estamos trabajando para poder aceptar membresías desde cualquier parte del mundo. ✦</p>
+        <p>Estamos trabajando para poder aceptar membresías desde cualquier parte del mundo.</p>
       )}
     </div>
   );
