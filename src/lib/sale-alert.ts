@@ -47,7 +47,7 @@ export async function sendSaleAlert(sale: SaleAlert): Promise<void> {
       to: CONTACT_EMAIL,
       subject: `${what}: ${sale.title} (${providerName(sale.provider)})`,
       html: `
-        <p><strong>${what} en Zodiac Noir ✦</strong></p>
+        <p><strong>${what} en Zodiac Noir</strong></p>
         <p>${sale.kind === "membresía" ? "Plan" : "Producto"}: <strong>${title}</strong><br>
         Pagó con: ${escapeHtml(providerName(sale.provider))}<br>
         Correo de quien compró: ${escapeHtml(sale.buyer)}</p>
