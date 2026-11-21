@@ -3,6 +3,8 @@ import { prisma, safeQuery } from "@/lib/prisma";
 import { signs, getSign } from "@/data/signs";
 import { formatPublicationDateTime } from "@/lib/publication";
 import { getSignContentStatus, type SignContentStatus } from "@/lib/sign-content";
+import { ShareLinkCard } from "@/components/admin/ShareLinkCard";
+import { TrackedLinkMenu } from "@/components/admin/TrackedLinkMenu";
 
 export const metadata = { title: "Signos · Panel" };
 export const dynamic = "force-dynamic";
@@ -56,6 +58,13 @@ export default async function AdminSignsPage({
           bloque «Los doce signos» de la portada y del índice no cambia.
         </p>
       </header>
+
+      <ShareLinkCard
+        title="Comparte el enlace de la página de signos"
+        path="/signos"
+        label="Copiar enlace de signos"
+        description="Toca el botón, elige la red donde lo vas a pegar (YouTube, Instagram, Facebook, TikTok, WhatsApp…) y el enlace se copia solo. Cada red tiene su propio enlace, así en Estadísticas ves cuántas visitas llegaron de cada una. Más abajo, cada signo tiene su propio botón para copiar su enlace."
+      />
 
       {savedSign && (
         <div role="status" className="rounded-lg border border-green-700/50 bg-green-800/20 px-4 py-3 font-ui text-sm text-green-300">
@@ -118,6 +127,7 @@ export default async function AdminSignsPage({
                 >
                   Ver en la web ↗
                 </Link>
+                <TrackedLinkMenu path={`/signos/${sign.slug}`} label="Copiar enlace" />
               </div>
             </li>
           );
