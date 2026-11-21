@@ -34,7 +34,7 @@ export function ComingSoonForm({ pageKey, messageLabel, messagePlaceholder }: { 
   if (status === "done") {
     return (
       <div role="status" className="rounded-2xl border border-gold/40 bg-gold/5 p-6 text-center">
-        <p className="font-display text-xl text-gold-pale">¡Listo, recibimos tu correo! ✦</p>
+        <p className="font-display text-xl text-gold-pale">¡Listo, recibimos tu correo!</p>
         <p className="mt-2 font-body text-lg text-gold-pale/85">Te escribiremos apenas tengamos novedades.</p>
       </div>
     );
