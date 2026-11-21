@@ -22,9 +22,7 @@ export function RelatedProducts({ items }: { items: RelatedItem[] }) {
                 // eslint-disable-next-line @next/next/no-img-element
                 <img src={item.image} alt="" loading="lazy" decoding="async" className="max-h-full max-w-full rounded object-contain" />
               ) : (
-                <span className="font-display text-4xl text-gold/50" aria-hidden="true">
-                  ✦
-                </span>
+                <span className="font-display text-4xl text-gold/50" aria-hidden="true" />
               )}
             </span>
             <span className="flex flex-1 flex-col p-3.5">
