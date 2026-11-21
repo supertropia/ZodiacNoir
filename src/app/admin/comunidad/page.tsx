@@ -53,7 +53,7 @@ export default async function AdminCommunityPage() {
               <div className="flex flex-wrap items-start justify-between gap-3">
                 <div>
                   <h3 className="font-display text-lg text-gold-pale">
-                    {t.featured && <span className="mr-2 text-gold">★ Tema del mes</span>}
+                    {t.featured && <span className="mr-2 text-gold">Tema del mes</span>}
                     {t.title}
                   </h3>
                   <p className="font-ui text-xs text-gold-dim">{t._count.posts} publicaciones</p>
