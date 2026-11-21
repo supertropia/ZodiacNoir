@@ -1,6 +1,8 @@
 import { prisma } from "@/lib/prisma";
 import { formatCommunityDate, displayName } from "@/lib/community";
 import { ModerateButtons, NewTopicForm, TopicActions } from "@/components/admin/CommunityAdminTools";
+import { ShareLinkCard } from "@/components/admin/ShareLinkCard";
+import { getPageState } from "@/lib/page-visibility";
 
 export const metadata = { title: "Comunidad · Panel" };
 export const dynamic = "force-dynamic";
@@ -10,6 +12,7 @@ function Snippet({ text }: { text: string }) {
 }
 
 export default async function AdminCommunityPage() {
+  const communityState = await getPageState("comunidad");
   const [topics, posts, comments, articleComments] = await Promise.all([
     prisma.communityTopic.findMany({ orderBy: [{ featured: "desc" }, { createdAt: "desc" }], include: { _count: { select: { posts: true } } } }),
     prisma.communityPost.findMany({ orderBy: { createdAt: "desc" }, take: 30, include: { user: { select: { name: true, email: true } } } }),
@@ -29,6 +32,17 @@ export default async function AdminCommunityPage() {
           Acá creas los temas del mes de la Comunidad y moderas lo que escribe la gente. Lo que ocultas deja de verse en el sitio, pero puedes volver a mostrarlo.
         </p>
       </header>
+
+      <ShareLinkCard
+        title="Comparte el enlace de la Comunidad"
+        path="/comunidad"
+        label="Copiar enlace de la Comunidad"
+        hiddenNote={
+          communityState.live
+            ? undefined
+            : "Hoy la Comunidad está oculta: quien abra el enlace verá «Próximamente». Cuando la abras, el mismo enlace llevará a la página completa."
+        }
+      />
 
       <section className="space-y-5">
         <h2 className="font-display text-2xl text-gold-pale">Temas</h2>
