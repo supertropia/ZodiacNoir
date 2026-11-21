@@ -97,9 +97,7 @@ export function HomeEvents({ events }: { events: HomeEventItem[] }) {
               }}
             />
           ) : (
-            <div aria-hidden="true" className="relative flex h-full w-full items-center justify-center text-7xl text-[#E5A93C]">
-              ✦
-            </div>
+            <div aria-hidden="true" className="relative flex h-full w-full items-center justify-center text-7xl text-[#E5A93C]" />
           )}
           {ev.credit && (
             <span className="absolute inset-x-0 -bottom-6 text-center font-ui text-[11px] leading-snug text-[#D3D8E6]">
@@ -145,9 +143,7 @@ export function HomeEvents({ events }: { events: HomeEventItem[] }) {
                 // eslint-disable-next-line @next/next/no-img-element
                 <img src={e.img} alt="" className="h-12 w-12 rounded-full object-cover" />
               ) : (
-                <span aria-hidden="true" className="flex h-12 w-12 items-center justify-center rounded-full bg-white/10 text-xl text-[#E5A93C]">
-                  ✦
-                </span>
+                <span aria-hidden="true" className="flex h-12 w-12 items-center justify-center rounded-full bg-white/10 text-xl text-[#E5A93C]" />
               )}
               <span>{e.short}</span>
             </button>
