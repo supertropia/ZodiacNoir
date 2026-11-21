@@ -6,6 +6,7 @@ import type { ArticleViewStats } from "@/lib/views";
 import { getBlogViewsReport, getBlogTraffic, countVisibleArticleComments } from "@/lib/blog-stats";
 import { isNoTrackDevice } from "@/lib/no-track";
 import { TrackedLinkMenu } from "@/components/admin/TrackedLinkMenu";
+import { ShareLinkCard } from "@/components/admin/ShareLinkCard";
 import { BlogStatsPanel, type BlogStatsRow } from "@/components/admin/BlogStatsPanel";
 
 export const dynamic = "force-dynamic";
@@ -170,6 +171,13 @@ export default async function AdminDashboard({
           <h2 className="mt-1 font-display text-xl text-gold-pale">Productos (PDFs) →</h2>
         </Link>
       </div>
+
+      <ShareLinkCard
+        title="Comparte el enlace del blog"
+        path="/blog"
+        label="Copiar enlace del blog"
+        description="Toca el botón, elige la red donde lo vas a pegar (YouTube, Instagram, Facebook, TikTok, WhatsApp…) y el enlace se copia solo. Lleva al listado de todos los artículos. Para un artículo puntual, usa el botón «Copiar link» de cada uno, más abajo."
+      />
 
       <BlogStatsPanel
         rows={statsRows}
