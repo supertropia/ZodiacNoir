@@ -89,9 +89,7 @@ export function ProductGrid({
                       className="max-h-full max-w-full rounded-lg object-contain shadow-[0_14px_30px_-10px_rgba(18,13,28,0.55)] ring-1 ring-gold/30 transition duration-500 group-hover:scale-[1.03]"
                     />
                   ) : (
-                    <span className="font-display text-5xl text-gold/50" aria-hidden="true">
-                      ✦
-                    </span>
+                    <span className="font-display text-5xl text-gold/50" aria-hidden="true" />
                   )}
                 </div>
 
