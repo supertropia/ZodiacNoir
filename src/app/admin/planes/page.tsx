@@ -4,6 +4,7 @@ import { DeletePlanButton } from "@/components/admin/DeletePlanButton";
 import { SyncMercadoPagoButton } from "@/components/admin/SyncMercadoPagoButton";
 import { getUsdArsQuote } from "@/lib/exchange-rate";
 import { estimateArs, formatArsAmount, formatUsdAmount } from "@/lib/pricing";
+import { ShareLinkCard } from "@/components/admin/ShareLinkCard";
 
 export const dynamic = "force-dynamic";
 
@@ -28,6 +29,12 @@ export default async function AdminPlansPage() {
           + Nuevo plan
         </Link>
       </div>
+
+      <ShareLinkCard
+        title="Comparte el enlace de la Membresía"
+        path="/membresia"
+        label="Copiar enlace de membresía"
+      />
 
       {quote && (
         <p className="mb-6 rounded-xl border border-gold/15 bg-noir-surface/40 px-5 py-3 font-ui text-xs text-gold-dim">
