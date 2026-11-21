@@ -24,7 +24,7 @@ async function sendDownloadEmail(to: string, productTitle: string, fileUrl: stri
         <p>Tu PDF <strong>${productTitle}</strong> ya está disponible. Podés descargarlo desde este link:</p>
         <p><a href="${fileUrl}">${fileUrl}</a></p>
         <p>Guardá este email por si querés volver a descargarlo más adelante.</p>
-        <p>Que lo disfrutes ✦</p>
+        <p>Que lo disfrutes</p>
       `,
     });
   } catch (error) {
