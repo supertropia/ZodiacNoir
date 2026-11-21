@@ -37,9 +37,7 @@ export function CategoryCards({ categories }: { categories: CategoryNode[] }) {
                   />
                 </>
               ) : (
-                <span className="font-display text-6xl text-gold/50" aria-hidden="true">
-                  ✦
-                </span>
+                <span className="font-display text-6xl text-gold/50" aria-hidden="true" />
               )}
             </div>
 
