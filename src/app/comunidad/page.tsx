@@ -129,7 +129,7 @@ export default async function ComunidadPage({ searchParams }: { searchParams?: {
 
       {featured && (
         <section aria-labelledby="tema-mes" className="mt-8 rounded-3xl border-2 border-gold bg-gold/10 p-6 sm:p-8">
-          <p className="font-ui text-xs uppercase tracking-widest2 text-gold-dim">★ Tema del mes</p>
+          <p className="font-ui text-xs uppercase tracking-widest2 text-gold-dim">Tema del mes</p>
           <h2 id="tema-mes" className="mt-1 font-display text-2xl text-gold-pale">
             {featured.title}
           </h2>
