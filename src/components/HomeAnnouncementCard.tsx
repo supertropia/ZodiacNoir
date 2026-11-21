@@ -186,7 +186,6 @@ export function HomeAnnouncementCard({
 
           <div className={hasImage ? "text-center md:text-left" : "mx-auto max-w-2xl text-center"}>
             <p className="font-ui text-xs uppercase tracking-widest2 text-gold-dim">
-              <span aria-hidden="true">✦ </span>
               {eyebrow}
             </p>
             <h2 id={titleId} className="mt-3 font-display text-3xl leading-tight text-gold-pale sm:text-4xl">
