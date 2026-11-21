@@ -174,7 +174,7 @@ export default function SignInPage() {
           role="status"
           className="mt-6 w-full rounded-2xl border border-gold/30 bg-gold/10 px-5 py-5 text-left font-ui text-sm text-gold-pale"
         >
-          <p className="font-medium text-gold">Revisá tu correo ✦</p>
+          <p className="font-medium text-gold">Revisá tu correo</p>
           <p className="mt-2 text-gold-pale/85">
             Te enviamos un enlace a <span className="break-all text-gold">{email}</span>. Tocalo para ingresar:
             sirve una sola vez y vence en 15 minutos. Si no lo ves, mirá también la carpeta de spam.
