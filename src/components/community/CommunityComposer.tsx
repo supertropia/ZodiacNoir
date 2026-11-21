@@ -100,7 +100,7 @@ export function CommunityComposer({ topics }: { topics: TopicOption[] }) {
             </option>
             {topics.map((t) => (
               <option key={t.id} value={t.id} className="bg-day-surface text-day-ink">
-                {t.featured ? "★ Tema del mes: " : ""}
+                {t.featured ? "Tema del mes: " : ""}
                 {t.title}
               </option>
             ))}
