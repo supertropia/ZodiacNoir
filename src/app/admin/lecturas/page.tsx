@@ -21,6 +21,7 @@ import { loadServiceNames } from "@/lib/reading-services";
 import { getReadingTerms, getReceptionMessage } from "@/lib/reading-terms";
 import { ReadingTermsManager } from "@/components/admin/ReadingTermsManager";
 import { ReadingReceptionMessageForm } from "@/components/admin/ReadingReceptionMessageForm";
+import { ShareLinkCard } from "@/components/admin/ShareLinkCard";
 
 export const metadata = { title: "Lecturas · Panel" };
 export const dynamic = "force-dynamic";
@@ -188,6 +189,17 @@ export default async function AdminLecturasPage() {
           Probar el circuito completo (USD 1) →
         </Link>
       </header>
+
+      <ShareLinkCard
+        title="Comparte el enlace de las lecturas"
+        path="/lecturas"
+        label="Copiar enlace de lecturas"
+        hiddenNote={
+          readingsEnabled
+            ? undefined
+            : "Hoy las lecturas están ocultas: quien abra el enlace verá «Próximamente» y podrá dejar su correo. Cuando las abras, el mismo enlace llevará a la página completa."
+        }
+      />
 
       <section
         className={`rounded-2xl border p-6 ${readingsEnabled ? "border-gold/40 bg-gold/5" : "border-gold/25 bg-noir-surface/50"}`}
