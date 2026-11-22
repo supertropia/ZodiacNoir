@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { signs } from "@/data/signs";
+import { SignSky } from "@/components/SignTile";
 import { pageMetadata } from "@/lib/page-seo";
 
 export async function generateMetadata(): Promise<Metadata> {
@@ -29,7 +30,7 @@ export default function SignsPage() {
             className="group rounded-2xl border border-gold/15 bg-noir-surface/40 p-6 transition hover:border-gold/50 hover:bg-noir-surface"
           >
             <div className="flex items-center gap-3">
-              <span className="font-display text-4xl text-gold group-hover:text-gold-bright">{s.glyph}</span>
+              <SignSky slug={s.slug} centered className="h-16 w-16 shrink-0 rounded-2xl" />
               <div>
                 <h3 className="font-display text-xl text-gold-pale">{s.name}</h3>
                 <p className="font-ui text-xs text-gold-dim">{s.dates}</p>
