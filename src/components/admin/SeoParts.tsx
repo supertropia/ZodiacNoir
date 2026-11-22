@@ -1,6 +1,6 @@
 "use client";
 
-import type { ReactNode } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import { SEO_LIMITS, type SeoCheck } from "@/lib/seo";
 
 // Piezas que comparten todos los formularios con SEO del panel (artículos, productos y páginas).
@@ -187,10 +187,38 @@ const CHECK_MARK: Record<SeoCheck["status"], { symbol: string; badge: string; ro
 
 /** Lista de control en vivo: se recalcula en cada cambio del formulario. Cada punto pendiente tiene su botón «Corregir». */
 export function SeoChecklist({ checks }: { checks: SeoCheck[] }) {
+  const rootRef = useRef<HTMLDivElement>(null);
+  // Se activa al pulsar «Corregir»: muestra un botón flotante para volver a esta lista.
+  const [fixing, setFixing] = useState(false);
+
+  // Si la persona vuelve sola a la lista (bajando o subiendo), el botón de regreso ya no hace falta.
+  useEffect(() => {
+    const el = rootRef.current;
+    if (!fixing || !el || typeof IntersectionObserver === "undefined") return;
+    let left = false;
+    const observer = new IntersectionObserver(
+      ([entry]) => {
+        if (!entry.isIntersecting) {
+          left = true;
+        } else if (left) {
+          setFixing(false);
+        }
+      },
+      { threshold: 0.35 },
+    );
+    observer.observe(el);
+    return () => observer.disconnect();
+  }, [fixing]);
+
+  function backToChecklist() {
+    rootRef.current?.scrollIntoView({ behavior: "smooth", block: "start" });
+    setFixing(false);
+  }
+
   const okCount = checks.filter((c) => c.status === "ok").length;
   const percent = checks.length > 0 ? Math.round((okCount / checks.length) * 100) : 0;
   return (
-    <div className="rounded-xl border-2 border-gold/60 bg-noir-bg p-4 sm:p-5">
+    <div ref={rootRef} className="scroll-mt-24 rounded-xl border-2 border-gold/60 bg-noir-bg p-4 sm:p-5">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <p className="font-ui text-base font-semibold text-gold-pale">Lista de control SEO</p>
         <span className="rounded-full bg-gold/15 px-3 py-0.5 font-ui text-sm font-semibold text-gold-pale">
@@ -227,7 +255,9 @@ export function SeoChecklist({ checks }: { checks: SeoCheck[] }) {
               {canFix && (
                 <button
                   type="button"
-                  onClick={() => jumpToField(check.id)}
+                  onClick={() => {
+                    if (jumpToField(check.id)) setFixing(true);
+                  }}
                   className="focus-ring shrink-0 rounded-full border-2 border-gold bg-gold/15 px-3 py-1 font-ui text-xs font-semibold uppercase tracking-wide text-gold-pale transition hover:bg-gold hover:text-noir-bg"
                 >
                   Corregir
@@ -237,6 +267,15 @@ export function SeoChecklist({ checks }: { checks: SeoCheck[] }) {
           );
         })}
       </ul>
+      {fixing && (
+        <button
+          type="button"
+          onClick={backToChecklist}
+          className="focus-ring fixed bottom-24 right-6 z-50 flex items-center gap-2 rounded-full border-2 border-gold-bright bg-noir-bg px-5 py-3 font-ui text-sm font-semibold uppercase tracking-wide text-gold-pale shadow-lg transition hover:bg-gold hover:text-noir-bg"
+        >
+          <span aria-hidden="true">↑</span> Volver a la lista SEO
+        </button>
+      )}
     </div>
   );
 }
