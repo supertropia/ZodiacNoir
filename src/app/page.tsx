@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { ArticleCard } from "@/components/ArticleCard";
 import { SocialLinks } from "@/components/SocialLinks";
+import { SignTile } from "@/components/SignTile";
 import { HomeAnnouncementCard } from "@/components/HomeAnnouncementCard";
 import { HomeEvents } from "@/components/home/HomeEvents";
 import { HomeCursos } from "@/components/home/HomeCursos";
@@ -173,16 +174,9 @@ export default async function HomePage() {
       {/* Signos */}
       <section id="signos" className="mx-auto max-w-6xl scroll-mt-24 px-5 py-16">
         <h2 className="mb-8 font-display text-2xl text-gold-pale">Los doce signos</h2>
-        <div className="grid grid-cols-3 gap-4 sm:grid-cols-4 lg:grid-cols-6">
-          {signs.map((s) => (
-            <Link
-              key={s.slug}
-              href={`/signos/${s.slug}`}
-              className="group flex flex-col items-center gap-2 rounded-xl border border-gold/15 bg-noir-surface/30 p-5 text-center transition hover:border-gold/50 hover:bg-noir-surface"
-            >
-              <span className="font-display text-3xl text-gold group-hover:text-gold-bright">{s.glyph}</span>
-              <span className="font-ui text-xs uppercase tracking-wide text-gold-pale/85">{s.name}</span>
-            </Link>
+        <div className="grid grid-cols-2 gap-4 sm:grid-cols-3 sm:gap-5 lg:grid-cols-6">
+          {signs.map((s, i) => (
+            <SignTile key={s.slug} sign={s} index={i} />
           ))}
         </div>
       </section>
