@@ -4,6 +4,7 @@ import { validateEmail } from "@/lib/email-validation";
 import { isResendConfigured, syncContactToResend } from "@/lib/resend-contacts";
 import {
   buildSampleEmail,
+  cleanPersonName,
   EMAIL_ERROR_TEXT,
   FOLLOW_UP_DAYS,
   SAMPLE_REPLY_TO,
@@ -35,12 +36,11 @@ export async function POST(req: Request) {
       return NextResponse.json({ ok: true });
     }
 
-    // Nombre: con él se saluda a la persona en los correos. Se limpia de símbolos raros y se acota el largo.
-    const rawName = typeof body.name === "string" ? body.name.replace(/[<>{}\[\]\\|`$"]/g, "").replace(/\s+/g, " ").trim() : "";
-    if (rawName.length < 2 || rawName.length > 60) {
-      return NextResponse.json({ error: "Escribe tu nombre (entre 2 y 60 letras)." }, { status: 400 });
+    // Nombre: con él se saluda a la persona en los correos. Solo se aceptan letras, espacios, apóstrofes, guiones y puntos.
+    const name = cleanPersonName(body.name);
+    if (!name) {
+      return NextResponse.json({ error: "Escribe tu nombre usando solo letras (entre 2 y 60)." }, { status: 400 });
     }
-    const name = rawName;
 
     const check = await validateEmail(body.email);
     if (!check.ok) return NextResponse.json({ error: EMAIL_ERROR_TEXT[check.reason] }, { status: 400 });
