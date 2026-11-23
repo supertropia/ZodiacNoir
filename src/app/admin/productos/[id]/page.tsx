@@ -22,6 +22,7 @@ export default async function EditProductPage({ params }: { params: { id: string
     audienceText: product.audienceText ?? "",
     fileUrl: product.fileUrl ?? "",
     videoUrl: product.videoUrl ?? "",
+    sampleUrl: product.sampleUrl ?? "",
     amazonKindleUrl: product.amazonKindleUrl ?? "",
     amazonKindlePrice: product.amazonKindlePrice ?? "",
     amazonPaperbackUrl: product.amazonPaperbackUrl ?? "",
