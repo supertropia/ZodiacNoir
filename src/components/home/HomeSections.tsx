@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { GuiaAdelanto } from "@/components/home/GuiaAdelanto";
 import { HomeSubscribeForm } from "@/components/home/HomeSubscribeForm";
 import { GUIA_POSTER, HOME_TEXTS, readingImage } from "@/lib/home-content";
 import { formatUsd, type ReadingService } from "@/lib/lecturas";
@@ -201,7 +202,16 @@ function Stars({ count }: { count: number }) {
  * y los testimonios reales del producto (los que cargas en Admin › Productos › Testimonios).
  * Si todavía no hay testimonios, el público no ve ese bloque; la administración ve marcadores para completar.
  */
-export function HomeStar({ product, isAdmin = false }: { product: HomeProduct; isAdmin?: boolean }) {
+export function HomeStar({
+  product,
+  isAdmin = false,
+  giftSigns = [],
+}: {
+  product: HomeProduct;
+  isAdmin?: boolean;
+  /** Signos que ya tienen adelanto cargado (Admin › Adelantos de la guía). Si está vacío, no se muestra el botón del adelanto. */
+  giftSigns?: { slug: string; name: string }[];
+}) {
   const real = product.testimonials.slice(0, 3);
   const showPlaceholders = real.length === 0 && isAdmin;
   const showProof = real.length > 0 || showPlaceholders;
@@ -226,6 +236,7 @@ export function HomeStar({ product, isAdmin = false }: { product: HomeProduct; i
             {product.price && <span className="font-ui text-3xl font-bold text-white">{product.price}</span>}
           </div>
           <span className="font-ui text-[13px] text-[#D3D8E6]">{HOME_TEXTS.starNote}</span>
+          <GuiaAdelanto slug={product.slug} signs={giftSigns} />
         </div>
         <div className="flex flex-[1_1_440px] items-center justify-center p-8">
           {/* eslint-disable-next-line @next/next/no-img-element */}
