@@ -10,6 +10,7 @@ import { FormattedText } from "@/components/store/FormattedText";
 import { VideoUploadField } from "@/components/admin/VideoUploadField";
 import { TrackedLinkMenu } from "@/components/admin/TrackedLinkMenu";
 import { FormSection } from "@/components/admin/FormSection";
+import { ProductSampleSection } from "@/components/admin/ProductSampleSection";
 import { RichTextEditor } from "@/components/admin/RichTextEditor";
 import { descriptionToEditorHtml, isDescriptionEmpty } from "@/lib/product-description";
 import type { FaqItem } from "@/lib/seo";
@@ -51,6 +52,8 @@ export type ProductFormValues = {
   fileUrl: string;
   // Video de presentación (se sube a Vercel Blob; opcional)
   videoUrl: string;
+  // PDF de muestra gratis que se envía por correo (opcional)
+  sampleUrl: string;
   // --- SEO ---
   metaTitle: string;
   metaDescription: string;
@@ -69,7 +72,7 @@ const emptyValues: ProductFormValues = {
   lemonVariantId: "", coverImage: "", coverImagePosition: 50,
   heroImage: "", heroImagePosition: 50,
   galleryImages: [], contentHighlights: [], testimonials: [],
-  audienceText: "", salesCount: null, fileUrl: "", videoUrl: "",
+  audienceText: "", salesCount: null, fileUrl: "", videoUrl: "", sampleUrl: "",
   metaTitle: "", metaDescription: "", focusKeyword: "", coverImageAlt: "", tags: "", faq: [],
   published: false,
 };
@@ -708,6 +711,13 @@ export function ProductForm({
           </div>
         </FormSection>
       )}
+
+      <ProductSampleSection
+        productId={isEditing ? initial!.id ?? null : null}
+        hasFullPdf={Boolean(values.fileUrl)}
+        value={values.sampleUrl}
+        onChange={(url) => set("sampleUrl", url)}
+      />
 
       <FormSection id="publicar" eyebrow="Para terminar" title="Publicación">
         <label className="flex items-center gap-2 font-ui text-sm text-gold-pale/85">
