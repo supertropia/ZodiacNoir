@@ -285,7 +285,7 @@ export function LecturasShop({
                   onClick={() => setViewer({ title: `Ejemplo de ${s.name}`, images: s.samplePages, fadeLast: true })}
                   className="focus-ring mt-5 w-full rounded-full border border-gold/60 px-5 py-3 font-ui text-xs font-medium uppercase tracking-wide text-gold transition hover:bg-gold/10"
                 >
-                  Ver un ejemplo de muestra
+                  Ver informe de ejemplo
                 </button>
               )}
 
