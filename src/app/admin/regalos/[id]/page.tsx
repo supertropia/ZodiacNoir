@@ -2,6 +2,9 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { prisma, safeQuery } from "@/lib/prisma";
 import { GiftForm } from "@/components/admin/GiftForm";
+import { GiftTestButton } from "@/components/admin/GiftTestButton";
+import { getServerSession } from "next-auth";
+import { authOptions } from "@/lib/auth";
 import { GiftSignupsTable, type GiftSignupRow } from "@/components/admin/GiftSignupsTable";
 import { TrackedLinkMenu } from "@/components/admin/TrackedLinkMenu";
 import { giftPath } from "@/lib/gift";
@@ -15,6 +18,9 @@ const MAX_ROWS = 2000;
 export default async function EditGiftPage({ params }: { params: { id: string } }) {
   const gift = await safeQuery(() => prisma.gift.findUnique({ where: { id: params.id } }));
   if (!gift) notFound();
+
+  const session = await getServerSession(authOptions);
+  const adminEmail = session?.user?.email ?? "";
 
   const signups = (await safeQuery(() => prisma.giftSignup.findMany({ where: { giftId: gift.id }, orderBy: { createdAt: "desc" }, take: MAX_ROWS }))) ?? [];
   const total = (await safeQuery(() => prisma.giftSignup.count({ where: { giftId: gift.id } }))) ?? signups.length;
@@ -59,6 +65,13 @@ export default async function EditGiftPage({ params }: { params: { id: string } 
           </Link>
         </div>
       </div>
+
+      <GiftTestButton
+        giftId={gift.id}
+        email={adminEmail}
+        resendOk={Boolean(process.env.RESEND_API_KEY)}
+        blobOk={Boolean(process.env.BLOB_READ_WRITE_TOKEN)}
+      />
 
       <section aria-labelledby="captados" className="mb-10 rounded-2xl border-2 border-gold/40 bg-noir-surface2/40 p-5 sm:p-6">
         <h2 id="captados" className="font-display text-2xl text-gold-pale">
