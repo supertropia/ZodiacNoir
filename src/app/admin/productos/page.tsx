@@ -77,6 +77,7 @@ export default async function AdminProductsPage() {
           {!p.isCollection && (
             <p className="font-ui text-xs text-gold-dim">
               {p.lemonVariantId ? `variant: ${p.lemonVariantId} ` : ""}{p.fileUrl ? "· PDF cargado" : "· falta PDF"}
+              {p.sampleUrl ? " · muestra gratis lista" : " · sin muestra gratis (no aparece el botón)"}
             </p>
           )}
           {p.published && (
