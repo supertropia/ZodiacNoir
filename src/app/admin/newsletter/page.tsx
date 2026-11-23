@@ -67,8 +67,12 @@ export default async function AdminNewsletterPage() {
       take: LIST_LIMIT,
       select: { email: true, createdAt: true, unsubscribedAt: true, source: true },
     });
+    // Quién pidió alguna muestra gratis (interés en un producto), aunque se haya suscripto antes por otro lado.
+    const interested = await prisma.sampleRequest.findMany({ select: { email: true }, distinct: ["email"] });
+    const interestedEmails = new Set(interested.map((x) => x.email.toLowerCase()));
     rows = list.map((s) => ({
       email: s.email,
+      productInterest: s.source === "muestra-producto" || interestedEmails.has(s.email.toLowerCase()),
       createdAt: s.createdAt.toISOString(),
       unsubscribedAt: s.unsubscribedAt ? s.unsubscribedAt.toISOString() : null,
       sourceLabel: sourceLabel(s.source ?? ""),
@@ -107,11 +111,19 @@ export default async function AdminNewsletterPage() {
     // si falla la base de datos, se muestra en cero
   }
 
+  const activeRows = rows.filter((r) => !r.unsubscribedAt);
+  const activeInterest = activeRows.filter((r) => r.productInterest).length;
+  const activeOnlyNewsletter = activeRows.length - activeInterest;
+
   return (
     <div>
       <h1 className="mb-2 font-display text-3xl text-gold-pale">Newsletter</h1>
-      <p className="mb-8 font-ui text-sm text-gold-dim">
+      <p className="mb-2 font-ui text-sm text-gold-dim">
         Suscriptores activos: <span className="text-gold">{active}</span> · Bajas: {unsubscribed}
+      </p>
+      <p className="mb-8 font-ui text-sm text-gold-dim">
+        De los activos: <span className="text-gold">{activeOnlyNewsletter}</span> solo newsletter (gratis) ·{" "}
+        <span className="text-gold">{activeInterest}</span> con interés en un producto (pidieron muestra)
       </p>
 
       {active > FREE_DAILY_LIMIT - 10 && (
