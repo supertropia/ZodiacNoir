@@ -8,7 +8,11 @@ import { READING_DELIVERY_WINDOW } from "@/lib/lecturas";
 export const HOME_TEXTS = {
   heroEyebrow: "Zodiac Noir · Astrología",
   heroTitle: "El cielo como espejo",
-  heroSubtitle: "Astrología humanista, arquetípica y arteterapia para entenderte a ti y a tus ciclos.",
+  heroSubtitle:
+    "Astrología humanista y arteterapia para quienes quieren entender sus ciclos y conocerse mejor. Recibes una guía para leer el año con calma y un newsletter gratis cada viernes.",
+  heroCtaPrimary: "Ver la Guía Astrológica 2027",
+  heroCtaPrimaryNoGuide: "Ver la tienda",
+  heroCtaSecondary: "Recibir el newsletter gratis",
 
   formatPhysicalTitle: "Libro físico",
   formatPhysicalText: "Disponible en Amazon.",
@@ -17,12 +21,23 @@ export const HOME_TEXTS = {
 
   starEyebrow: "Guía del año · Producto estrella",
   starText:
-    "El año explicado signo por signo y mes a mes. 311 páginas para leer con calma y volver a ellas cada mes.",
+    "El año explicado signo por signo y mes a mes. 311 páginas para leer con calma y volver a ellas cada mes, como una herramienta de reflexión y autoconocimiento.",
   starCta: "Quiero mi guía",
-  starNote: "PDF · se descarga desde la tienda",
+  starNote: "Descarga inmediata · PDF para leer en tu celular o tablet",
+  starIncludesTitle: "Qué incluye",
+  starIncludes: [
+    "311 páginas con el año explicado signo por signo y mes a mes",
+    "PDF de descarga inmediata desde la tienda",
+    "Para leer con calma y volver a ella cada mes",
+    "Una mirada humanista: la astrología como herramienta de reflexión, no como predicción garantizada",
+  ],
+  starHelp: "¿Encontraste un error o tuviste un problema con la descarga? Escríbenos desde Contacto y lo resolvemos.",
+  starHelpLink: "Ir a Contacto",
+  starProofTitle: "Lo que dicen quienes ya la tienen",
 
-  booksTitle: "Libros y ebooks",
+  booksTitle: "Más libros y ebooks",
   booksNote: "Físico en Amazon · digital en la tienda",
+  booksAll: "Ver todos los productos",
 
   calendarEyebrow: "Próximo evento cósmico",
   calendarListLabel: "Próximos eventos · toca uno para verlo",
@@ -35,7 +50,8 @@ export const HOME_TEXTS = {
   lecturasTitle: "Pide tu lectura personalizada",
   lecturasText: `Recibe el informe personalizado de tu carta natal, escrito por Zodiac Noir, en formato PDF descargable por correo, en ${READING_DELIVERY_WINDOW}.`,
   lecturasLink: "Ver todas las lecturas",
-  lecturasChecks: ["Entrega en PDF por correo", "Pago en pesos al dólar del día", "Miembros: descuento en lecturas"],
+  lecturasChecks: ["Entrega en PDF por correo", "Pago en pesos al dólar del día"],
+  lecturasMemberCheck: "Miembros: descuento en lecturas",
 
   comunidadTitle: "Comunidad Zodiac Noir",
   comunidadText:
@@ -54,22 +70,62 @@ export const HOME_TEXTS = {
   newsletterTitle: "Newsletter de los viernes",
   newsletterText:
     "Cada semana, un resumen del cielo: los eventos de la semana siguiente, un artículo y novedades de la tienda. Gratis, directo a tu correo.",
-  newsletterButton: "Suscribirme",
+  newsletterButton: "Suscribirme gratis",
   newsletterNote: "Sin costo · puedes darte de baja cuando quieras.",
+  // Regalo de bienvenida: solo se muestra cuando hay al menos un adelanto cargado en Admin › Adelantos de la guía.
+  giftChip: "Regalo de bienvenida",
+  giftTitle: "Recibe un adelanto de tu signo",
+  giftText:
+    "Suscríbete al newsletter de los viernes y te enviamos gratis las primeras páginas de tu signo en la Guía Astrológica 2027, para que veas cómo es antes de decidir.",
+  giftButton: "Quiero mi adelanto gratis",
   memberChip: "Para miembros",
   memberTitle: "Membresía",
-  memberText: "Todo lo del newsletter, más el contenido exclusivo para miembros y la comunidad.",
-  memberBullets: [
-    "Acceso completo al contenido exclusivo para miembros",
-    "El newsletter incluido",
-    "Acceso a la Comunidad Zodiac Noir",
-    "Descuentos en la tienda y en lecturas",
-  ],
+  memberText: "Todo lo del newsletter, más los artículos exclusivos para miembros.",
   memberCta: "Quiero ser miembro",
+  soon: "Próximamente",
 
   blogTitle: "Lo último del blog",
   blogLink: "Ver todo el blog →",
+  blogInviteGuide: "Lleva este tema a todo tu año con la Guía Astrológica 2027",
 };
+
+/** Beneficios de la membresía en la portada: solo promete lo que hoy está disponible; el resto dice «Próximamente». */
+export function memberBullets(opts: {
+  communityLive: boolean;
+  readingsLive: boolean;
+  storeDiscountPct: number;
+  readingsDiscountPct: number;
+}): string[] {
+  const list = ["Acceso completo al contenido exclusivo para miembros", "El newsletter incluido"];
+  list.push(opts.communityLive ? "Acceso a la Comunidad Zodiac Noir" : `Comunidad Zodiac Noir · ${HOME_TEXTS.soon}`);
+  if (opts.storeDiscountPct > 0) list.push(`${opts.storeDiscountPct} % de descuento en la tienda`);
+  if (opts.readingsDiscountPct > 0) {
+    list.push(
+      opts.readingsLive
+        ? `${opts.readingsDiscountPct} % de descuento en lecturas personalizadas`
+        : `Descuento en lecturas personalizadas · ${HOME_TEXTS.soon}`
+    );
+  }
+  return list;
+}
+
+/**
+ * Acorta un título largo para la tarjeta de la portada sin cortarlo a la mitad:
+ * primero busca un corte natural (dos puntos, guion largo, barra) y si no hay, corta en una palabra y agrega «…».
+ */
+export function shortTitle(title: string, max = 56): string {
+  const t = title.replace(/\s+/g, " ").trim();
+  if (t.length <= max) return t;
+  const seps = [": ", " — ", " – ", " | ", " - ", "? ", ". "];
+  for (const s of seps) {
+    const i = t.indexOf(s);
+    if (i >= 18 && i <= max) return (s === "? " ? t.slice(0, i + 1) : t.slice(0, i)).trim();
+  }
+  const cut = t.slice(0, max + 1);
+  const space = cut.lastIndexOf(" ");
+  const base = space >= 20 ? cut.slice(0, space) : t.slice(0, max);
+  return `${base.replace(/[\s,;:\-–—]+$/, "")}…`;
+}
 
 // ---------- Imágenes de la portada (están en la carpeta public/portada) ----------
 
