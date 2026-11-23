@@ -33,6 +33,12 @@ function buttonHtml(url: string, label: string): string {
   return `<p style="margin:8px 0 22px;text-align:center"><a href="${esc(url)}" style="display:inline-block;background:#2B2140;color:#E8D5A0;text-decoration:none;font-family:Arial,Helvetica,sans-serif;font-size:16px;font-weight:bold;padding:14px 28px;border-radius:999px">${esc(label)}</a></p>`;
 }
 
+/** «Si el botón no abre…» con la dirección partida en varias líneas, para que una dirección larga nunca ensanche el correo en el celular. */
+function fallbackLinkHtml(url: string): string {
+  const safe = esc(url);
+  return `<p style="margin:0 0 16px;font-size:15px;line-height:1.6;color:#2B2140;word-break:break-all;overflow-wrap:anywhere">Si el botón no abre, copia este enlace en tu navegador:<br><a href="${safe}" style="color:#8A733B;text-decoration:underline">${safe}</a></p>`;
+}
+
 export type GiftEmail = { subject: string; html: string; text: string; headers: Record<string, string> };
 
 /** Correo con el regalo (se envía al instante). */
@@ -42,11 +48,10 @@ export function buildGiftEmail(opts: { name?: string | null; title: string; file
   const greeting = clean ? `Hola ${clean},` : "Hola,";
 
   const intro = `${greeting}\n\nAquí tienes tu regalo de Zodiac Noir: «${title}». Gracias por pedirlo.`;
-  const fallback = `Si el botón no abre, copia este enlace en tu navegador:\n${fileUrl}`;
   const outro = `Léelo con calma y, si algo te resuena, tómate un momento para escribirlo o dibujarlo. En Zodiac Noir miramos la astrología con un enfoque humanista y arquetípico, y la acompañamos con arteterapia: la idea es que te conozcas mejor y vivas con más claridad y plenitud.\n\nTambién te sumamos al boletín semanal de Zodiac Noir, con los tránsitos del cielo y cómo acompañarlos. Puedes darte de baja cuando quieras desde el enlace al final de este correo.\n\nUn abrazo,\nZodiac Noir`;
 
   const html = buildNewsletterHtml(
-    textToEmailHtml(intro) + buttonHtml(fileUrl, "Descargar mi regalo (PDF)") + textToEmailHtml(fallback) + textToEmailHtml(outro),
+    textToEmailHtml(intro) + buttonHtml(fileUrl, "Descargar mi regalo (PDF)") + fallbackLinkHtml(fileUrl) + textToEmailHtml(outro),
     token
   );
   return {
