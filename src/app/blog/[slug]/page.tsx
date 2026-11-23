@@ -25,6 +25,10 @@ import { buildTableOfContents } from "@/lib/toc";
 import { getCategoryLabel } from "@/lib/categories";
 import { isArticleLive, livePublicationFilter, PUBLICATION_TIME_ZONE } from "@/lib/publication";
 import { buildArticleJsonLd, parseFaq, serializeJsonLd } from "@/lib/seo";
+import { NextStep, type NextStepProduct } from "@/components/NextStep";
+import { findGuiaProduct } from "@/lib/guia";
+import { splitAtMiddleHeading } from "@/lib/article-split";
+import { formatUsdAmount } from "@/lib/pricing";
 
 export const dynamic = "force-dynamic";
 
@@ -153,6 +157,20 @@ export default async function ArticlePage({ params }: { params: { slug: string }
         })
       );
 
+  // Producto del bloque «Siguiente paso»: el destacado del artículo (si está publicado) o, si no, la Guía Astrológica 2027.
+  let nextStepProduct: NextStepProduct | null = null;
+  if (article.featuredProduct && article.featuredProduct.published) {
+    const fp = article.featuredProduct;
+    nextStepProduct = {
+      slug: fp.slug,
+      title: fp.title,
+      price: fp.priceUsd && fp.priceUsd > 0 ? formatUsdAmount(fp.priceUsd) : null,
+    };
+  } else {
+    nextStepProduct = await findGuiaProduct();
+  }
+  const split = isLocked ? null : splitAtMiddleHeading(renderHtml);
+
   const date = new Date(article.publishedAt ?? article.createdAt).toLocaleDateString("es-AR", {
     timeZone: PUBLICATION_TIME_ZONE,
     day: "numeric",
@@ -246,6 +264,18 @@ export default async function ArticlePage({ params }: { params: { slug: string }
             <ArticlePaywall isLoggedIn={Boolean(email)} />
           </div>
         </>
+      ) : split ? (
+        <>
+          <div
+            className="prose-zodiac mt-10 font-body text-xl leading-relaxed text-gold-pale/90"
+            dangerouslySetInnerHTML={{ __html: split[0] }}
+          />
+          <NextStep product={nextStepProduct} variant="mid" idSuffix="-medio" />
+          <div
+            className="prose-zodiac font-body text-xl leading-relaxed text-gold-pale/90"
+            dangerouslySetInnerHTML={{ __html: split[1] }}
+          />
+        </>
       ) : (
         <div
           className="prose-zodiac mt-10 font-body text-xl leading-relaxed text-gold-pale/90"
@@ -278,6 +308,8 @@ export default async function ArticlePage({ params }: { params: { slug: string }
           loginHref={`/ingresar?volver=${encodeURIComponent(`/blog/${article.slug}#comentarios`)}`}
         />
       )}
+
+      {!isLocked && <NextStep product={nextStepProduct} variant="end" />}
 
       <ArticleNewsletterCard />
 
