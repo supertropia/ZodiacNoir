@@ -9,6 +9,7 @@ import { TogglePublishProductButton } from "@/components/admin/TogglePublishProd
 import { ConvertPricesToUsdButton } from "@/components/admin/ConvertPricesToUsdButton";
 import { formatUsdAmount } from "@/lib/pricing";
 import { buildCategoryTree, ensureDefaultCategories, loadCategoryRows } from "@/lib/store-categories";
+import { AdminBlocks, type AdminBlock } from "@/components/admin/AdminBlocks";
 
 export const dynamic = "force-dynamic";
 
@@ -23,7 +24,8 @@ export default async function AdminProductsPage() {
 
   // Nombre completo de cada categoría («Imprimibles › Calendarios») para mostrarlo en cada producto.
   const categoryLabels = new Map<string, string>();
-  for (const top of buildCategoryTree(await loadCategoryRows())) {
+  const categoryTree = buildCategoryTree(await loadCategoryRows());
+  for (const top of categoryTree) {
     categoryLabels.set(top.id, top.name);
     for (const child of top.children) categoryLabels.set(child.id, `${top.name} › ${child.name}`);
   }
@@ -108,6 +110,54 @@ export default async function AdminProductsPage() {
     );
   };
 
+  // Bloques por categoría (Libros, Imprimibles…). Cada producto con sus diseños debajo; más recientes primero.
+  const renderWithDesigns = (p: Product) => (
+    <div key={p.id} className="space-y-3">
+      {renderProduct(p, false)}
+      {(designsByParent.get(p.id) ?? []).map((design) => renderProduct(design, true))}
+    </div>
+  );
+  const topIdOf = new Map<string, string>();
+  for (const top of categoryTree) {
+    topIdOf.set(top.id, top.id);
+    for (const child of top.children) topIdOf.set(child.id, top.id);
+  }
+  const blockSubtitle = (list: Product[]) => {
+    const live = list.filter((p) => p.published).length;
+    return `${live} ${live === 1 ? "publicado" : "publicados"}`;
+  };
+  const blocks: AdminBlock[] = [];
+  for (const top of categoryTree) {
+    const inBlock = topLevel.filter((p) => p.categoryId && topIdOf.get(p.categoryId) === top.id);
+    if (inBlock.length === 0) continue;
+    const groups: { label: string | null; items: Product[] }[] = [
+      { label: null, items: inBlock.filter((p) => p.categoryId === top.id) },
+      ...top.children.map((child) => ({ label: child.name, items: inBlock.filter((p) => p.categoryId === child.id) })),
+    ].filter((g) => g.items.length > 0);
+    blocks.push({
+      key: top.id,
+      title: top.name,
+      subtitle: blockSubtitle(inBlock),
+      count: inBlock.length,
+      children: groups.map((g) => (
+        <div key={g.label ?? "general"} className="space-y-3">
+          {g.label && groups.length > 1 && <h3 className="pt-2 font-ui text-sm font-medium uppercase tracking-wide text-gold">{g.label}</h3>}
+          {g.items.map(renderWithDesigns)}
+        </div>
+      )),
+    });
+  }
+  const uncategorized = topLevel.filter((p) => !p.categoryId || !topIdOf.has(p.categoryId));
+  if (uncategorized.length > 0) {
+    blocks.push({
+      key: "sin-categoria",
+      title: "Sin categoría",
+      subtitle: blockSubtitle(uncategorized),
+      count: uncategorized.length,
+      children: uncategorized.map(renderWithDesigns),
+    });
+  }
+
   return (
     <div>
       <div className="mb-8 flex flex-wrap items-center justify-between gap-3">
@@ -151,14 +201,7 @@ export default async function AdminProductsPage() {
         <p className="font-body text-lg text-gold-dim">Todavía no cargaste ningún producto.</p>
       )}
 
-      <div className="space-y-3">
-        {topLevel.map((p) => (
-          <div key={p.id} className="space-y-3">
-            {renderProduct(p, false)}
-            {(designsByParent.get(p.id) ?? []).map((design) => renderProduct(design, true))}
-          </div>
-        ))}
-      </div>
+      {topLevel.length > 0 && <AdminBlocks blocks={blocks} storageKey="zn-admin-productos" noun="producto" nounPlural="productos" />}
     </div>
   );
 }
