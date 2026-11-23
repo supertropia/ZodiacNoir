@@ -15,6 +15,7 @@ export type HomeProduct = {
   cover: string | null;
   alt: string;
   isNew: boolean;
+  testimonials: { name: string; text: string; stars: number }[];
 };
 
 /** Pasa un producto de la tienda a lo mínimo que necesita la portada. */
@@ -35,6 +36,9 @@ export function toHomeProduct(p: ProductViewModel): HomeProduct {
     cover,
     alt: p.coverImageAlt || `Portada de ${p.title}`,
     isNew: p.isNew,
+    testimonials: (p.testimonials ?? [])
+      .filter((t) => t && typeof t.text === "string" && t.text.trim().length > 0)
+      .map((t) => ({ name: String(t.name ?? "").trim(), text: t.text.trim(), stars: Number(t.stars) || 0 })),
   };
 }
 
@@ -107,11 +111,10 @@ function Caption({ title, price, dark }: { title: string; price: string; dark?: 
   );
 }
 
-export function HomeHero({ products, starSlug }: { products: HomeProduct[]; starSlug: string | null }) {
-  const tiles = products.filter((p) => p.cover).slice(0, 3);
+export function HomeHero({ starSlug }: { starSlug: string | null }) {
   return (
     <section
-      className="px-4 pt-14 text-white sm:pt-[72px]"
+      className="px-4 pb-16 pt-14 text-white sm:pb-20 sm:pt-[72px]"
       style={{ backgroundColor: "#1B2A4A", backgroundImage: STARS }}
     >
       <div className="mx-auto max-w-[1232px]">
@@ -119,44 +122,23 @@ export function HomeHero({ products, starSlug }: { products: HomeProduct[]; star
           <span className="font-ui text-xs font-bold uppercase tracking-[0.24em] text-[#E5A93C]">{HOME_TEXTS.heroEyebrow}</span>
           <h1 className="font-display text-5xl leading-[1.04] text-white sm:text-6xl lg:text-[68px]">{HOME_TEXTS.heroTitle}</h1>
           <p className="max-w-[660px] font-body text-xl leading-relaxed text-[#D3D8E6]">{HOME_TEXTS.heroSubtitle}</p>
-        </div>
-
-        {tiles.length > 0 && (
-          <div className="-mb-[120px] mt-11 flex flex-wrap items-start justify-center gap-[22px]">
-            {tiles.map((p, i) => {
-              const wide = p.slug === starSlug;
-              return (
-                <Link
-                  key={p.slug}
-                  href={`/tienda/${p.slug}`}
-                  className={`focus-ring group flex min-w-[240px] flex-col gap-3.5 ${
-                    wide ? "flex-[1.9_1_520px]" : "flex-[1_1_250px]"
-                  }`}
-                >
-                  <div
-                    className="relative flex h-[410px] items-center justify-center overflow-hidden rounded-[28px] shadow-[0_24px_50px_rgba(0,0,0,0.35)]"
-                    style={{ background: wide ? "#26396A" : TILE_COLORS[i % TILE_COLORS.length] }}
-                  >
-                    {p.isNew && <NewTag />}
-                    {wide ? (
-                      <>
-                        {/* Fondo: la misma imagen, difuminada, para que no queden franjas vacías. */}
-                        {/* eslint-disable-next-line @next/next/no-img-element */}
-                        <img src={p.cover as string} alt="" aria-hidden="true" className="absolute inset-0 h-full w-full scale-110 object-cover opacity-70 blur-2xl" />
-                        {/* La imagen completa, sin recortar. */}
-                        {/* eslint-disable-next-line @next/next/no-img-element */}
-                        <img src={p.cover as string} alt={p.alt} className="relative h-full w-full object-contain" />
-                      </>
-                    ) : (
-                      <TiltBook src={p.cover as string} alt={p.alt} height={340} />
-                    )}
-                  </div>
-                  <Caption title={p.title} price={p.price} dark />
-                </Link>
-              );
-            })}
+          <div className="mt-2 flex w-full flex-col items-stretch justify-center gap-3 sm:w-auto sm:flex-row sm:gap-4">
+            <a
+              href={starSlug ? "#guia" : "/tienda"}
+              data-cta="hero-guia"
+              className="focus-ring inline-block rounded-full bg-[#D9694A] px-[30px] py-[15px] text-center font-ui text-sm font-bold uppercase tracking-[0.08em] text-[#101A33] transition hover:bg-[#E8805F]"
+            >
+              {starSlug ? HOME_TEXTS.heroCtaPrimary : HOME_TEXTS.heroCtaPrimaryNoGuide}
+            </a>
+            <a
+              href="#newsletter"
+              data-cta="hero-newsletter"
+              className="focus-ring inline-block rounded-full border border-white/60 px-[30px] py-[15px] text-center font-ui text-sm font-bold uppercase tracking-[0.08em] text-white transition hover:bg-white/10"
+            >
+              {HOME_TEXTS.heroCtaSecondary}
+            </a>
           </div>
-        )}
+        </div>
       </div>
     </section>
   );
@@ -172,9 +154,9 @@ function FormatIcon({ children }: { children: React.ReactNode }) {
   );
 }
 
-export function HomeFormatNote({ overlap }: { overlap: boolean }) {
+export function HomeFormatNote() {
   return (
-    <section id="productos" className={`scroll-mt-24 px-4 ${overlap ? "pt-[190px]" : "pt-10"}`}>
+    <section id="productos" className="mt-12 scroll-mt-24 px-4">
       <div className="mx-auto flex max-w-[1232px] flex-wrap items-center justify-between gap-7 rounded-[28px] border border-noir-line bg-noir-surface px-6 py-6 sm:px-8">
         <div className="flex flex-[1_1_320px] items-start gap-3.5">
           <FormatIcon>
@@ -196,20 +178,35 @@ export function HomeFormatNote({ overlap }: { overlap: boolean }) {
             <p className="mt-0.5 font-ui text-sm leading-normal text-gold-dim">{HOME_TEXTS.formatDigitalText}</p>
           </div>
         </div>
-        <Link
-          href="/tienda"
-          className="focus-ring inline-block rounded-full bg-[#D9694A] px-[30px] py-[15px] font-ui text-sm font-bold uppercase tracking-[0.08em] text-[#101A33] transition hover:bg-[#E8805F]"
-        >
-          Ver todos los ebooks
-        </Link>
       </div>
     </section>
   );
 }
 
-export function HomeStar({ product }: { product: HomeProduct }) {
+function Stars({ count }: { count: number }) {
+  if (count <= 0) return null;
   return (
-    <section className="mx-auto mt-[72px] max-w-[1232px] px-4">
+    <div className="mb-2 flex gap-0.5" aria-label={`${count} de 5 estrellas`}>
+      {Array.from({ length: 5 }).map((_, i) => (
+        <span key={i} className={i < count ? "text-[#E5A93C]" : "text-[#E5A93C]/25"}>
+          ★
+        </span>
+      ))}
+    </div>
+  );
+}
+
+/**
+ * Producto estrella: la Guía Astrológica 2027, grande y primero. Debajo lleva «Qué incluye», la ayuda ante errores
+ * y los testimonios reales del producto (los que cargas en Admin › Productos › Testimonios).
+ * Si todavía no hay testimonios, el público no ve ese bloque; la administración ve marcadores para completar.
+ */
+export function HomeStar({ product, isAdmin = false }: { product: HomeProduct; isAdmin?: boolean }) {
+  const real = product.testimonials.slice(0, 3);
+  const showPlaceholders = real.length === 0 && isAdmin;
+  const showProof = real.length > 0 || showPlaceholders;
+  return (
+    <section id="guia" className="mx-auto mt-14 max-w-[1232px] scroll-mt-24 px-4 sm:mt-16">
       <div
         className="flex flex-wrap overflow-hidden rounded-[36px] text-white"
         style={{ background: "linear-gradient(120deg, #1B2A4A, #3B5C94)" }}
@@ -221,11 +218,12 @@ export function HomeStar({ product }: { product: HomeProduct }) {
           <div className="mt-1.5 flex flex-wrap items-center gap-[22px]">
             <Link
               href={`/tienda/${product.slug}`}
-              className="focus-ring inline-block rounded-full bg-[#D9694A] px-[30px] py-[15px] font-ui text-sm font-bold uppercase tracking-[0.08em] text-[#101A33] transition hover:bg-[#E8805F]"
+              data-cta="guia-quiero"
+              className="focus-ring inline-block rounded-full bg-[#D9694A] px-[34px] py-[17px] font-ui text-sm font-bold uppercase tracking-[0.08em] text-[#101A33] transition hover:bg-[#E8805F]"
             >
               {HOME_TEXTS.starCta}
             </Link>
-            {product.price && <span className="font-ui text-2xl font-bold text-white">{product.price}</span>}
+            {product.price && <span className="font-ui text-3xl font-bold text-white">{product.price}</span>}
           </div>
           <span className="font-ui text-[13px] text-[#D3D8E6]">{HOME_TEXTS.starNote}</span>
         </div>
@@ -234,9 +232,63 @@ export function HomeStar({ product }: { product: HomeProduct }) {
           <img
             src={GUIA_POSTER}
             alt={`Portada de ${product.title}`}
-            className="max-h-[430px] max-w-full rounded-[14px] object-contain shadow-[0_24px_50px_rgba(0,0,0,0.45)]"
+            className="max-h-[470px] max-w-full rounded-[14px] object-contain shadow-[0_24px_50px_rgba(0,0,0,0.45)]"
           />
         </div>
+      </div>
+
+      <div className="mt-6 flex flex-wrap gap-6">
+        <div className="flex flex-[1_1_420px] flex-col gap-3.5 rounded-[28px] border border-noir-line bg-noir-surface p-7 sm:p-8">
+          <h3 className="font-display text-2xl text-gold-pale">{HOME_TEXTS.starIncludesTitle}</h3>
+          <ul className="flex flex-col gap-2.5">
+            {HOME_TEXTS.starIncludes.map((item) => (
+              <li key={item} className="flex gap-2.5 font-ui text-[15px] leading-normal text-gold-pale">
+                <span aria-hidden="true" className="font-bold text-[#D9694A]">
+                  ✓
+                </span>
+                <span>{item}</span>
+              </li>
+            ))}
+          </ul>
+          <p className="mt-1 border-t border-noir-line pt-3.5 font-ui text-sm leading-relaxed text-gold-dim">
+            {HOME_TEXTS.starHelp}{" "}
+            <Link href="/contacto" className="font-bold text-gold hover:text-gold-bright">
+              {HOME_TEXTS.starHelpLink} →
+            </Link>
+          </p>
+        </div>
+
+        {showProof && (
+          <div className="flex flex-[1_1_420px] flex-col gap-3.5 rounded-[28px] border border-noir-line bg-noir-surface p-7 sm:p-8">
+            <h3 className="font-display text-2xl text-gold-pale">{HOME_TEXTS.starProofTitle}</h3>
+            {showPlaceholders && (
+              <p className="rounded-xl bg-[#F3DDB0] px-3.5 py-2.5 font-ui text-xs leading-relaxed text-[#6B4300]">
+                Solo lo ves tú (administración). Para reemplazar estos marcadores, carga los testimonios reales en Admin › Productos ›
+                esta guía › Testimonios. Mientras no haya testimonios reales, el público no ve este bloque.
+              </p>
+            )}
+            <div className="flex flex-col gap-3">
+              {showPlaceholders
+                ? [1, 2, 3].map((n) => (
+                    <figure key={n} className="rounded-2xl border border-dashed border-gold/50 p-4">
+                      <blockquote className="font-body text-base italic leading-relaxed text-gold-dim">
+                        [TESTIMONIO REAL {n}]
+                      </blockquote>
+                      <figcaption className="mt-2 font-ui text-sm text-gold-dim">[NOMBRE O INICIALES {n}]</figcaption>
+                    </figure>
+                  ))
+                : real.map((t, i) => (
+                    <figure key={`${t.name}-${i}`} className="rounded-2xl border border-noir-line bg-white/60 p-4">
+                      <Stars count={t.stars} />
+                      <blockquote className="font-body text-base italic leading-relaxed text-gold-pale">
+                        &ldquo;{t.text}&rdquo;
+                      </blockquote>
+                      {t.name && <figcaption className="mt-2 font-ui text-sm font-bold text-gold-pale">{t.name}</figcaption>}
+                    </figure>
+                  ))}
+            </div>
+          </div>
+        )}
       </div>
     </section>
   );
@@ -277,11 +329,20 @@ export function HomeBooks({ products }: { products: HomeProduct[] }) {
           </Link>
         ))}
       </div>
+      <div className="mt-8 text-center">
+        <Link
+          href="/tienda"
+          data-cta="productos-todos"
+          className="focus-ring inline-block rounded-full border-2 border-[#1B2A4A] px-[30px] py-[13px] font-ui text-sm font-bold uppercase tracking-[0.08em] text-[#1B2A4A] transition hover:bg-[#1B2A4A] hover:text-[#F6EFE4]"
+        >
+          {HOME_TEXTS.booksAll}
+        </Link>
+      </div>
     </section>
   );
 }
 
-export function HomeLecturas({ services }: { services: ReadingService[] }) {
+export function HomeLecturas({ services, memberDiscount = false }: { services: ReadingService[]; memberDiscount?: boolean }) {
   const items = services.slice(0, 3);
   if (items.length === 0) return null;
   return (
@@ -331,7 +392,7 @@ export function HomeLecturas({ services }: { services: ReadingService[] }) {
       </div>
 
       <ul className="mt-[22px] flex flex-wrap gap-x-7 gap-y-2.5 font-ui text-sm text-gold-dim">
-        {HOME_TEXTS.lecturasChecks.map((c) => (
+        {(memberDiscount ? [...HOME_TEXTS.lecturasChecks, HOME_TEXTS.lecturasMemberCheck] : HOME_TEXTS.lecturasChecks).map((c) => (
           <li key={c}>✓ {c}</li>
         ))}
       </ul>
@@ -387,7 +448,17 @@ export function HomeComunidad() {
   );
 }
 
-export function HomeJoin({ planPrice }: { planPrice: string | null }) {
+export function HomeJoin({
+  planPrice,
+  bullets,
+  giftSigns,
+}: {
+  planPrice: string | null;
+  bullets: string[];
+  /** Signos que ya tienen adelanto cargado. Si está vacío, no se ofrece el regalo. */
+  giftSigns: { slug: string; name: string }[];
+}) {
+  const gift = giftSigns.length > 0;
   return (
     <section id="newsletter" className="mx-auto mt-20 max-w-[1232px] scroll-mt-24 px-4" aria-labelledby="home-sumate">
       <div className="mx-auto mb-[30px] max-w-[680px] text-center">
@@ -401,13 +472,22 @@ export function HomeJoin({ planPrice }: { planPrice: string | null }) {
         <div className="flex flex-[1_1_420px] flex-col gap-4 rounded-[32px] border border-noir-line bg-noir-surface p-8 sm:p-10">
           <div>
             <span className="inline-block rounded-full bg-[#F3DDB0] px-3 py-1 font-ui text-[11px] font-bold uppercase tracking-[0.12em] text-[#6B4300]">
-              {HOME_TEXTS.newsletterChip}
+              {gift ? HOME_TEXTS.giftChip : HOME_TEXTS.newsletterChip}
             </span>
           </div>
-          <h3 className="font-display text-[30px] leading-[1.15] text-gold-pale">{HOME_TEXTS.newsletterTitle}</h3>
-          <p className="font-body text-base leading-relaxed text-gold-dim">{HOME_TEXTS.newsletterText}</p>
+          <h3 className="font-display text-[30px] leading-[1.15] text-gold-pale">
+            {gift ? HOME_TEXTS.giftTitle : HOME_TEXTS.newsletterTitle}
+          </h3>
+          <p className="font-body text-base leading-relaxed text-gold-dim">
+            {gift ? HOME_TEXTS.giftText : HOME_TEXTS.newsletterText}
+          </p>
           <div className="mt-1.5">
-            <HomeSubscribeForm id="home-sumate-email" button={HOME_TEXTS.newsletterButton} variant="light" />
+            <HomeSubscribeForm
+              id="home-sumate-email"
+              button={gift ? HOME_TEXTS.giftButton : HOME_TEXTS.newsletterButton}
+              variant="light"
+              signs={gift ? giftSigns : undefined}
+            />
           </div>
           <span className="font-ui text-[13px] text-gold-dim">{HOME_TEXTS.newsletterNote}</span>
         </div>
@@ -421,7 +501,7 @@ export function HomeJoin({ planPrice }: { planPrice: string | null }) {
           <h3 className="font-display text-[30px] leading-[1.15] text-white">{HOME_TEXTS.memberTitle}</h3>
           <p className="font-body text-base leading-relaxed text-[#D3D8E6]">{HOME_TEXTS.memberText}</p>
           <ul className="flex flex-col gap-2.5">
-            {HOME_TEXTS.memberBullets.map((b) => (
+            {bullets.map((b) => (
               <li key={b} className="flex gap-2.5 font-ui text-[15px] leading-normal text-[#D3D8E6]">
                 <span aria-hidden="true" className="font-bold text-[#E5A93C]">
                   ✓
