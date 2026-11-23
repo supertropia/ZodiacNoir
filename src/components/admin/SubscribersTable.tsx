@@ -10,12 +10,18 @@ export type SubscriberRow = {
   unsubscribedAt: string | null;
   /** Etiqueta del origen ya escrita en español, por ejemplo "YouTube". */
   sourceLabel: string;
-  /** true = llegó por interés en un producto (pidió una muestra gratis); false = solo está suscripto al newsletter. */
-  productInterest: boolean;
+  /** "producto" = pidió una muestra gratis de un producto; "regalo" = pidió una guía o regalo gratis; "newsletter" = solo se suscribió al newsletter. */
+  kind: "newsletter" | "producto" | "regalo";
+};
+
+const KIND_LABELS: Record<SubscriberRow["kind"], string> = {
+  newsletter: "Solo newsletter",
+  producto: "Interés en producto",
+  regalo: "Interés en guía gratuita",
 };
 
 type StatusFilter = "todos" | "activos" | "bajas" | "nuevos7" | "nuevos30";
-type KindFilter = "" | "newsletter" | "producto";
+type KindFilter = "" | SubscriberRow["kind"];
 
 const DAY_MS = 24 * 60 * 60 * 1000;
 const PAGE_SIZE = 50;
@@ -59,8 +65,7 @@ export function SubscribersTable({ rows, truncated }: { rows: SubscriberRow[]; t
       if (status === "bajas" && !r.unsubscribedAt) return false;
       if (status === "nuevos7" && now - created > 7 * DAY_MS) return false;
       if (status === "nuevos30" && now - created > 30 * DAY_MS) return false;
-      if (kind === "newsletter" && r.productInterest) return false;
-      if (kind === "producto" && !r.productInterest) return false;
+      if (kind && r.kind !== kind) return false;
       if (source && r.sourceLabel !== source) return false;
       if (q && !r.email.toLowerCase().includes(q)) return false;
       return true;
@@ -78,7 +83,7 @@ export function SubscribersTable({ rows, truncated }: { rows: SubscriberRow[]; t
       lines.push(
         [
           r.email,
-          r.productInterest ? "Interés en un producto" : "Solo newsletter",
+          KIND_LABELS[r.kind],
           r.unsubscribedAt ? "Baja" : "Activo",
           formatDate(r.createdAt),
           formatDate(r.unsubscribedAt),
@@ -140,6 +145,7 @@ export function SubscribersTable({ rows, truncated }: { rows: SubscriberRow[]; t
             <option value="">Todos</option>
             <option value="newsletter">Solo newsletter (gratis)</option>
             <option value="producto">Interés en un producto (pidieron muestra)</option>
+            <option value="regalo">Interés en una guía gratuita (pidieron un regalo)</option>
           </select>
         </label>
         <label className="block font-ui text-xs text-gold-dim">
@@ -215,15 +221,17 @@ export function SubscribersTable({ rows, truncated }: { rows: SubscriberRow[]; t
                 <tr key={r.email} className="border-t border-gold/15 text-gold-pale">
                   <td className="break-all py-2 pr-4">{r.email}</td>
                   <td className="py-2 pr-4">
-                    {r.productInterest ? (
-                      <span className="whitespace-nowrap rounded-full border border-[#D9694A]/60 bg-[#D9694A]/10 px-2 py-0.5 text-xs text-[#A4452B]">
-                        Interés en producto
-                      </span>
-                    ) : (
-                      <span className="whitespace-nowrap rounded-full border border-gold/30 px-2 py-0.5 text-xs text-gold-dim">
-                        Solo newsletter
-                      </span>
-                    )}
+                    <span
+                      className={`whitespace-nowrap rounded-full border px-2 py-0.5 text-xs ${
+                        r.kind === "producto"
+                          ? "border-[#D9694A]/60 bg-[#D9694A]/10 text-[#A4452B]"
+                          : r.kind === "regalo"
+                            ? "border-[#E5A93C]/70 bg-[#E5A93C]/15 text-[#6B4300]"
+                            : "border-gold/30 text-gold-dim"
+                      }`}
+                    >
+                      {KIND_LABELS[r.kind]}
+                    </span>
                   </td>
                   <td className="py-2 pr-4">
                     {r.unsubscribedAt ? (
