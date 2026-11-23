@@ -19,6 +19,7 @@ const SOURCE_LABELS: Record<string, string> = {
   "web-newsletter": "Página /newsletter (sin etiqueta)",
   "web-otra": "Otras páginas del sitio",
   "muestra-producto": "Muestra gratis de un producto",
+  regalo: "Regalo gratis (página de captación)",
   "": "Anteriores a este registro",
 };
 
