@@ -31,7 +31,7 @@ export async function PUT(req: Request, { params }: { params: { id: string } }) 
       coverImage, coverImagePosition,
       heroImage, heroImagePosition,
       galleryImages, contentHighlights, testimonials, audienceText,
-      salesCount, fileUrl, videoUrl, published,
+      salesCount, fileUrl, videoUrl, sampleUrl, published,
     } = body;
 
     const current = await prisma.product.findUnique({ where: { id: params.id } });
@@ -85,6 +85,11 @@ export async function PUT(req: Request, { params }: { params: { id: string } }) 
       return NextResponse.json({ error: "La dirección del video no es válida." }, { status: 400 });
     }
 
+    const sample = parseOptionalUrl(sampleUrl);
+    if (!sample.ok) {
+      return NextResponse.json({ error: "La dirección del PDF de muestra no es válida." }, { status: 400 });
+    }
+
     if (finalSlug !== current.slug) {
       const clashing = await prisma.product.findUnique({ where: { slug: finalSlug } });
       if (clashing) return NextResponse.json({ error: "Ya existe otro producto con ese slug." }, { status: 409 });
@@ -117,6 +122,7 @@ export async function PUT(req: Request, { params }: { params: { id: string } }) 
         salesCount: Number.isFinite(salesCount) ? salesCount : null,
         fileUrl: isCollection ? null : fileUrl || null,
         ...(videoUrl === undefined ? {} : { videoUrl: video.url }),
+        ...(sampleUrl === undefined ? {} : { sampleUrl: sample.url }),
         ...seo.data,
         published: Boolean(published),
       },
