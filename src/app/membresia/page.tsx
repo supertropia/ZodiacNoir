@@ -8,16 +8,27 @@ import { getUsdArsQuote, usdToArs } from "@/lib/exchange-rate";
 import { getPaypalVisibility } from "@/lib/paypal-access";
 import { MembershipCheckoutButton } from "@/components/membership/MembershipCheckoutButton";
 import { pageMetadata } from "@/lib/page-seo";
+import { getReadingsEnabled } from "@/lib/site-settings";
+import { isPageLive } from "@/lib/page-visibility";
 
 export async function generateMetadata() {
   return pageMetadata("membresia", {
     title: "Membresía",
-    description: "Sumate a Zodiac Noir Plus: artículos exclusivos y acceso a los tránsitos de la semana.",
+    description: "Súmate a Zodiac Noir Plus: artículos exclusivos y acceso a los tránsitos de la semana.",
     alternates: { canonical: "/membresia" },
   });
 }
 
 export const dynamic = "force-dynamic";
+
+/** Si un beneficio promete algo que todavía no está abierto (comunidad o lecturas), se marca como «Próximamente». */
+function honestBenefit(text: string, open: { community: boolean; readings: boolean }): string {
+  const t = text.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
+  if (/\bproximamente\b/.test(t)) return text;
+  if (!open.community && /comunidad/.test(t)) return `${text} · Próximamente`;
+  if (!open.readings && /lectura/.test(t)) return `${text} · Próximamente`;
+  return text;
+}
 
 export default async function MembresiaPage() {
   const session = await getServerSession(authOptions);
@@ -26,6 +37,7 @@ export default async function MembresiaPage() {
   const plans = await prisma.membershipPlan.findMany({ orderBy: { createdAt: "asc" } });
   const paypal = await getPaypalVisibility();
   const quote = await getUsdArsQuote().catch(() => null);
+  const open = { community: await isPageLive("comunidad"), readings: await getReadingsEnabled() };
 
   return (
     <div className="mx-auto max-w-5xl px-5 py-16">
@@ -33,12 +45,12 @@ export default async function MembresiaPage() {
       <h1 className="mt-2 font-display text-4xl text-gold-pale">Zodiac Noir Plus</h1>
       <p className="mt-4 max-w-2xl font-body text-lg text-gold-pale/85">
         Lectura completa de los artículos premium y acceso exclusivo a los tránsitos de la semana.
-        Cancelás cuando quieras.
+        Puedes cancelar cuando quieras.
       </p>
 
       {isMember && (
         <div className="mt-6 rounded-xl border border-gold/30 bg-gold/10 px-5 py-4 font-ui text-sm text-gold">
-          Ya sos miembro de Zodiac Noir Plus. Gracias por tu apoyo
+          Ya eres miembro de Zodiac Noir Plus. Gracias por tu apoyo
         </div>
       )}
 
@@ -54,7 +66,7 @@ export default async function MembresiaPage() {
             email: email ?? undefined,
             redirectPath: "/membresia?bienvenido=1",
           });
-          const benefits = plan.benefits.split("|").filter(Boolean);
+          const benefits = plan.benefits.split("|").filter(Boolean).map((b: string) => honestBenefit(b, open));
           const lemonLinkClass =
             "focus-ring inline-block w-full rounded-full border border-gold/40 px-6 py-3 text-center font-ui text-sm font-medium uppercase tracking-wide text-gold transition hover:bg-gold/10";
 
