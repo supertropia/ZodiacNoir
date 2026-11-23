@@ -1,6 +1,8 @@
 import { NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { validateEmail } from "@/lib/email-validation";
+import { getSign } from "@/data/signs";
+import { guiaMuestraUrl } from "@/lib/guia-muestra";
 import { isResendConfigured, syncContactToResend } from "@/lib/resend-contacts";
 import {
   buildSampleEmail,
@@ -29,7 +31,7 @@ const MAX_PRODUCTS_PER_DAY = 5; // por correo
  */
 export async function POST(req: Request) {
   try {
-    const body = (await req.json().catch(() => ({}))) as { email?: unknown; name?: unknown; slug?: unknown; website?: unknown };
+    const body = (await req.json().catch(() => ({}))) as { email?: unknown; name?: unknown; slug?: unknown; sign?: unknown; website?: unknown };
 
     // Campo trampa para robots: las personas no lo ven ni lo completan.
     if (typeof body.website === "string" && body.website.trim() !== "") {
@@ -62,6 +64,21 @@ export async function POST(req: Request) {
         landingTitle = parent.title;
       }
     }
+    // Guía Astrológica 2027: el adelanto es el de cada signo (se carga en Admin › Adelantos de la guía).
+    const isGuia = /gu[ií]a/i.test(product.title) && /2027/.test(product.title);
+    if (isGuia) {
+      const sign = typeof body.sign === "string" ? getSign(body.sign.slice(0, 60)) : undefined;
+      if (sign) {
+        const adelanto = await guiaMuestraUrl(sign.slug);
+        if (!adelanto) {
+          return NextResponse.json({ error: "El adelanto de ese signo todavía no está disponible." }, { status: 404 });
+        }
+        sampleUrl = adelanto;
+        landingTitle = `${landingTitle} (${sign.name})`;
+      } else if (!sampleUrl) {
+        return NextResponse.json({ error: "Elige tu signo para recibir tu adelanto." }, { status: 400 });
+      }
+    }
     if (!sampleUrl) {
       return NextResponse.json({ error: "La muestra de este producto todavía no está disponible." }, { status: 404 });
     }
@@ -69,7 +86,11 @@ export async function POST(req: Request) {
     // Freno básico contra abusos: pocas muestras por día por correo y sin reenvíos seguidos de la misma.
     const now = new Date();
     const existingRequest = await prisma.sampleRequest.findUnique({ where: { email_productId: { email, productId: product.id } } });
-    if (existingRequest?.sampleSentAt && now.getTime() - existingRequest.sampleSentAt.getTime() < RESEND_COOLDOWN_MS) {
+    if (
+      existingRequest?.sampleSentAt &&
+      existingRequest.productTitle === landingTitle &&
+      now.getTime() - existingRequest.sampleSentAt.getTime() < RESEND_COOLDOWN_MS
+    ) {
       return NextResponse.json({ ok: true, already: true });
     }
     const today = await prisma.sampleRequest.count({
