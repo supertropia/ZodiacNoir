@@ -152,6 +152,9 @@ model Product {
   fileUrl              String?
   // Video de presentación del producto: se sube desde el panel (Vercel Blob) y se muestra en la ficha pública.
   videoUrl             String?
+  // PDF de MUESTRA gratis (primeras páginas o páginas elegidas). Se envía por correo a quien lo pide en la ficha.
+  // Nunca se muestra su dirección en la página pública: solo llega por correo.
+  sampleUrl            String?
   // --- SEO (todos opcionales: si están vacíos, la web usa el título y la descripción del producto) ---
   // Título que aparece en Google y en la pestaña del navegador (ideal: hasta ~60 caracteres).
   metaTitle            String?
@@ -595,4 +598,31 @@ model SignContent {
   faq               Json      @default("[]")
   createdAt         DateTime  @default(now())
   updatedAt         DateTime  @updatedAt
+}
+
+// Pedidos de muestra gratis de un producto. Cada pedido deja la persona también en la lista del newsletter
+// (tabla Subscriber, origen «muestra-producto»), así las bajas se ven en un solo lugar.
+// Un mismo correo puede pedir la muestra de varios productos; por producto hay un solo registro.
+model SampleRequest {
+  id              String    @id @default(cuid())
+  email           String
+  // Nombre con el que la persona pidió la muestra (así se la saluda en los correos).
+  name            String?
+  productId       String
+  // Nombre y dirección del producto al momento del pedido (quedan aunque después se renombre o se borre).
+  productTitle    String
+  productSlug     String
+  requestCount    Int       @default(1)
+  createdAt       DateTime  @default(now())
+  // Última vez que se envió la muestra por correo (vacío si el envío falló).
+  sampleSentAt    DateTime?
+  // Cuándo corresponde el correo de seguimiento (2 días después del primer pedido).
+  followUpDueAt   DateTime
+  followUpSentAt  DateTime?
+  // Motivo por el que NO se envió el seguimiento: "baja" (se dio de baja del newsletter), "compro" o "vencido".
+  followUpSkipped String?
+
+  @@unique([email, productId])
+  @@index([createdAt])
+  @@index([followUpDueAt])
 }
