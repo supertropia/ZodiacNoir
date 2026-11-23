@@ -1,5 +1,6 @@
 "use client";
 
+import { SampleRequestForm } from "@/components/store/SampleRequestForm";
 import Link from "next/link";
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode, type RefObject } from "react";
 import { ShareButtons } from "@/components/ShareButtons";
@@ -979,6 +980,8 @@ function SingleProduct({ product, titleAs = "h2", shareUrl, pageHref, onClose, o
 
           <BuyPanel product={product} />
 
+          {product.hasSample && <SampleRequestForm slug={product.slug} title={product.title} />}
+
           <GallerySection images={product.galleryImages} title={product.title} Heading={SectionTag} compact />
           {product.contentHighlights.length > 0 && <ReceiveButton />}
         </div>
@@ -1238,6 +1241,9 @@ function CollectionProduct({
                 </div>
               )}
               <BuyPanel product={buyProduct} showReview={false} variant="tight" />
+              {buyProduct.hasSample && (
+                <SampleRequestForm slug={buyDesign ? buyDesign.slug : product.slug} title={product.title} />
+              )}
             </div>
           )}
         </div>
