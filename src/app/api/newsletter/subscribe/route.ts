@@ -8,6 +8,9 @@ import {
   unsubscribeUrl,
 } from "@/lib/newsletter";
 import { isResendConfigured, syncContactToResend } from "@/lib/resend-contacts";
+import { classifyTraffic } from "@/lib/traffic-sources";
+import { guiaMuestraUrl } from "@/lib/guia-muestra";
+import { getSign } from "@/data/signs";
 
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
@@ -18,10 +21,19 @@ Vas a recibir las próximas lunaciones, eclipses y aspectos planetarios antes qu
 Puedes darte de baja cuando quieras desde el enlace que aparece al final de cada correo.`;
 
 /**
- * Averigua de dónde viene la suscripción a partir de la página desde la que se envió el formulario (cabecera Referer).
- * Si el enlace traía ?utm_source=youtube (o instagram, etc.) se guarda esa etiqueta; si no, la parte del sitio.
+ * Averigua de dónde viene la suscripción. Primero mira la fuente de la visita que envía el formulario
+ * (el utm_source del link con el que entró la persona, o el sitio de origen: YouTube, Instagram, newsletter…);
+ * si no hay, usa la página desde la que se envió el formulario (cabecera Referer).
  */
-function detectSource(req: Request): string {
+function detectSource(req: Request, body: { utm?: unknown; ref?: unknown }): string {
+  const utmBody = typeof body.utm === "string" ? body.utm.toLowerCase().replace(/[^a-z0-9_-]/g, "").slice(0, 30) : "";
+  if (utmBody) return utmBody;
+  const refBody = typeof body.ref === "string" ? body.ref.slice(0, 120) : "";
+  if (refBody) {
+    const key = classifyTraffic({ referrerHost: refBody });
+    if (key !== "directo" && key !== "otros") return key;
+  }
+
   const referer = req.headers.get("referer");
   if (!referer) return "web-otra";
   try {
@@ -39,10 +51,11 @@ function detectSource(req: Request): string {
 
 export async function POST(req: Request) {
   try {
-    const { email } = await req.json();
+    const body = await req.json();
+    const { email } = body as { email?: unknown };
 
     if (typeof email !== "string" || !EMAIL_RE.test(email)) {
-      return NextResponse.json({ error: "Ingresá un email válido." }, { status: 400 });
+      return NextResponse.json({ error: "Ingresa un email válido." }, { status: 400 });
     }
 
     const existing = await prisma.subscriber.findUnique({ where: { email } });
@@ -52,7 +65,7 @@ export async function POST(req: Request) {
     const subscriber = await prisma.subscriber.upsert({
       where: { email },
       update: { unsubscribedAt: null },
-      create: { email, source: detectSource(req) },
+      create: { email, source: detectSource(req, body) },
     });
 
     // El contacto también queda en Resend (para los envíos desde su panel). Si falla, la suscripción igual se guarda.
@@ -61,17 +74,26 @@ export async function POST(req: Request) {
       if (!synced.ok) console.error("No se pudo copiar el suscriptor a Resend:", synced.error);
     }
 
-    // Correo de bienvenida solo para suscripciones nuevas o reactivadas (requiere RESEND_API_KEY).
-    if (process.env.RESEND_API_KEY && !wasActive) {
+    // Regalo de bienvenida: el adelanto (primeras páginas) del signo elegido (solo si ese adelanto ya está cargado en Admin › Adelantos de la guía).
+    const sign = typeof body.sign === "string" ? getSign(body.sign) : undefined;
+    const sampleUrl = sign ? await guiaMuestraUrl(sign.slug) : null;
+    const giftText =
+      sign && sampleUrl
+        ? `Aquí tienes el adelanto de ${sign.name} de la Guía Astrológica 2027, como te prometimos:\n\n${sampleUrl}\n\nEs una muestra de las primeras páginas. Si te gusta, la guía completa tiene 311 páginas con el año explicado signo por signo y mes a mes: https://zodiacnoirweb.com/tienda`
+        : null;
+
+    // Correo de bienvenida para suscripciones nuevas o reactivadas, y el adelanto para quien lo pidió (requiere RESEND_API_KEY).
+    if (process.env.RESEND_API_KEY && (!wasActive || giftText)) {
       try {
+        const text = giftText ? (wasActive ? giftText : `${WELCOME_TEXT}\n\n${giftText}`) : WELCOME_TEXT;
         const { Resend } = await import("resend");
         const resend = new Resend(process.env.RESEND_API_KEY);
         await resend.emails.send({
           from: process.env.NEWSLETTER_FROM || "Zodiac Noir <onboarding@resend.dev>",
           to: email,
-          subject: "Bienvenido/a a Zodiac Noir",
-          html: buildNewsletterHtml(textToEmailHtml(WELCOME_TEXT), subscriber.unsubscribeToken),
-          text: textToPlain(WELCOME_TEXT, subscriber.unsubscribeToken),
+          subject: giftText && sign ? `Tu adelanto de ${sign.name} · Guía Astrológica 2027` : "Bienvenido/a a Zodiac Noir",
+          html: buildNewsletterHtml(textToEmailHtml(text), subscriber.unsubscribeToken),
+          text: textToPlain(text, subscriber.unsubscribeToken),
           headers: {
             "List-Unsubscribe": `<${oneClickUnsubscribeUrl(subscriber.unsubscribeToken)}>, <${unsubscribeUrl(subscriber.unsubscribeToken)}>`,
             "List-Unsubscribe-Post": "List-Unsubscribe=One-Click",
@@ -83,7 +105,7 @@ export async function POST(req: Request) {
       }
     }
 
-    return NextResponse.json({ ok: true, subscriber: { email: subscriber.email } });
+    return NextResponse.json({ ok: true, gift: Boolean(giftText), subscriber: { email: subscriber.email } });
   } catch (error) {
     console.error("Error en /api/newsletter/subscribe:", error);
     return NextResponse.json({ error: "No pudimos procesar la suscripción." }, { status: 500 });
