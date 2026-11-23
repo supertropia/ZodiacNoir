@@ -25,10 +25,9 @@ import { buildTableOfContents } from "@/lib/toc";
 import { getCategoryLabel } from "@/lib/categories";
 import { isArticleLive, livePublicationFilter, PUBLICATION_TIME_ZONE } from "@/lib/publication";
 import { buildArticleJsonLd, parseFaq, serializeJsonLd } from "@/lib/seo";
-import { NextStep, type NextStepProduct } from "@/components/NextStep";
-import { findGuiaProduct } from "@/lib/guia";
+import { NextStep } from "@/components/NextStep";
+import { resolveNextStepProduct } from "@/lib/next-step-product";
 import { splitAtMiddleHeading } from "@/lib/article-split";
-import { formatUsdAmount } from "@/lib/pricing";
 
 export const dynamic = "force-dynamic";
 
@@ -157,18 +156,8 @@ export default async function ArticlePage({ params }: { params: { slug: string }
         })
       );
 
-  // Producto del bloque «Siguiente paso»: el destacado del artículo (si está publicado) o, si no, la Guía Astrológica 2027.
-  let nextStepProduct: NextStepProduct | null = null;
-  if (article.featuredProduct && article.featuredProduct.published) {
-    const fp = article.featuredProduct;
-    nextStepProduct = {
-      slug: fp.slug,
-      title: fp.title,
-      price: fp.priceUsd && fp.priceUsd > 0 ? formatUsdAmount(fp.priceUsd) : null,
-    };
-  } else {
-    nextStepProduct = await findGuiaProduct();
-  }
+  // Producto del bloque «Siguiente paso»: el destacado del artículo, o el que se elija en Admin › Bloque «Siguiente paso» (por defecto, la Guía 2027).
+  const nextStepProduct = await resolveNextStepProduct(article.featuredProduct);
   const split = isLocked ? null : splitAtMiddleHeading(renderHtml);
 
   const date = new Date(article.publishedAt ?? article.createdAt).toLocaleDateString("es-AR", {
