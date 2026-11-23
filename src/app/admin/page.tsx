@@ -8,6 +8,7 @@ import { isNoTrackDevice } from "@/lib/no-track";
 import { TrackedLinkMenu } from "@/components/admin/TrackedLinkMenu";
 import { ShareLinkCard } from "@/components/admin/ShareLinkCard";
 import { BlogStatsPanel, type BlogStatsRow } from "@/components/admin/BlogStatsPanel";
+import { AdminBlocks, type AdminBlock } from "@/components/admin/AdminBlocks";
 
 export const dynamic = "force-dynamic";
 
@@ -27,6 +28,18 @@ const STATUS_STYLES = {
 } as const;
 
 const NUMBER_FORMAT = new Intl.NumberFormat("es-AR");
+
+// Mes y año de cada artículo según la hora de Argentina (para armar los bloques por mes).
+const AR_ZONE = "America/Argentina/Buenos_Aires";
+const MONTH_PARTS = new Intl.DateTimeFormat("es-AR", { timeZone: AR_ZONE, month: "long", year: "numeric" });
+const MONTH_KEY = new Intl.DateTimeFormat("en-CA", { timeZone: AR_ZONE, year: "numeric", month: "2-digit" });
+
+function monthTitle(date: Date): string {
+  const parts = MONTH_PARTS.formatToParts(date);
+  const month = parts.find((p) => p.type === "month")?.value ?? "";
+  const year = parts.find((p) => p.type === "year")?.value ?? "";
+  return `${month.charAt(0).toUpperCase()}${month.slice(1)} ${year}`.trim();
+}
 
 function ArticleRow({
   article,
@@ -123,6 +136,37 @@ export default async function AdminDashboard({
       if (aDraft) return b.updatedAt.getTime() - a.updatedAt.getTime();
       return (b.publishedAt?.getTime() ?? 0) - (a.publishedAt?.getTime() ?? 0);
     });
+
+  // Bloques: primero los borradores y después un bloque por mes y año (del más reciente al más antiguo).
+  // Dentro de cada mes, los artículos van del más reciente al más viejo (ya vienen ordenados así).
+  const blocks: AdminBlock[] = [];
+  const drafts = rest.filter((a) => getPublicationStatus(a, now) === "draft");
+  if (drafts.length > 0) {
+    blocks.push({
+      key: "borradores",
+      title: "Borradores",
+      subtitle: "sin publicar",
+      count: drafts.length,
+      children: drafts.map((a) => <ArticleRow key={a.id} article={a} now={now} stats={viewStats.get(a.id)} />),
+    });
+  }
+  const months = new Map<string, { title: string; items: typeof rest }>();
+  for (const a of rest) {
+    if (getPublicationStatus(a, now) === "draft") continue;
+    const key = a.publishedAt ? MONTH_KEY.format(a.publishedAt) : "sin-fecha";
+    const title = a.publishedAt ? monthTitle(a.publishedAt) : "Sin fecha";
+    const group = months.get(key) ?? { title, items: [] };
+    group.items.push(a);
+    months.set(key, group);
+  }
+  Array.from(months.entries()).forEach(([key, group]) => {
+    blocks.push({
+      key,
+      title: group.title,
+      count: group.items.length,
+      children: group.items.map((a) => <ArticleRow key={a.id} article={a} now={now} stats={viewStats.get(a.id)} />),
+    });
+  });
 
   // Confirmación del último guardado: se arma con lo que realmente hay en la base de datos.
   const savedId = typeof searchParams?.guardado === "string" ? searchParams.guardado : "";
@@ -238,15 +282,12 @@ export default async function AdminDashboard({
         </div>
       </details>
 
-      {scheduled.length > 0 && rest.length > 0 && (
-        <h2 className="mb-4 font-display text-xl text-gold-pale">Resto de los artículos</h2>
+      {rest.length > 0 && (
+        <>
+          <h2 className="mb-4 font-display text-xl text-gold-pale">Todos los artículos, por mes</h2>
+          <AdminBlocks blocks={blocks} storageKey="zn-admin-articulos" noun="artículo" nounPlural="artículos" />
+        </>
       )}
-
-      <div className="space-y-3">
-        {rest.map((a) => (
-          <ArticleRow key={a.id} article={a} now={now} stats={viewStats.get(a.id)} />
-        ))}
-      </div>
     </div>
   );
 }
