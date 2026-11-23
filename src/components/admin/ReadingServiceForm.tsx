@@ -295,7 +295,7 @@ export function ReadingServiceForm({ initial }: { initial?: ReadingServiceFormVa
         id="imagenes"
         eyebrow="Paso 4"
         title="Imágenes y ejemplo de muestra"
-        help="La portada y las imágenes de muestra se ven en la tarjeta. Las páginas del ejemplo se abren con el botón «Ver un ejemplo de muestra»."
+        help="La portada y las imágenes de muestra se ven en la tarjeta. Las páginas del ejemplo se abren con el botón «Ver informe de ejemplo»."
       >
         <div className="space-y-7 p-5 sm:p-6">
           <div>
