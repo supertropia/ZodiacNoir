@@ -21,13 +21,6 @@ export function isValidGiftSlug(value: unknown): value is string {
   return typeof value === "string" && /^[a-z0-9]+(-[a-z0-9]+)*$/.test(value) && value.length >= 3 && value.length <= 80;
 }
 
-/** Nombre de la persona limpio: sin símbolos raros y con el largo acotado. Devuelve "" si no sirve. */
-export function cleanPersonName(value: unknown): string {
-  if (typeof value !== "string") return "";
-  const clean = value.replace(/[<>{}\[\]\\|`$"]/g, "").replace(/\s+/g, " ").trim();
-  return clean.length >= 2 && clean.length <= 60 ? clean : "";
-}
-
 function arial(html: string): string {
   return html.replace(/Georgia,'Times New Roman',serif/g, "Arial,Helvetica,sans-serif");
 }
