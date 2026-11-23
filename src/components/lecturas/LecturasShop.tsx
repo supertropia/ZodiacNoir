@@ -47,6 +47,11 @@ export type ShopService = {
 
 const ABOUT_MAX = 1500;
 
+/** Si el informe de ejemplo se cargó como un PDF (en vez de imágenes), devuelve su dirección. */
+function samplePdfOf(pages: string[]): string | undefined {
+  return pages.find((u) => /\.pdf($|[?#])/i.test(u));
+}
+
 const inputClass =
   "focus-ring w-full rounded-xl border border-gold/40 bg-transparent px-4 py-3 font-ui text-sm text-current placeholder:text-gold-dim focus:border-gold";
 const labelClass = "mb-1 block font-ui text-xs uppercase tracking-wide text-gold-dim";
@@ -279,7 +284,21 @@ export function LecturasShop({
               <p className="mt-4 font-body text-lg leading-relaxed text-gold-pale/90">{s.summary}</p>
               <p className="mt-3 font-body text-base italic leading-relaxed text-gold-pale/75">{s.idealFor}</p>
 
-              {s.samplePages.length > 0 && (
+              {samplePdfOf(s.samplePages) ? (
+                <>
+                  <a
+                    href={samplePdfOf(s.samplePages)}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="focus-ring mt-5 block w-full rounded-full border border-gold/60 px-5 py-3 text-center font-ui text-xs font-medium uppercase tracking-wide text-gold transition hover:bg-gold/10"
+                  >
+                    Ver informe de ejemplo (PDF)
+                  </a>
+                  <p className="mt-2 text-center font-ui text-[11px] leading-snug text-gold-dim">
+                    Se abre en una pestaña nueva y puedes descargarlo. El nombre de la persona es ficticio.
+                  </p>
+                </>
+              ) : s.samplePages.length > 0 ? (
                 <button
                   type="button"
                   onClick={() => setViewer({ title: `Ejemplo de ${s.name}`, images: s.samplePages, fadeLast: true })}
@@ -287,7 +306,7 @@ export function LecturasShop({
                 >
                   Ver informe de ejemplo
                 </button>
-              )}
+              ) : null}
 
               {s.sampleImages.length > 0 && (
                 <ul className="mt-4 flex gap-2 overflow-x-auto pb-1" aria-label={`Imágenes de muestra de ${s.name}`}>
