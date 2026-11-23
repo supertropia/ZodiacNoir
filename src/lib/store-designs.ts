@@ -33,6 +33,8 @@ export function mergeDesign(base: ProductViewModel, design: ProductViewModel | n
     galleryImages: gallery,
     salesCount: design.salesCount ?? base.salesCount,
     videoUrl: design.videoUrl ?? base.videoUrl,
+    // La muestra del diseño o, si no tiene, la de la colección.
+    hasSample: design.hasSample || base.hasSample,
     owned: design.owned,
     fileUrl: design.fileUrl,
     checkoutUrl: design.checkoutUrl,
