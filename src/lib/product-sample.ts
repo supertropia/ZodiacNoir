@@ -10,6 +10,21 @@ export const SAMPLE_SOURCE = "muestra-producto";
 /** Días que pasan entre el envío de la muestra y el correo que pregunta qué te pareció. */
 export const FOLLOW_UP_DAYS = 2;
 
+/**
+ * Nombre de la persona, ya limpio. Solo acepta letras (con tildes, ñ…), espacios, apóstrofes, guiones y puntos,
+ * entre 2 y 60 caracteres. Todo lo demás (números, @, símbolos, direcciones web, saltos de línea) se rechaza:
+ * el nombre se escribe en el correo que recibe la persona, así que no puede usarse para colar enlaces ni textos ajenos.
+ * Devuelve "" si el nombre no sirve.
+ */
+export function cleanPersonName(value: unknown): string {
+  if (typeof value !== "string") return "";
+  const clean = value.replace(/\s+/g, " ").trim();
+  if (clean.length < 2 || clean.length > 60) return "";
+  if (!/^\p{L}[\p{L}\p{M} '’.\-]*$/u.test(clean)) return "";
+  if (/(https?|www)/i.test(clean) || /\.[a-z]{2,}/i.test(clean)) return "";
+  return clean;
+}
+
 /** Los correos de muestra usan la tipografía de la marca (Arial) en todo el diseño. */
 function arial(html: string): string {
   return html.replace(/Georgia,'Times New Roman',serif/g, "Arial,Helvetica,sans-serif");
