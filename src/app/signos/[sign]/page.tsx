@@ -24,6 +24,9 @@ import { buildMemberPreview } from "@/lib/article-preview";
 import { buildTableOfContents } from "@/lib/toc";
 import { parseFaq, serializeJsonLd } from "@/lib/seo";
 import { buildSignJsonLd } from "@/lib/sign-content";
+import { NextStep } from "@/components/NextStep";
+import { resolveNextStepProduct } from "@/lib/next-step-product";
+import { splitAtMiddleHeading } from "@/lib/article-split";
 
 export const dynamic = "force-dynamic";
 
@@ -163,6 +166,10 @@ export default async function SignPage({ params }: { params: { sign: string } })
           })
         );
 
+  // Bloque «Siguiente paso»: el producto destacado de la página o el que se elija en Admin › Bloque «Siguiente paso».
+  const nextStepProduct = await resolveNextStepProduct(featured);
+  const split = isLocked ? null : splitAtMiddleHeading(renderHtml);
+
   const date = new Date(content.publishedAt ?? content.createdAt).toLocaleDateString("es-AR", {
     timeZone: PUBLICATION_TIME_ZONE,
     day: "numeric",
@@ -264,6 +271,18 @@ export default async function SignPage({ params }: { params: { sign: string } })
             <ArticlePaywall isLoggedIn={Boolean(email)} />
           </div>
         </>
+      ) : split ? (
+        <>
+          <div
+            className="prose-zodiac mt-10 font-body text-xl leading-relaxed text-gold-pale/90"
+            dangerouslySetInnerHTML={{ __html: split[0] }}
+          />
+          <NextStep product={nextStepProduct} variant="mid" idSuffix="-medio" />
+          <div
+            className="prose-zodiac font-body text-xl leading-relaxed text-gold-pale/90"
+            dangerouslySetInnerHTML={{ __html: split[1] }}
+          />
+        </>
       ) : (
         <div
           className="prose-zodiac mt-10 font-body text-xl leading-relaxed text-gold-pale/90"
@@ -286,6 +305,8 @@ export default async function SignPage({ params }: { params: { sign: string } })
           </div>
         </section>
       )}
+
+      {!isLocked && <NextStep product={nextStepProduct} variant="end" />}
 
       <ArticleNewsletterCard />
 
