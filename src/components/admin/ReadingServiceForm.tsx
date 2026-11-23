@@ -2,6 +2,7 @@
 
 import { useState, type ChangeEvent } from "react";
 import { useRouter } from "next/navigation";
+import { upload as blobUpload } from "@vercel/blob/client";
 import { FormSection } from "@/components/admin/FormSection";
 import { slugify } from "@/lib/slugify";
 import { SEO_LIMITS, parseTags } from "@/lib/seo";
@@ -66,6 +67,8 @@ const hintClass = "mt-1 font-ui text-xs leading-relaxed text-gold-dim";
 const smallButton =
   "focus-ring rounded-full border border-gold/50 px-4 py-2 font-ui text-xs uppercase tracking-wide text-gold-pale transition hover:bg-gold/10";
 
+const isPdfUrl = (u: string) => /\.pdf($|[?#])/i.test(u);
+
 function Counter({ value, ideal, hard }: { value: number; ideal: number; hard: number }) {
   const tone = value > hard ? "text-wine-bright" : value > ideal ? "text-gold-bright" : "text-gold-dim";
   return (
@@ -123,7 +126,34 @@ export function ReadingServiceForm({ initial }: { initial?: ReadingServiceFormVa
     e.target.value = "";
     for (const file of files) {
       const url = await upload(file, key);
-      if (url) setValues((v) => ({ ...v, [key]: [...v[key], url] }));
+      if (url) setValues((v) => ({ ...v, [key]: [...v[key].filter((u) => !(key === "samplePages" && isPdfUrl(u))), url] }));
+    }
+  };
+
+  // El informe de ejemplo también puede ser un solo PDF: se sube directo a Vercel Blob y reemplaza las páginas sueltas.
+  const onSamplePdf = async (e: ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    e.target.value = "";
+    if (!file) return;
+    setError("");
+    if (file.type !== "application/pdf") {
+      setError("El informe de ejemplo tiene que ser un PDF.");
+      return;
+    }
+    setUploading("samplePdf");
+    try {
+      const safeName = file.name.replace(/[^a-zA-Z0-9.\-_]/g, "_");
+      const blob = await blobUpload(`zodiac-noir/lectura-ejemplo-${Date.now()}-${safeName}`, file, {
+        access: "public",
+        handleUploadUrl: "/api/admin/upload-pdf",
+        contentType: "application/pdf",
+      });
+      setValues((v) => ({ ...v, samplePages: [blob.url] }));
+    } catch (err) {
+      console.error("Error subiendo el PDF de ejemplo:", err);
+      setError("No se pudo subir el PDF de ejemplo. Revisa tu conexión e inténtalo de nuevo.");
+    } finally {
+      setUploading(null);
     }
   };
 
@@ -319,16 +349,32 @@ export function ReadingServiceForm({ initial }: { initial?: ReadingServiceFormVa
                 {key === "sampleImages" ? "Imágenes de muestra (se ven como miniaturas)" : "Páginas del informe de ejemplo (una persona ficticia)"}
               </p>
               {key === "samplePages" && (
-                <p className={hintClass}>
-                  Exporta las páginas de tu informe ficticio como imágenes (JPG o PNG) y súbelas en orden. <strong>La última página se difumina</strong> con
-                  puntos suspensivos: pon al final la que quieres que quede «cortada».
-                </p>
+                <>
+                  <p className={hintClass}>
+                    Lo más simple: sube <strong>un solo PDF</strong> de ejemplo. En la tarjeta del servicio aparece el botón «Ver informe de ejemplo (PDF)», que se abre
+                    en una pestaña nueva y se puede descargar.
+                  </p>
+                  <label className={`${smallButton} mt-3 inline-block cursor-pointer`}>
+                    {uploading === "samplePdf" ? "Subiendo PDF…" : values.samplePages.some(isPdfUrl) ? "Reemplazar PDF de ejemplo" : "Subir PDF de ejemplo"}
+                    <input type="file" accept="application/pdf" className="sr-only" onChange={onSamplePdf} />
+                  </label>
+                  <p className={`${hintClass} mt-4`}>
+                    O, si prefieres un visor página por página, sube las páginas como imágenes (JPG o PNG) en orden. <strong>La última página se difumina</strong> con
+                    puntos suspensivos: pon al final la que quieres que quede «cortada». Si subes imágenes, se quita el PDF.
+                  </p>
+                </>
               )}
               <ul className="mt-3 grid grid-cols-2 gap-3 sm:grid-cols-4">
                 {values[key].map((src, i) => (
                   <li key={src + i} className="rounded-lg border border-gold/30 bg-noir-bg/40 p-2">
-                    {/* eslint-disable-next-line @next/next/no-img-element */}
-                    <img src={src} alt="" className="h-28 w-full rounded object-cover" />
+                    {isPdfUrl(src) ? (
+                      <a href={src} target="_blank" rel="noopener noreferrer" className="flex h-28 w-full items-center justify-center rounded border border-gold/30 text-center font-ui text-xs text-gold-pale underline">
+                        PDF de ejemplo cargado (abrir)
+                      </a>
+                    ) : (
+                      // eslint-disable-next-line @next/next/no-img-element
+                      <img src={src} alt="" className="h-28 w-full rounded object-cover" />
+                    )}
                     <div className="mt-2 flex items-center justify-between gap-1 font-ui text-xs">
                       <span className="text-gold-dim">{i + 1}</span>
                       <span className="flex gap-1">
