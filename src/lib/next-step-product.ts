@@ -7,6 +7,7 @@ import { findGuiaProduct } from "@/lib/guia";
 //   1. El producto destacado de ese artículo (si está publicado).
 //   2. El producto que elijas en Admin › Bloque «Siguiente paso» (se guarda en SiteSetting, no hace falta tocar código).
 //   3. La Guía Astrológica 2027.
+//   4. Si tampoco existe, el producto publicado más reciente de la tienda (así el bloque nunca queda vacío).
 
 export type NextStepProductData = { slug: string; title: string; price: string | null };
 
@@ -54,5 +55,23 @@ export async function resolveNextStepProduct(featured?: ProductLike | null): Pro
   } catch {
     // si falla, se usa la Guía 2027
   }
-  return findGuiaProduct();
+  const guia = await findGuiaProduct();
+  if (guia) return guia;
+  return findLatestProduct();
+}
+
+/** Último recurso para que el bloque nunca quede vacío: el producto publicado más reciente de la tienda. */
+async function findLatestProduct(): Promise<NextStepProductData | null> {
+  try {
+    const row = await safeQuery(() =>
+      prisma.product.findFirst({
+        where: { published: true, parentId: null },
+        orderBy: { createdAt: "desc" },
+        select: { slug: true, title: true, priceUsd: true },
+      })
+    );
+    return row ? toData(row) : null;
+  } catch {
+    return null;
+  }
 }
