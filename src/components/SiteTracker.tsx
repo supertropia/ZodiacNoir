@@ -21,6 +21,11 @@ function readAttr(): Attribution | null {
   return memoryAttr;
 }
 
+/** Fuente de la visita actual (utm del link o sitio de origen), para que los botones sepan de dónde llegó la persona. */
+export function getAttribution(): Attribution | null {
+  return readAttr();
+}
+
 function writeAttr(attr: Attribution) {
   memoryAttr = attr;
   try {
