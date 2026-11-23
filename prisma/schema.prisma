@@ -626,3 +626,43 @@ model SampleRequest {
   @@index([createdAt])
   @@index([followUpDueAt])
 }
+
+// Regalos gratis para captar correos desde las redes (por ejemplo «Guía de la Luna llena en Géminis»).
+// Cada regalo tiene su propia página pública (/regalo/<slug>); quien deja nombre y correo recibe el PDF por correo.
+model Gift {
+  id         String       @id @default(cuid())
+  slug       String       @unique
+  title      String
+  subtitle   String       @default("")
+  // Texto que se muestra en la página del regalo (párrafos separados por una línea en blanco).
+  description String      @default("")
+  // Imagen de portada opcional (también se usa al compartir el enlace en redes).
+  imageUrl   String?
+  // PDF que se envía por correo. Nunca se muestra en la página.
+  fileUrl    String
+  buttonText String       @default("Quiero mi regalo")
+  published  Boolean      @default(false)
+  createdAt  DateTime     @default(now())
+  updatedAt  DateTime     @updatedAt
+  signups    GiftSignup[]
+}
+
+// Personas que pidieron un regalo. También quedan en la lista del newsletter (tabla Subscriber, origen «regalo»).
+// source y campaign salen del enlace con seguimiento (utm_source y utm_campaign) con el que llegó la persona.
+model GiftSignup {
+  id           String    @id @default(cuid())
+  giftId       String
+  gift         Gift      @relation(fields: [giftId], references: [id], onDelete: Cascade)
+  email        String
+  name         String?
+  source       String    @default("")
+  campaign     String    @default("")
+  requestCount Int       @default(1)
+  createdAt    DateTime  @default(now())
+  // Última vez que se envió el regalo por correo (vacío si el envío falló).
+  sentAt       DateTime?
+
+  @@unique([giftId, email])
+  @@index([giftId, createdAt])
+  @@index([campaign])
+}
