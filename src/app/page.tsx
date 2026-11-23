@@ -1,5 +1,8 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { getServerSession } from "next-auth";
+import { authOptions } from "@/lib/auth";
+import { isAdminEmail } from "@/lib/admin";
 import { ArticleCard } from "@/components/ArticleCard";
 import { SocialLinks } from "@/components/SocialLinks";
 import { SignTile } from "@/components/SignTile";
@@ -26,7 +29,9 @@ import { isPageLive } from "@/lib/page-visibility";
 import { getPublicHomeAnnouncement } from "@/lib/announcements";
 import { loadStoreCatalog } from "@/lib/store-catalog";
 import { formatPlanPrice } from "@/lib/plan-price";
-import { HOME_TEXTS, buildHomeEvents } from "@/lib/home-content";
+import { HOME_TEXTS, buildHomeEvents, memberBullets, shortTitle } from "@/lib/home-content";
+import { getMemberDiscounts } from "@/lib/member-discount";
+import { signsConMuestra } from "@/lib/guia-muestra";
 import { pageMetadata } from "@/lib/page-seo";
 
 export const dynamic = "force-dynamic";
@@ -55,11 +60,14 @@ async function loadPlanPrice(): Promise<string | null> {
 }
 
 export default async function HomePage() {
+  const session = await getServerSession(authOptions);
+  const isAdmin = isAdminEmail(session?.user?.email);
   const articles = await safeQuery(() =>
     prisma.article.findMany({
       where: livePublicationFilter(),
       orderBy: { publishedAt: "desc" },
       take: 3,
+      include: { featuredProduct: { select: { slug: true, title: true, published: true } } },
     })
   );
   // Último tránsito semanal publicado: si no hay ninguno, la sección no se muestra.
@@ -84,8 +92,24 @@ export default async function HomePage() {
 
   // Producto estrella: la Guía Astrológica 2027 (si todavía no está cargada en la tienda, el bloque no se muestra).
   const star = products.find((p) => /gu[ií]a/i.test(p.title) && /2027/.test(p.title)) ?? null;
-  const others = products.filter((p) => p.slug !== star?.slug);
-  const heroProducts = star ? [star, ...others] : others;
+  // La etiqueta «NUEVO» se muestra como máximo en 2 productos (los cargados más recientemente) y nunca en la guía estrella.
+  const newSlugs = new Set(
+    products
+      .filter((p) => p.slug !== star?.slug && p.isNew)
+      .slice(0, 2)
+      .map((p) => p.slug)
+  );
+  const others = products.filter((p) => p.slug !== star?.slug).map((p) => ({ ...p, isNew: newSlugs.has(p.slug) }));
+
+  // Beneficios de la membresía: solo se promete lo que hoy está disponible; lo demás dice «Próximamente».
+  const discounts = await getMemberDiscounts(null);
+  const bullets = memberBullets({
+    communityLive,
+    readingsLive: readingsEnabled,
+    storeDiscountPct: discounts.offerStorePct,
+    readingsDiscountPct: discounts.offerReadingsPct,
+  });
+  const giftSigns = await signsConMuestra();
 
   return (
     <>
@@ -99,9 +123,14 @@ export default async function HomePage() {
         </a>
       )}
 
-      <HomeHero products={heroProducts} starSlug={star?.slug ?? null} />
+      <HomeHero starSlug={star?.slug ?? null} />
 
-      <HomeFormatNote overlap={heroProducts.some((p) => p.cover)} />
+      {/* Producto estrella: la guía, grande y primero */}
+      {star && <HomeStar product={star} isAdmin={isAdmin} />}
+
+      <HomeBooks products={others} />
+
+      <HomeFormatNote />
 
       {/* Novedad de la portada (agendas en Amazon): solo visible cuando se activa desde el panel */}
       {announcement && (
@@ -109,10 +138,6 @@ export default async function HomePage() {
           <HomeAnnouncementCard content={announcement} />
         </section>
       )}
-
-      {star && <HomeStar product={star} />}
-
-      <HomeBooks products={others} />
 
       {/* Calendario astrológico */}
       {events.length > 0 && (
@@ -122,7 +147,7 @@ export default async function HomePage() {
       )}
 
       {/* Lecturas personalizadas: solo visibles cuando se publican desde el panel */}
-      {readingsEnabled && <HomeLecturas services={readingServices} />}
+      {readingsEnabled && <HomeLecturas services={readingServices} memberDiscount={discounts.offerReadingsPct > 0} />}
 
       {/* Comunidad: solo visible cuando se publica desde el panel */}
       {communityLive && <HomeComunidad />}
@@ -130,7 +155,7 @@ export default async function HomePage() {
       {/* Cursos: solo visible cuando se abre desde el panel (Visibilidad) */}
       {cursosLive && <HomeCursos />}
 
-      <HomeJoin planPrice={planPrice} />
+      <HomeJoin planPrice={planPrice} bullets={bullets} giftSigns={giftSigns} />
 
       {/* Lo último del blog */}
       <section id="blog" className="mx-auto mt-20 max-w-[1232px] scroll-mt-24 px-4">
@@ -141,9 +166,26 @@ export default async function HomePage() {
           </Link>
         </div>
         <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
-          {articles.map((a) => (
-            <ArticleCard key={a.slug} article={a} />
-          ))}
+          {articles.map((a) => {
+            const related = a.featuredProduct && a.featuredProduct.published ? a.featuredProduct : star;
+            const isGuide = !a.featuredProduct?.published && Boolean(star);
+            return (
+              <div key={a.slug} className="flex h-full flex-col gap-3">
+                <div className="flex flex-1 flex-col [&>a]:flex-1">
+                  <ArticleCard article={{ ...a, title: shortTitle(a.title) }} />
+                </div>
+                {related && (
+                  <Link
+                    href={`/tienda/${related.slug}`}
+                    data-cta="blog-producto"
+                    className="font-ui text-sm leading-snug text-gold hover:text-gold-bright"
+                  >
+                    {isGuide ? HOME_TEXTS.blogInviteGuide : `Relacionado: ${shortTitle(related.title, 48)}`} →
+                  </Link>
+                )}
+              </div>
+            );
+          })}
         </div>
       </section>
 
