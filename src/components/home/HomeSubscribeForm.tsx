@@ -1,39 +1,58 @@
 "use client";
 
 import { useState, type FormEvent } from "react";
+import { getAttribution } from "@/components/SiteTracker";
+import { trackCta } from "@/components/BuyClickTracker";
 
-// Formulario de suscripción al newsletter para la portada (calendario y bloque "Súmate").
+// Formulario de suscripción al newsletter para la portada (calendario y bloque "Súmate") y los artículos.
 // Usa la misma lista de suscriptores que el resto del sitio: hay una sola.
 // variant "dark": para tarjetas azul oscuro (campo blanco y botón terracota).
 // variant "light": para tarjetas claras (campo blanco y botón azul tinta).
+// signs: si se pasa una lista, se muestra un selector «Tu signo» y se envía el adelanto de ese signo (regalo de bienvenida).
 export function HomeSubscribeForm({
   id,
   button = "Suscribirme",
   placeholder = "tu correo electrónico",
   variant = "light",
+  signs,
 }: {
   id: string;
   button?: string;
   placeholder?: string;
   variant?: "dark" | "light";
+  signs?: { slug: string; name: string }[];
 }) {
   const [email, setEmail] = useState("");
+  const [sign, setSign] = useState("");
   const [state, setState] = useState<"idle" | "loading" | "success" | "error">("idle");
   const [message, setMessage] = useState("");
+
+  const withSign = Boolean(signs && signs.length > 0);
 
   const onSubmit = async (e: FormEvent) => {
     e.preventDefault();
     setState("loading");
+    trackCta("newsletter-enviar");
     try {
+      const attr = getAttribution();
       const res = await fetch("/api/newsletter/subscribe", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ email }),
+        body: JSON.stringify({
+          email,
+          utm: attr?.utm ?? "",
+          ref: attr?.ref ?? "",
+          ...(withSign ? { sign } : {}),
+        }),
       });
       const data = await res.json();
       if (!res.ok) throw new Error(data.error || "No pudimos suscribirte.");
       setState("success");
-      setMessage("Listo: ya estás en el newsletter. Revisa tu correo.");
+      setMessage(
+        data.gift
+          ? "Listo: ya estás en el newsletter. Revisa tu correo, ahí te enviamos tu adelanto."
+          : "Listo: ya estás en el newsletter. Revisa tu correo."
+      );
       setEmail("");
     } catch (err) {
       setState("error");
@@ -54,6 +73,27 @@ export function HomeSubscribeForm({
   return (
     <form onSubmit={onSubmit} className="w-full">
       <div className="flex flex-col gap-3 sm:flex-row">
+        {withSign && (
+          <>
+            <label htmlFor={`${id}-signo`} className="sr-only">
+              Tu signo
+            </label>
+            <select
+              id={`${id}-signo`}
+              required
+              value={sign}
+              onChange={(e) => setSign(e.target.value)}
+              className={`focus-ring min-w-0 rounded-full px-5 py-3.5 font-ui text-[15px] ${inputClass}`}
+            >
+              <option value="">Tu signo</option>
+              {signs!.map((s) => (
+                <option key={s.slug} value={s.slug}>
+                  {s.name}
+                </option>
+              ))}
+            </select>
+          </>
+        )}
         <label htmlFor={id} className="sr-only">
           Correo electrónico
         </label>
