@@ -30,7 +30,7 @@ export async function POST(req: Request) {
       coverImage, coverImagePosition,
       heroImage, heroImagePosition,
       galleryImages, contentHighlights, testimonials, audienceText,
-      salesCount, fileUrl, videoUrl, published,
+      salesCount, fileUrl, videoUrl, sampleUrl, published,
     } = body;
 
     // Tipo de producto (único, colección o diseño) y categoría.
@@ -77,6 +77,10 @@ export async function POST(req: Request) {
       return NextResponse.json({ error: seo.error }, { status: 400 });
     }
 
+    const sample = parseOptionalUrl(sampleUrl);
+    if (!sample.ok) {
+      return NextResponse.json({ error: "La dirección del PDF de muestra no es válida." }, { status: 400 });
+    }
     const video = parseOptionalUrl(videoUrl);
     if (!video.ok) {
       return NextResponse.json({ error: "La dirección del video no es válida." }, { status: 400 });
@@ -113,6 +117,7 @@ export async function POST(req: Request) {
         salesCount: Number.isFinite(salesCount) ? salesCount : null,
         fileUrl: isCollection ? null : fileUrl || null,
         videoUrl: video.url,
+        sampleUrl: sample.url,
         ...seo.data,
         published: Boolean(published),
       },
