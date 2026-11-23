@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState, type ReactNode } from "react";
+import { createPortal } from "react-dom";
 import { SEO_LIMITS, type SeoCheck } from "@/lib/seo";
 
 // Piezas que comparten todos los formularios con SEO del panel (artículos, productos y páginas).
@@ -188,24 +189,18 @@ const CHECK_MARK: Record<SeoCheck["status"], { symbol: string; badge: string; ro
 /** Lista de control en vivo: se recalcula en cada cambio del formulario. Cada punto pendiente tiene su botón «Corregir». */
 export function SeoChecklist({ checks }: { checks: SeoCheck[] }) {
   const rootRef = useRef<HTMLDivElement>(null);
-  // Se activa al pulsar «Corregir»: muestra un botón flotante para volver a esta lista.
+  // Se activa al pulsar «Corregir»: queda un botón flotante para volver a esta lista desde donde estés.
   const [fixing, setFixing] = useState(false);
+  // true cuando la lista de control se ve en pantalla (entonces el botón de regreso no hace falta).
+  const [listVisible, setListVisible] = useState(true);
+  const [mounted, setMounted] = useState(false);
 
-  // Si la persona vuelve sola a la lista (bajando o subiendo), el botón de regreso ya no hace falta.
+  useEffect(() => setMounted(true), []);
+
   useEffect(() => {
     const el = rootRef.current;
     if (!fixing || !el || typeof IntersectionObserver === "undefined") return;
-    let left = false;
-    const observer = new IntersectionObserver(
-      ([entry]) => {
-        if (!entry.isIntersecting) {
-          left = true;
-        } else if (left) {
-          setFixing(false);
-        }
-      },
-      { threshold: 0.35 },
-    );
+    const observer = new IntersectionObserver(([entry]) => setListVisible(entry.isIntersecting), { threshold: 0.2 });
     observer.observe(el);
     return () => observer.disconnect();
   }, [fixing]);
@@ -213,6 +208,7 @@ export function SeoChecklist({ checks }: { checks: SeoCheck[] }) {
   function backToChecklist() {
     rootRef.current?.scrollIntoView({ behavior: "smooth", block: "start" });
     setFixing(false);
+    setListVisible(true);
   }
 
   const okCount = checks.filter((c) => c.status === "ok").length;
@@ -267,15 +263,19 @@ export function SeoChecklist({ checks }: { checks: SeoCheck[] }) {
           );
         })}
       </ul>
-      {fixing && (
-        <button
-          type="button"
-          onClick={backToChecklist}
-          className="focus-ring fixed bottom-24 right-6 z-50 flex items-center gap-2 rounded-full border-2 border-gold-bright bg-noir-bg px-5 py-3 font-ui text-sm font-semibold uppercase tracking-wide text-gold-pale shadow-lg transition hover:bg-gold hover:text-noir-bg"
-        >
-          <span aria-hidden="true">↑</span> Volver a la lista SEO
-        </button>
-      )}
+      {mounted &&
+        fixing &&
+        !listVisible &&
+        createPortal(
+          <button
+            type="button"
+            onClick={backToChecklist}
+            className="focus-ring fixed bottom-24 right-4 z-[70] flex items-center gap-2 rounded-full border-2 border-gold-bright bg-noir-bg px-5 py-3 font-ui text-sm font-semibold uppercase tracking-wide text-gold-pale shadow-lg transition hover:bg-gold hover:text-noir-bg sm:right-6"
+          >
+            <span aria-hidden="true">↑</span> Volver a la lista SEO
+          </button>,
+          document.body
+        )}
     </div>
   );
 }
