@@ -70,9 +70,17 @@ export default async function AdminNewsletterPage() {
     // Quién pidió alguna muestra gratis (interés en un producto), aunque se haya suscripto antes por otro lado.
     const interested = await prisma.sampleRequest.findMany({ select: { email: true }, distinct: ["email"] });
     const interestedEmails = new Set(interested.map((x) => x.email.toLowerCase()));
+    // Quién pidió algún regalo o guía gratuita (páginas /regalo/…).
+    const gifted = await prisma.giftSignup.findMany({ select: { email: true }, distinct: ["email"] });
+    const giftedEmails = new Set(gifted.map((x) => x.email.toLowerCase()));
     rows = list.map((s) => ({
       email: s.email,
-      productInterest: s.source === "muestra-producto" || interestedEmails.has(s.email.toLowerCase()),
+      kind:
+        s.source === "muestra-producto" || interestedEmails.has(s.email.toLowerCase())
+          ? "producto"
+          : s.source === "regalo" || giftedEmails.has(s.email.toLowerCase())
+            ? "regalo"
+            : "newsletter",
       createdAt: s.createdAt.toISOString(),
       unsubscribedAt: s.unsubscribedAt ? s.unsubscribedAt.toISOString() : null,
       sourceLabel: sourceLabel(s.source ?? ""),
@@ -112,8 +120,9 @@ export default async function AdminNewsletterPage() {
   }
 
   const activeRows = rows.filter((r) => !r.unsubscribedAt);
-  const activeInterest = activeRows.filter((r) => r.productInterest).length;
-  const activeOnlyNewsletter = activeRows.length - activeInterest;
+  const activeProduct = activeRows.filter((r) => r.kind === "producto").length;
+  const activeGift = activeRows.filter((r) => r.kind === "regalo").length;
+  const activeOnlyNewsletter = activeRows.length - activeProduct - activeGift;
 
   return (
     <div>
@@ -123,7 +132,8 @@ export default async function AdminNewsletterPage() {
       </p>
       <p className="mb-8 font-ui text-sm text-gold-dim">
         De los activos: <span className="text-gold">{activeOnlyNewsletter}</span> solo newsletter (gratis) ·{" "}
-        <span className="text-gold">{activeInterest}</span> con interés en un producto (pidieron muestra)
+        <span className="text-gold">{activeProduct}</span> con interés en un producto (pidieron muestra) ·{" "}
+        <span className="text-gold">{activeGift}</span> con interés en una guía gratuita (pidieron un regalo)
       </p>
 
       {active > FREE_DAILY_LIMIT - 10 && (
