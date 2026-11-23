@@ -10,9 +10,12 @@ export type SubscriberRow = {
   unsubscribedAt: string | null;
   /** Etiqueta del origen ya escrita en español, por ejemplo "YouTube". */
   sourceLabel: string;
+  /** true = llegó por interés en un producto (pidió una muestra gratis); false = solo está suscripto al newsletter. */
+  productInterest: boolean;
 };
 
 type StatusFilter = "todos" | "activos" | "bajas" | "nuevos7" | "nuevos30";
+type KindFilter = "" | "newsletter" | "producto";
 
 const DAY_MS = 24 * 60 * 60 * 1000;
 const PAGE_SIZE = 50;
@@ -40,6 +43,7 @@ function csvCell(value: string): string {
 
 export function SubscribersTable({ rows, truncated }: { rows: SubscriberRow[]; truncated: boolean }) {
   const [status, setStatus] = useState<StatusFilter>("activos");
+  const [kind, setKind] = useState<KindFilter>("");
   const [source, setSource] = useState("");
   const [query, setQuery] = useState("");
   const [visible, setVisible] = useState(PAGE_SIZE);
@@ -55,22 +59,31 @@ export function SubscribersTable({ rows, truncated }: { rows: SubscriberRow[]; t
       if (status === "bajas" && !r.unsubscribedAt) return false;
       if (status === "nuevos7" && now - created > 7 * DAY_MS) return false;
       if (status === "nuevos30" && now - created > 30 * DAY_MS) return false;
+      if (kind === "newsletter" && r.productInterest) return false;
+      if (kind === "producto" && !r.productInterest) return false;
       if (source && r.sourceLabel !== source) return false;
       if (q && !r.email.toLowerCase().includes(q)) return false;
       return true;
     });
-  }, [rows, status, source, query]);
+  }, [rows, status, kind, source, query]);
 
   function resetView() {
     setVisible(PAGE_SIZE);
   }
 
   function downloadCsv() {
-    const header = ["Correo", "Estado", "Fecha de alta", "Fecha de baja", "Origen"];
+    const header = ["Correo", "Tipo", "Estado", "Fecha de alta", "Fecha de baja", "Origen"];
     const lines = [header.map(csvCell).join(";")];
     for (const r of filtered) {
       lines.push(
-        [r.email, r.unsubscribedAt ? "Baja" : "Activo", formatDate(r.createdAt), formatDate(r.unsubscribedAt), r.sourceLabel]
+        [
+          r.email,
+          r.productInterest ? "Interés en un producto" : "Solo newsletter",
+          r.unsubscribedAt ? "Baja" : "Activo",
+          formatDate(r.createdAt),
+          formatDate(r.unsubscribedAt),
+          r.sourceLabel,
+        ]
           .map(csvCell)
           .join(";")
       );
@@ -96,7 +109,7 @@ export function SubscribersTable({ rows, truncated }: { rows: SubscriberRow[]; t
         Lista de suscriptores <span className="font-ui text-sm text-gold-dim">({rows.length})</span>
       </summary>
 
-      <div className="mt-4 grid gap-3 sm:grid-cols-3">
+      <div className="mt-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
         <label className="block font-ui text-xs text-gold-dim">
           Mostrar
           <select
@@ -112,6 +125,21 @@ export function SubscribersTable({ rows, truncated }: { rows: SubscriberRow[]; t
             <option value="nuevos7">Nuevos: últimos 7 días</option>
             <option value="nuevos30">Nuevos: últimos 30 días</option>
             <option value="todos">Todos</option>
+          </select>
+        </label>
+        <label className="block font-ui text-xs text-gold-dim">
+          Tipo de suscriptor
+          <select
+            className={`${fieldClass} mt-1`}
+            value={kind}
+            onChange={(e) => {
+              setKind(e.target.value as KindFilter);
+              resetView();
+            }}
+          >
+            <option value="">Todos</option>
+            <option value="newsletter">Solo newsletter (gratis)</option>
+            <option value="producto">Interés en un producto (pidieron muestra)</option>
           </select>
         </label>
         <label className="block font-ui text-xs text-gold-dim">
@@ -171,10 +199,11 @@ export function SubscribersTable({ rows, truncated }: { rows: SubscriberRow[]; t
         <p className="mt-4 font-ui text-sm text-gold-pale">No hay nadie que coincida con este filtro.</p>
       ) : (
         <div className="mt-4 overflow-x-auto">
-          <table className="w-full min-w-[40rem] text-left font-ui text-sm">
+          <table className="w-full min-w-[46rem] text-left font-ui text-sm">
             <thead>
               <tr className="text-xs uppercase tracking-wide text-gold-dim">
                 <th className="py-2 pr-4 font-medium">Correo</th>
+                <th className="py-2 pr-4 font-medium">Tipo</th>
                 <th className="py-2 pr-4 font-medium">Estado</th>
                 <th className="py-2 pr-4 font-medium">Alta</th>
                 <th className="py-2 pr-4 font-medium">Baja</th>
@@ -185,6 +214,17 @@ export function SubscribersTable({ rows, truncated }: { rows: SubscriberRow[]; t
               {filtered.slice(0, visible).map((r) => (
                 <tr key={r.email} className="border-t border-gold/15 text-gold-pale">
                   <td className="break-all py-2 pr-4">{r.email}</td>
+                  <td className="py-2 pr-4">
+                    {r.productInterest ? (
+                      <span className="whitespace-nowrap rounded-full border border-[#D9694A]/60 bg-[#D9694A]/10 px-2 py-0.5 text-xs text-[#A4452B]">
+                        Interés en producto
+                      </span>
+                    ) : (
+                      <span className="whitespace-nowrap rounded-full border border-gold/30 px-2 py-0.5 text-xs text-gold-dim">
+                        Solo newsletter
+                      </span>
+                    )}
+                  </td>
                   <td className="py-2 pr-4">
                     {r.unsubscribedAt ? (
                       <span className="rounded-full border border-gold/30 px-2 py-0.5 text-xs text-gold-dim">Baja</span>
