@@ -3,6 +3,7 @@ import { NewsletterComposer } from "@/components/admin/NewsletterComposer";
 import { ResendSyncPanel } from "@/components/admin/ResendSyncPanel";
 import { isResendConfigured, isResendWebhookConfigured } from "@/lib/resend-contacts";
 import { SubscribersTable, type SubscriberRow } from "@/components/admin/SubscribersTable";
+import { SampleLeadsTable, type SampleLeadRow } from "@/components/admin/SampleLeadsTable";
 import { TrackedLinkMenu } from "@/components/admin/TrackedLinkMenu";
 import { sourceLabel as trafficSourceLabel } from "@/lib/traffic-sources";
 
@@ -17,6 +18,7 @@ const SOURCE_LABELS: Record<string, string> = {
   "web-articulo": "Artículos del blog",
   "web-newsletter": "Página /newsletter (sin etiqueta)",
   "web-otra": "Otras páginas del sitio",
+  "muestra-producto": "Muestra gratis de un producto",
   "": "Anteriores a este registro",
 };
 
@@ -36,6 +38,8 @@ export default async function AdminNewsletterPage() {
   let unsubscribed = 0;
   let sources: { source: string; total: number; recent: number }[] = [];
   let rows: SubscriberRow[] = [];
+  let sampleRows: SampleLeadRow[] = [];
+  let sampleTotal = 0;
   try {
     [active, unsubscribed] = await Promise.all([
       prisma.subscriber.count({ where: { unsubscribedAt: null } }),
@@ -68,6 +72,36 @@ export default async function AdminNewsletterPage() {
       unsubscribedAt: s.unsubscribedAt ? s.unsubscribedAt.toISOString() : null,
       sourceLabel: sourceLabel(s.source ?? ""),
     }));
+
+    // Correos captados por interés de productos (pedidos de muestra gratis), con su estado en el newsletter.
+    sampleTotal = await prisma.sampleRequest.count();
+    const requests = await prisma.sampleRequest.findMany({ orderBy: { createdAt: "desc" }, take: LIST_LIMIT });
+    const subs = await prisma.subscriber.findMany({
+      where: { email: { in: Array.from(new Set(requests.map((r) => r.email))) } },
+      select: { email: true, unsubscribedAt: true },
+    });
+    const unsubByEmail = new Map(subs.map((x) => [x.email.toLowerCase(), x.unsubscribedAt]));
+    const now = Date.now();
+    sampleRows = requests.map((r) => {
+      let followUpLabel = "Pendiente";
+      if (r.followUpSentAt) followUpLabel = `Enviado el ${r.followUpSentAt.toLocaleDateString("es-AR", { timeZone: "America/Argentina/Buenos_Aires" })}`;
+      else if (r.followUpSkipped === "baja") followUpLabel = "No se envió: se dio de baja";
+      else if (r.followUpSkipped === "compro") followUpLabel = "No se envió: ya compró";
+      else if (r.followUpSkipped === "vencido") followUpLabel = "No se envió: venció";
+      else if (!r.sampleSentAt) followUpLabel = "Espera: la muestra no se envió";
+      else if (r.followUpDueAt.getTime() > now) followUpLabel = `Programado para el ${r.followUpDueAt.toLocaleDateString("es-AR", { timeZone: "America/Argentina/Buenos_Aires" })}`;
+      const unsub = unsubByEmail.get(r.email.toLowerCase()) ?? null;
+      return {
+        email: r.email,
+        name: r.name ?? "",
+        productTitle: r.productTitle,
+        createdAt: r.createdAt.toISOString(),
+        requestCount: r.requestCount,
+        sampleSentAt: r.sampleSentAt ? r.sampleSentAt.toISOString() : null,
+        followUpLabel,
+        unsubscribedAt: unsub ? unsub.toISOString() : null,
+      };
+    });
   } catch {
     // si falla la base de datos, se muestra en cero
   }
@@ -144,6 +178,8 @@ export default async function AdminNewsletterPage() {
       />
 
       <SubscribersTable rows={rows} truncated={active + unsubscribed > rows.length} />
+
+      <SampleLeadsTable rows={sampleRows} truncated={sampleTotal > sampleRows.length} />
 
       <NewsletterComposer active={active} />
     </div>
