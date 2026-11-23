@@ -3,6 +3,10 @@
     {
       "path": "/api/cron/publish-notify",
       "schedule": "*/15 * * * *"
+    },
+    {
+      "path": "/api/cron/sample-followup",
+      "schedule": "30 * * * *"
     }
   ]
 }
