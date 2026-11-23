@@ -126,7 +126,7 @@ export default async function HomePage() {
       <HomeHero starSlug={star?.slug ?? null} />
 
       {/* Producto estrella: la guía, grande y primero */}
-      {star && <HomeStar product={star} isAdmin={isAdmin} />}
+      {star && <HomeStar product={star} isAdmin={isAdmin} giftSigns={giftSigns} />}
 
       <HomeBooks products={others} />
 
