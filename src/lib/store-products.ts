@@ -52,6 +52,8 @@ export type ProductViewModel = {
   fileUrl: string | null;
   /** Video de presentación (público, lo ve cualquier visitante). */
   videoUrl: string | null;
+  /** Tiene PDF de muestra gratis. La dirección del PDF nunca se publica: la muestra llega solo por correo. */
+  hasSample: boolean;
   checkoutUrl: string | null;
   /** Categoría (o subcategoría) en la que se muestra. */
   categoryId: string | null;
@@ -127,6 +129,7 @@ export async function toProductViewModel(
     // El PDF solo se entrega a quien ya lo compró.
     fileUrl: designModels.length > 0 ? null : owned ? product.fileUrl : null,
     videoUrl: product.videoUrl,
+    hasSample: designModels.length > 0 ? designModels.some((d) => d.hasSample) || Boolean(product.sampleUrl) : Boolean(product.sampleUrl),
     checkoutUrl,
     categoryId: product.categoryId,
     isCollection: product.isCollection,
