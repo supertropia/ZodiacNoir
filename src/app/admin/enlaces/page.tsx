@@ -14,6 +14,11 @@ type Item = { path: string; label: string; note?: string; pageKey?: PageKey };
 // Páginas del sitio. Las que tienen pageKey se pueden ocultar desde «Visibilidad»; igual se puede dejar su enlace listo.
 const SITE_PAGES: Item[] = [
   { path: "/", label: "Página principal" },
+  {
+    path: "/guia-2027",
+    label: "Guía Astrológica 2027 (con adelanto gratis)",
+    note: "Página propia con la portada de la guía, el botón de compra y el formulario del adelanto gratis.",
+  },
   { path: "/signos", label: "Signos (listado de los doce)" },
   { path: "/blog", label: "Blog (todos los artículos)" },
   { path: "/membresia", label: "Membresía" },
