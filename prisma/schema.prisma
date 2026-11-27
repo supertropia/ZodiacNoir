@@ -211,6 +211,40 @@ model Discount {
   products  Product[]
 }
 
+// Calendario de campañas: cada evento (Black Friday, San Valentín, Navidad…) tiene fechas, una plantilla de diseño
+// y, si "armed" está en true, se enciende solo al empezar y se apaga solo al terminar. Los porcentajes por categoría
+// salen de los porcentajes generales (SiteSetting "campaign_default_rules") o, si el evento tiene reglas propias, de ellas.
+model CampaignEvent {
+  id        String              @id @default(cuid())
+  // Identifica al evento del calendario (por ejemplo "black-friday-2026"), así cargar el calendario dos veces no duplica nada.
+  key       String              @unique
+  name      String
+  themeId   String
+  startsAt  DateTime
+  endsAt    DateTime
+  armed     Boolean             @default(false)
+  // Textos opcionales del banner automático. Si están vacíos, el banner los arma solo.
+  headline  String?
+  subline   String?
+  createdAt DateTime            @default(now())
+  updatedAt DateTime            @updatedAt
+  rules     CampaignEventRule[]
+
+  @@index([armed, startsAt, endsAt])
+}
+
+// Porcentaje propio de un evento para una categoría (reemplaza a los porcentajes generales de ese evento).
+model CampaignEventRule {
+  id         String        @id @default(cuid())
+  eventId    String
+  event      CampaignEvent @relation(fields: [eventId], references: [id], onDelete: Cascade)
+  categoryId String
+  // Porcentaje entero entre 1 y 90.
+  percent    Int
+
+  @@unique([eventId, categoryId])
+}
+
 // Códigos de descuento que la persona escribe al pagar (tienda de PDF y lecturas). Se crean en /admin/codigos.
 // "code" va siempre en MAYÚSCULAS, sin espacios ni guiones. "usedCount" cuenta los usos reservados + pagados.
 // Un uso reservado que no se paga en 3 horas se libera solo.
