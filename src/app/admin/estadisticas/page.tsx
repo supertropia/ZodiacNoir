@@ -7,6 +7,7 @@ import { buildCategoryTree, categoryHref, loadCategoryRows, type CategoryNode } 
 import { TrafficChart } from "@/components/admin/TrafficChart";
 import { CountryBars } from "@/components/admin/CountryBars";
 import { BuyClickStats } from "@/components/admin/BuyClickStats";
+import { CodeStats } from "@/components/admin/CodeStats";
 import { TrackedLinkBuilder, type LinkDestinationGroup } from "@/components/admin/TrackedLinkBuilder";
 
 export const dynamic = "force-dynamic";
@@ -336,6 +337,9 @@ export default async function EstadisticasPage({
           </div>
         </section>
       )}
+
+      {/* Códigos de descuento: de qué red viene cada uno y quién lo usó */}
+      <CodeStats />
 
       {/* Generador de links */}
       <section id="links" className="mt-8 scroll-mt-6 rounded-xl border border-gold/25 bg-noir-surface/50 p-5 sm:p-6">
