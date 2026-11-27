@@ -78,6 +78,7 @@ export type PublicArticleCodeBanner = {
   percent: number;
   title: string;
   text: string;
+  startsAt: Date | null;
   endsAt: Date | null;
 };
 
@@ -93,6 +94,7 @@ export async function getPublicArticleCodeBanner(): Promise<PublicArticleCodeBan
       percent: code.percent,
       title: setting.title,
       text: setting.text.replace(/\{porcentaje\}/gi, String(code.percent)),
+      startsAt: code.startsAt,
       endsAt: code.endsAt,
     };
   } catch {
