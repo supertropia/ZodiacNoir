@@ -3,6 +3,7 @@ import { prisma } from "@/lib/prisma";
 import { getReadingPayment } from "@/lib/lecturas-mp";
 import { READING_DELIVERY_MAX_BUSINESS_DAYS, addBusinessDays } from "@/lib/lecturas";
 import { sendReadingPaidEmails } from "@/lib/lecturas-email";
+import { markRedemptionPaidByRef } from "@/lib/discount-codes";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -64,6 +65,7 @@ async function handleNotification(req: Request) {
       });
 
       if (claimed.count === 1) {
+        await markRedemptionPaidByRef("reading", order.id);
         const paidOrder = await prisma.readingOrder.findUnique({ where: { id: order.id } });
         if (paidOrder) await sendReadingPaidEmails(paidOrder);
       } else if (order.mercadoPagoPaymentId && order.mercadoPagoPaymentId !== String(payment.id)) {
