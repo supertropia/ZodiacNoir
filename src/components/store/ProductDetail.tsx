@@ -17,7 +17,8 @@ import { mergeDesign, pickInitialDesign } from "@/lib/store-designs";
 import { PaypalButton } from "@/components/PaypalButton";
 import { BrandLabel, MERCADOPAGO_BUTTON_CLASS } from "@/components/PaymentBrand";
 import { FX_NOTE, formatArsAmount, formatUsdAmount } from "@/lib/pricing";
-import { discountedUsd } from "@/lib/discount-math";
+import { combineDiscountPct, discountedUsd } from "@/lib/discount-math";
+import { DiscountCodeInput, type AppliedDiscount } from "@/components/DiscountCodeInput";
 
 function Carousel({
   itemCount,
@@ -238,7 +239,38 @@ function designPriceText(design: ProductViewModel): string {
   if (design.priceUsd && design.priceUsd > 0) return formatUsdAmount(design.priceUsd);
   if (design.priceArs) return formatArsAmount(design.priceArs);
   return "";
-}/**
+}
+
+// Precio del diseño en su tarjeta: con descuento se ve el precio de lista tachado y el precio final.
+function DesignPrice({ design }: { design: ProductViewModel }) {
+  if (design.priceUsd && design.priceUsd > 0) {
+    if (design.appliedPct > 0 && design.finalPriceUsd !== null) {
+      return (
+        <>
+          <span className="line-through opacity-70">{formatUsdAmount(design.priceUsd)}</span>{" "}
+          <span className="font-semibold text-gold-pale">{formatUsdAmount(design.finalPriceUsd)}</span>{" "}
+          <span className="rounded-full bg-gold px-1.5 py-0.5 text-[10px] font-medium text-noir-bg">−{design.appliedPct}%</span>
+        </>
+      );
+    }
+    return <>{formatUsdAmount(design.priceUsd)}</>;
+  }
+  return <>{designPriceText(design)}</>;
+}
+
+// Fecha de fin de una oferta, en hora de Argentina (ej. «27 de noviembre, 23:59»).
+function formatOfferEnd(iso: string): string {
+  return new Date(iso).toLocaleString("es-AR", {
+    timeZone: "America/Argentina/Buenos_Aires",
+    day: "numeric",
+    month: "long",
+    hour: "2-digit",
+    minute: "2-digit",
+    hour12: false,
+  });
+}
+
+/**
  * Diseños de una colección, uno al lado del otro como tarjetas. Al tocar una se abre su ficha completa,
  * como si fuera un artículo aparte.
  */
@@ -283,7 +315,7 @@ function DesignGrid({
                 <span className="mt-1.5 line-clamp-3 block font-body text-sm leading-snug text-gold-pale/75">{extra}</span>
               )}
               <span className="mt-auto block pt-2.5 font-ui text-xs text-gold-dim">
-                {price}
+                <DesignPrice design={design} />
                 {design.owned ? `${price ? " · " : ""}Ya lo tienes` : ""}
               </span>
               <span className="mt-2 block font-ui text-[11px] uppercase tracking-wide text-gold">
@@ -314,6 +346,8 @@ function BuyPanel({
 }) {
   const [payLoading, setPayLoading] = useState(false);
   const [payError, setPayError] = useState("");
+  // Código de descuento escrito por la persona (ya comprobado por el servidor, que lo vuelve a comprobar al cobrar).
+  const [code, setCode] = useState<AppliedDiscount | null>(null);
 
   const payWithMercadoPago = async () => {
     setPayLoading(true);
@@ -322,7 +356,7 @@ function BuyPanel({
       const res = await fetch("/api/mercadopago/create-preference", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ productId: product.id }),
+        body: JSON.stringify({ productId: product.id, code: code?.code, email: code?.email || undefined }),
       });
       const data = await res.json();
       if (!res.ok) throw new Error(data.error || "No se pudo iniciar el pago.");
@@ -337,12 +371,19 @@ function BuyPanel({
   const hasUsdPrice = Boolean(product.priceUsd && product.priceUsd > 0);
   const hasMercadoPago = hasUsdPrice || Boolean(product.priceArs);
   const hasPdfOffer = product.owned || hasMercadoPago;
-  // Descuento de miembro: quien lo es ve su precio final; el resto ve cuánto pagaría un miembro.
+  // Descuentos: el de campaña (Black Friday, Navidad…) y el de miembro se suman. El servidor calcula el precio final
+  // (product.finalPriceUsd) con la misma cuenta que usa al cobrar, así que lo que se ve es lo que se paga.
   const discount = product.memberDiscount;
-  const discountPct = hasUsdPrice && discount && discount.pct > 0 ? discount.pct : 0;
-  const memberUsd = discountPct > 0 ? discountedUsd(product.priceUsd!, discountPct) : null;
-  const appliesNow = Boolean(memberUsd !== null && discount?.isMember);
-  const shownArs = appliesNow ? product.memberPriceArsEstimate : product.priceArsEstimate;
+  const memberPct = hasUsdPrice && discount && discount.pct > 0 ? discount.pct : 0;
+  const campaign = hasUsdPrice ? product.campaign : null;
+  const campaignPct = campaign?.pct ?? 0;
+  const isMember = Boolean(discount?.isMember);
+  const finalUsd = product.finalPriceUsd;
+  const hasDiscountNow = hasUsdPrice && product.appliedPct > 0 && finalUsd !== null;
+  const shownArs = hasDiscountNow ? product.finalPriceArsEstimate : product.priceArsEstimate;
+  // Quien todavía no es miembro ve cuánto pagaría siéndolo.
+  const showMemberHint = memberPct > 0 && !isMember;
+  const memberUsd = showMemberHint ? discountedUsd(product.priceUsd!, combineDiscountPct(campaignPct, memberPct)) : null;
   const hasAmazon = Boolean(product.amazonKindleUrl || product.amazonPaperbackUrl);
   const wide = variant === "wide";
   const bothOffers = hasPdfOffer && hasAmazon;
@@ -387,17 +428,31 @@ function BuyPanel({
                     <>
                       {hasUsdPrice ? (
                         <div className="mb-3">
-                          {appliesNow ? (
+                          {hasDiscountNow ? (
                             <>
+                              {campaign && (
+                                <p className="mb-1.5">
+                                  <span className="inline-block rounded-full bg-gold px-2.5 py-0.5 font-ui text-[11px] font-medium uppercase tracking-wide text-noir-bg">
+                                    {campaign.name} · −{campaignPct}%
+                                  </span>
+                                </p>
+                              )}
                               <p className="font-ui text-xs text-gold-dim">
                                 Precio de lista: <span className="line-through">{formatUsdAmount(product.priceUsd!)}</span>
                               </p>
                               <p className="flex flex-wrap items-center gap-2 font-ui text-lg font-medium text-gold-pale">
-                                {formatUsdAmount(memberUsd!)}
-                                <span className="rounded-full bg-sky-500/15 px-2 py-0.5 text-[11px] font-medium text-sky-400">
-                                  Tu descuento de miembro: {discountPct}%
-                                </span>
+                                {formatUsdAmount(finalUsd!)}
+                                {isMember && memberPct > 0 && (
+                                  <span className="rounded-full bg-sky-500/15 px-2 py-0.5 text-[11px] font-medium text-sky-400">
+                                    {campaign ? "Incluye" : "Tu"} descuento de miembro: {memberPct}%
+                                  </span>
+                                )}
                               </p>
+                              {campaign?.endsAt && (
+                                <p className="mt-0.5 font-ui text-[11px] text-gold-dim">
+                                  Oferta válida hasta el {formatOfferEnd(campaign.endsAt)} (hora de Argentina).
+                                </p>
+                              )}
                             </>
                           ) : (
                             <p className="font-ui text-lg font-medium text-gold-pale">{formatUsdAmount(product.priceUsd!)}</p>
@@ -405,9 +460,9 @@ function BuyPanel({
                           <p className="mt-0.5 font-ui text-[11px] leading-snug text-gold-dim">
                             {shownArs ? `≈ ${formatArsAmount(shownArs)} con Mercado Pago. ${FX_NOTE}` : FX_NOTE}
                           </p>
-                          {discountPct > 0 && !appliesNow && (
+                          {showMemberHint && (
                             <p className="mt-2 rounded-lg border border-sky-400/30 bg-sky-500/10 px-2.5 py-2 font-ui text-[11px] leading-snug text-sky-300">
-                              Miembros pagan {formatUsdAmount(memberUsd!)} ({discountPct}% de descuento).{" "}
+                              Miembros pagan {formatUsdAmount(memberUsd!)} ({combineDiscountPct(campaignPct, memberPct)}% de descuento en total).{" "}
                               {discount?.loggedIn ? (
                                 <>
                                   Todavía no tienes una membresía activa.{" "}
@@ -427,9 +482,9 @@ function BuyPanel({
                               )}
                             </p>
                           )}
-                          {discountPct > 0 && (
+                          {(memberPct > 0 || campaignPct > 0) && (
                             <p className="mt-1.5 font-ui text-[10px] leading-snug text-gold-dim">
-                              El descuento de miembro se calcula sobre el precio de lista; en pesos, al dólar del día.
+                              Los descuentos valen solo para el PDF descargable de esta tienda (no para Amazon) y se calculan sobre el precio de lista; en pesos, al dólar del día.
                             </p>
                           )}
                         </div>
@@ -437,6 +492,19 @@ function BuyPanel({
                         <p className="mb-2 font-ui text-lg font-medium text-gold-pale">
                           ARS {product.priceArs?.toLocaleString("es-AR")}
                         </p>
+                      )}
+                      {hasUsdPrice && (
+                        <div className="mb-3">
+                          <DiscountCodeInput
+                            kind="product"
+                            refId={product.id}
+                            listUsd={product.priceUsd!}
+                            basePct={hasDiscountNow ? product.appliedPct : 0}
+                            askEmail={!product.loggedIn}
+                            value={code}
+                            onChange={setCode}
+                          />
+                        </div>
                       )}
                       <div className={payRow ? "grid gap-2.5 sm:grid-cols-2" : "space-y-2.5"}>
                         <button
@@ -452,7 +520,7 @@ function BuyPanel({
                         {hasUsdPrice && (
                           <PaypalButton
                             endpoint="/api/paypal/create-order"
-                            body={{ productId: product.id }}
+                            body={{ productId: product.id, code: code?.code, email: code?.email || undefined }}
                             visibility={product.paypal}
                             label="Comprar con PayPal"
                           />
@@ -469,6 +537,9 @@ function BuyPanel({
                 <p className="font-ui text-xs uppercase tracking-wide text-gold-pale">Adquirir en Amazon</p>
                 <p className="mt-0.5 font-ui text-[11px] text-gold-dim">
                   Envío y entrega dependen exclusivamente de Amazon según tu ubicación.
+                </p>
+                <p className="mt-0.5 font-ui text-[11px] text-gold-dim">
+                  Los descuentos y códigos de esta tienda no aplican a compras en Amazon.
                 </p>
                 <p className="mt-1 flex items-center gap-1 font-ui text-[11px] text-sky-400">
                   <svg viewBox="0 0 20 20" fill="currentColor" className="h-3.5 w-3.5 shrink-0" aria-hidden="true">
