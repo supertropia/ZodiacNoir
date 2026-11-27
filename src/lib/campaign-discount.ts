@@ -8,6 +8,7 @@
 
 import { prisma, safeQuery } from "./prisma";
 import { cleanDiscountPct } from "./discount-math";
+import { eventPctForProduct, loadActiveEvent } from "./campaign-event";
 
 /** Un descuento vigente, con lo mínimo que necesita la tienda para mostrarlo y cobrarlo. */
 export type LiveDiscount = {
@@ -15,6 +16,8 @@ export type LiveDiscount = {
   name: string;
   /** Porcentaje entero entre 1 y 90. */
   pct: number;
+  /** Cuándo empieza (fecha ISO) o null si empezó apenas se creó. */
+  startsAt: string | null;
   /** Cuándo termina (fecha ISO) o null si no tiene fin programado. */
   endsAt: string | null;
 };
@@ -49,7 +52,13 @@ export async function loadLiveDiscounts(now: Date = new Date()): Promise<Map<str
     for (const row of rows) {
       const pct = cleanDiscountPct(row.percent);
       if (pct <= 0 || discountStatus(row, now) !== "active") continue;
-      live.set(row.id, { id: row.id, name: row.name, pct, endsAt: row.endsAt ? row.endsAt.toISOString() : null });
+      live.set(row.id, {
+        id: row.id,
+        name: row.name,
+        pct,
+        startsAt: row.startsAt ? row.startsAt.toISOString() : null,
+        endsAt: row.endsAt ? row.endsAt.toISOString() : null,
+      });
     }
   } catch (error) {
     console.error("No se pudieron cargar los descuentos de campaña:", error);
@@ -72,25 +81,36 @@ export function pickLiveDiscount(
 
 /**
  * Porcentaje de campaña que se cobra hoy por un producto (0 si no tiene).
- * Es lo que usan Mercado Pago y PayPal al crear el cobro.
+ * Es lo que usan Mercado Pago y PayPal al crear el cobro. Orden: primero el descuento propio del producto (o de su
+ * colección); si no tiene o ya no está vigente, el del evento encendido en el calendario según su categoría.
  */
 export async function getCampaignPctForProduct(product: {
   discountId: string | null;
   parentId: string | null;
+  categoryId?: string | null;
+  kind?: string;
 }): Promise<number> {
   try {
-    let inherited: string | null = null;
-    if (!product.discountId && product.parentId) {
-      const parent = await safeQuery(() =>
-        prisma.product.findUnique({ where: { id: product.parentId! }, select: { discountId: true } })
+    let parent: { discountId: string | null; categoryId: string | null; kind: string } | null = null;
+    if (product.parentId) {
+      parent = await safeQuery(() =>
+        prisma.product.findUnique({ where: { id: product.parentId! }, select: { discountId: true, categoryId: true, kind: true } })
       );
-      inherited = parent?.discountId ?? null;
     }
-    const id = product.discountId || inherited;
-    if (!id) return 0;
-    const row = await safeQuery(() => prisma.discount.findUnique({ where: { id } }));
-    if (!row || discountStatus(row) !== "active") return 0;
-    return cleanDiscountPct(row.percent);
+    const id = product.discountId || parent?.discountId || null;
+    if (id) {
+      const row = await safeQuery(() => prisma.discount.findUnique({ where: { id } }));
+      if (row && discountStatus(row) === "active") {
+        const pct = cleanDiscountPct(row.percent);
+        if (pct > 0) return pct;
+      }
+    }
+    const event = await loadActiveEvent();
+    if (!event) return 0;
+    // Un diseño sin categoría propia usa la de su colección.
+    const categoryId = product.categoryId ?? parent?.categoryId ?? null;
+    const kind = product.categoryId || !parent ? product.kind ?? "book" : parent.kind;
+    return eventPctForProduct(event, { categoryId, kind });
   } catch (error) {
     console.error("No se pudo calcular el descuento de campaña:", error);
     return 0;
