@@ -10,6 +10,15 @@ import { canUsePaypal } from "@/lib/paypal-access";
 import { getServerSession } from "next-auth";
 import { authOptions } from "@/lib/auth";
 import { discountedUsd, getMemberDiscounts } from "@/lib/member-discount";
+import { combineDiscountPct } from "@/lib/discount-math";
+import {
+  CODE_INVALID_MESSAGE,
+  CODE_RATE_LIMIT_MESSAGE,
+  checkCode,
+  isSameOrigin,
+  releaseRedemption,
+  reserveCodeUse,
+} from "@/lib/discount-codes";
 import { getReadingTerms } from "@/lib/reading-terms";
 
 export const runtime = "nodejs";
@@ -78,7 +87,39 @@ export async function POST(req: Request) {
     // Modo prueba: solo la administración puede pedirlo. El precio pasa a USD 1 y el pedido queda marcado.
     const isTest = isAdmin && body.test === true;
     const TEST_PRICE_USD = 1;
-    const finalUsd = isTest ? TEST_PRICE_USD : discountedUsd(service.priceUsd, readingsPct);
+
+    // Código de descuento escrito por la persona (se suma al de miembro). Se comprueba acá, en el servidor; el uso
+    // se reserva recién cuando el pedido ya existe. Los pedidos de prueba no usan códigos.
+    const rawCode = typeof body.discountCode === "string" ? body.discountCode.trim() : "";
+    let codeCheck: { codeId: string; email: string | null; pct: number } | null = null;
+    if (rawCode && !isTest) {
+      if (!isSameOrigin(req)) return NextResponse.json({ error: CODE_INVALID_MESSAGE }, { status: 400 });
+      // Para las lecturas, la persona se identifica con el correo del formulario: ahí se le entrega el informe.
+      const check = await checkCode(req, rawCode, data.email, null);
+      if (!check.ok) {
+        return NextResponse.json({ error: check.limited ? CODE_RATE_LIMIT_MESSAGE : CODE_INVALID_MESSAGE }, { status: check.limited ? 429 : 400 });
+      }
+      codeCheck = { codeId: check.codeId, email: check.email, pct: check.pct };
+    }
+    const finalUsd = isTest
+      ? TEST_PRICE_USD
+      : discountedUsd(service.priceUsd, combineDiscountPct(readingsPct, codeCheck?.pct ?? 0));
+
+    // Reserva el uso del código para este pedido. Si ya no hay lugar (alguien se llevó el último uso), el pedido se cancela.
+    let redemptionId: string | null = null;
+    const reserveForOrder = async (orderId: string): Promise<boolean> => {
+      if (!codeCheck) return true;
+      const reserved = await reserveCodeUse({ codeId: codeCheck.codeId, email: codeCheck.email, kind: "reading", refId: orderId });
+      if (!reserved.ok) {
+        await prisma.readingOrder.update({ where: { id: orderId }, data: { status: "cancelled" } });
+        return false;
+      }
+      redemptionId = reserved.redemptionId;
+      return true;
+    };
+    const releaseCode = async () => {
+      if (redemptionId) await releaseRedemption(redemptionId).catch(() => undefined);
+    };
 
     const recentPending = await prisma.readingOrder.count({
       where: {
@@ -135,6 +176,9 @@ export async function POST(req: Request) {
           ...termsData,
         },
       });
+      if (!(await reserveForOrder(paypalOrder.id))) {
+        return NextResponse.json({ error: CODE_INVALID_MESSAGE }, { status: 400 });
+      }
 
       try {
         const siteUrl = getSiteUrl();
@@ -149,6 +193,7 @@ export async function POST(req: Request) {
         return NextResponse.json({ url: created.approveUrl });
       } catch (error) {
         console.error("No se pudo iniciar el cobro de la lectura con PayPal:", error);
+        await releaseCode();
         await prisma.readingOrder.update({ where: { id: paypalOrder.id }, data: { status: "cancelled" } });
         return NextResponse.json({ error: "No se pudo iniciar el pago con PayPal. Inténtalo de nuevo en unos minutos." }, { status: 502 });
       }
@@ -190,6 +235,9 @@ export async function POST(req: Request) {
         ...termsData,
       },
     });
+    if (!(await reserveForOrder(order.id))) {
+      return NextResponse.json({ error: CODE_INVALID_MESSAGE }, { status: 400 });
+    }
 
     try {
       const preference = await createReadingPreference({
@@ -201,6 +249,7 @@ export async function POST(req: Request) {
       return NextResponse.json({ url: preference.initPoint, priceArs, rate: quote.rate, orderId: order.id });
     } catch (error) {
       console.error("No se pudo iniciar el cobro de la lectura:", error);
+      await releaseCode();
       await prisma.readingOrder.update({ where: { id: order.id }, data: { status: "cancelled" } });
       return NextResponse.json({ error: "No se pudo iniciar el pago. Inténtalo de nuevo en unos minutos." }, { status: 502 });
     }
