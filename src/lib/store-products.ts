@@ -9,7 +9,8 @@ import { estimateArs } from "@/lib/pricing";
 import type { PaypalVisibility } from "@/lib/paypal-access";
 import { looksLikeHtml } from "@/lib/html-text";
 import { sanitizeArticleHtml } from "@/lib/sanitize-html";
-import { discountedUsd, type MemberDiscountView } from "@/lib/discount-math";
+import { combineDiscountPct, discountedUsd, type MemberDiscountView } from "@/lib/discount-math";
+import { pickLiveDiscount, type LiveDiscount } from "@/lib/campaign-discount";
 
 export type ContentHighlight = { title: string; description: string };
 export type Testimonial = { name: string; stars: number; text: string; shared: number };
@@ -29,8 +30,16 @@ export type ProductViewModel = {
   priceArsEstimate: number | null;
   /** Descuento para miembros en la tienda (null si no hay descuento configurado). */
   memberDiscount: MemberDiscountView | null;
-  /** Precio en pesos con el descuento de miembro aplicado; solo se calcula para quien ya es miembro. */
-  memberPriceArsEstimate: number | null;
+  /** La persona inició sesión (para el código de descuento: si no, se le pide el correo). */
+  loggedIn: boolean;
+  /** Descuento de campaña vigente (Black Friday, Navidad…); null si el producto no tiene ninguno ahora. */
+  campaign: { name: string; pct: number; endsAt: string | null } | null;
+  /** Porcentaje total que paga ESTA persona ahora: campaña + descuento de miembro (solo si ya es miembro). 0 = precio de lista. */
+  appliedPct: number;
+  /** Precio final en dólares que paga esta persona ahora (igual a priceUsd si no hay descuento). */
+  finalPriceUsd: number | null;
+  /** Precio final en pesos (al dólar de hoy) con todos los descuentos aplicados; null si no hay cotización o precio. */
+  finalPriceArsEstimate: number | null;
   /** Quién ve el botón de PayPal: nadie ("hidden"), solo la administración ("preview") o todos ("public"). */
   paypal: PaypalVisibility;
   amazonKindleUrl: string | null;
@@ -77,11 +86,20 @@ export async function toProductViewModel(
   product: Product,
   email: string | null,
   redirectPath = "/tienda?compra=1",
-  extras: { fxRate?: number | null; paypal?: PaypalVisibility; discount?: MemberDiscountView | null } = {},
+  extras: {
+    fxRate?: number | null;
+    paypal?: PaypalVisibility;
+    discount?: MemberDiscountView | null;
+    /** Descuentos de campaña vigentes ahora (ver loadLiveDiscounts). */
+    liveDiscounts?: Map<string, LiveDiscount>;
+    /** Descuento de la colección: lo usa un diseño que no tiene uno propio. */
+    inheritedDiscountId?: string | null;
+  } = {},
   designs: Product[] = []
 ): Promise<ProductViewModel> {
   const designModels = await Promise.all(
-    designs.map((design) => toProductViewModel(design, email, redirectPath, extras))
+    designs.map((design) =>
+      toProductViewModel(design, email, redirectPath, { ...extras, inheritedDiscountId: product.discountId }))
   );
   // En una colección, "ya lo tienes" significa que ya compraste alguno de sus diseños.
   const owned = designModels.length > 0 ? designModels.some((d) => d.owned) : await hasPurchased(email, product.id);
@@ -90,10 +108,16 @@ export async function toProductViewModel(
     redirectPath,
   });
   const discount = extras.discount && extras.discount.pct > 0 ? extras.discount : null;
-  const memberPriceArsEstimate =
-    discount?.isMember && product.priceUsd && product.priceUsd > 0
-      ? estimateArs(discountedUsd(product.priceUsd, discount.pct), extras.fxRate)
-      : null;
+  // Descuento de campaña: el del producto o, si es un diseño sin descuento propio, el de su colección.
+  const liveCampaign = extras.liveDiscounts
+    ? pickLiveDiscount(extras.liveDiscounts, product.discountId, extras.inheritedDiscountId)
+    : null;
+  const hasUsd = Boolean(product.priceUsd && product.priceUsd > 0);
+  const campaign = hasUsd && liveCampaign ? { name: liveCampaign.name, pct: liveCampaign.pct, endsAt: liveCampaign.endsAt } : null;
+  // Es la misma cuenta que hace el servidor al cobrar (Mercado Pago y PayPal): lo que se ve es lo que se paga.
+  const appliedPct = hasUsd ? combineDiscountPct(campaign?.pct ?? 0, discount?.isMember ? discount.pct : 0) : 0;
+  const finalPriceUsd = hasUsd ? (appliedPct > 0 ? discountedUsd(product.priceUsd!, appliedPct) : product.priceUsd!) : null;
+  const finalPriceArsEstimate = estimateArs(finalPriceUsd, extras.fxRate);
   const ageMs = Date.now() - new Date(product.createdAt).getTime();
 
   return {
@@ -108,7 +132,11 @@ export async function toProductViewModel(
     kind: product.kind,
     priceArsEstimate: estimateArs(product.priceUsd, extras.fxRate),
     memberDiscount: discount,
-    memberPriceArsEstimate,
+    loggedIn: Boolean(email),
+    campaign,
+    appliedPct,
+    finalPriceUsd,
+    finalPriceArsEstimate,
     paypal: extras.paypal ?? "hidden",
     amazonKindleUrl: product.amazonKindleUrl,
     amazonKindlePrice: product.amazonKindlePrice,
