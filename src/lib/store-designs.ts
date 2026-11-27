@@ -20,7 +20,10 @@ export function mergeDesign(base: ProductViewModel, design: ProductViewModel | n
     priceArs: design.priceArs,
     priceUsd: design.priceUsd,
     priceArsEstimate: design.priceArsEstimate,
-    memberPriceArsEstimate: design.memberPriceArsEstimate,
+    campaign: design.campaign,
+    appliedPct: design.appliedPct,
+    finalPriceUsd: design.finalPriceUsd,
+    finalPriceArsEstimate: design.finalPriceArsEstimate,
     amazonKindleUrl: design.amazonKindleUrl,
     amazonKindlePrice: design.amazonKindlePrice,
     amazonPaperbackUrl: design.amazonPaperbackUrl,
@@ -67,6 +70,34 @@ export function listPriceUsd(product: {
   const min = Math.min(...prices);
   const max = Math.max(...prices);
   return { amount: min, isFrom: max - min > 0.001 };
+}
+
+/**
+ * Precio que se muestra en una tarjeta de la tienda, con el descuento ya aplicado.
+ * - amount: lo que paga esta persona (el más bajo entre los diseños, si es una colección).
+ * - original: el precio de lista, para mostrarlo tachado; null si no hay ningún descuento.
+ * - pct: el porcentaje de descuento que corresponde a ese precio.
+ */
+export function cardPrice(product: ProductViewModel): {
+  amount: number;
+  original: number | null;
+  pct: number;
+  isFrom: boolean;
+  campaignName: string | null;
+} | null {
+  const items = product.designs.length > 0 ? product.designs : [product];
+  const priced = items.filter((i) => i.priceUsd && i.priceUsd > 0 && i.finalPriceUsd !== null);
+  if (priced.length === 0) return null;
+  const cheapest = priced.reduce((a, b) => (b.finalPriceUsd! < a.finalPriceUsd! ? b : a));
+  const finals = priced.map((i) => i.finalPriceUsd!);
+  const discounted = cheapest.appliedPct > 0;
+  return {
+    amount: cheapest.finalPriceUsd!,
+    original: discounted ? cheapest.priceUsd : null,
+    pct: cheapest.appliedPct,
+    isFrom: product.designs.length > 1 && Math.max(...finals) - Math.min(...finals) > 0.001,
+    campaignName: cheapest.campaign?.name ?? null,
+  };
 }
 
 /** ¿Se puede comprar el PDF en la tienda (algún precio cargado)? Sirve para la etiqueta «PDF» de la tarjeta. */
