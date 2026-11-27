@@ -7,6 +7,7 @@ import { toProductViewModel, type ProductViewModel } from "@/lib/store-products"
 import type { PaypalVisibility } from "@/lib/paypal-access";
 import type { MemberDiscountView } from "@/lib/discount-math";
 import { loadLiveDiscounts } from "@/lib/campaign-discount";
+import type { ActiveEvent } from "@/lib/campaign-event";
 import { getMemberDiscounts, storeDiscountView } from "@/lib/member-discount";
 import {
   EBOOKS_SLUG,
@@ -39,7 +40,7 @@ export type StoreCatalog = {
  */
 export async function loadStoreCatalog(
   email: string | null,
-  extras: { fxRate?: number | null; paypal?: PaypalVisibility; discount?: MemberDiscountView | null } = {}
+  extras: { fxRate?: number | null; paypal?: PaypalVisibility; discount?: MemberDiscountView | null; event?: ActiveEvent | null } = {}
 ): Promise<StoreCatalog> {
   await ensureDefaultCategories();
 
