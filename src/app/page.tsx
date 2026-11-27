@@ -28,6 +28,8 @@ import { getReadingsEnabled } from "@/lib/site-settings";
 import { isPageLive } from "@/lib/page-visibility";
 import { getPublicHomeAnnouncement } from "@/lib/announcements";
 import { loadStoreCatalog } from "@/lib/store-catalog";
+import { loadActiveEvent } from "@/lib/campaign-event";
+import { EventBanner } from "@/components/store/EventBanner";
 import { formatPlanPrice } from "@/lib/plan-price";
 import { HOME_TEXTS, buildHomeEvents, memberBullets, shortTitle } from "@/lib/home-content";
 import { getMemberDiscounts } from "@/lib/member-discount";
@@ -110,6 +112,8 @@ export default async function HomePage() {
     readingsDiscountPct: discounts.offerReadingsPct,
   });
   const giftSigns = await signsConMuestra();
+  // Campaña encendida en el calendario (Admin › Calendario de campañas): si hay una, es lo primero que se ve.
+  const event = await loadActiveEvent();
 
   return (
     <>
@@ -121,6 +125,13 @@ export default async function HomePage() {
         >
           {announcement.pill || announcement.title} <span aria-hidden="true">→</span>
         </a>
+      )}
+
+      {/* Campaña activa: lo primero de la portada; lleva a la tienda */}
+      {event && (
+        <section className="mx-auto max-w-6xl px-5 pt-6" aria-label="Campaña activa">
+          <EventBanner event={event} ctaHref="/tienda" ctaLabel="Entrar a la tienda" />
+        </section>
       )}
 
       <HomeHero starSlug={star?.slug ?? null} />
