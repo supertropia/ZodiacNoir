@@ -26,6 +26,7 @@ import { getCategoryLabel } from "@/lib/categories";
 import { isArticleLive, livePublicationFilter, PUBLICATION_TIME_ZONE } from "@/lib/publication";
 import { buildArticleJsonLd, parseFaq, serializeJsonLd } from "@/lib/seo";
 import { NextStep } from "@/components/NextStep";
+import { ArticleCodeBanner } from "@/components/ArticleCodeBanner";
 import { resolveNextStepProduct } from "@/lib/next-step-product";
 import { splitAtMiddleHeading } from "@/lib/article-split";
 
@@ -299,6 +300,8 @@ export default async function ArticlePage({ params }: { params: { slug: string }
       )}
 
       {!isLocked && <NextStep product={nextStepProduct} variant="end" />}
+
+      {!isLocked && <ArticleCodeBanner />}
 
       <ArticleNewsletterCard />
 
