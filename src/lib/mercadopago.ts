@@ -21,6 +21,8 @@ type CreatePreferenceParams = {
   title: string;
   priceArs: number;
   buyerEmail?: string | null;
+  /** Uso de un código de descuento reservado para este pago (vuelve en el aviso de pago para confirmarlo). */
+  redemptionId?: string | null;
 };
 
 /**
@@ -32,6 +34,7 @@ export async function createPreference({
   title,
   priceArs,
   buyerEmail,
+  redemptionId,
 }: CreatePreferenceParams): Promise<{ id: string; initPoint: string }> {
   const siteUrl = getSiteUrl();
 
@@ -58,6 +61,9 @@ export async function createPreference({
   if (buyerEmail) {
     body.payer = { email: buyerEmail };
   }
+  if (redemptionId) {
+    body.metadata = { redemption_id: redemptionId };
+  }
 
   const res = await fetch(`${MP_API_BASE}/checkout/preferences`, {
     method: "POST",
@@ -83,6 +89,8 @@ export type MercadoPagoPayment = {
   status: string; // approved | pending | rejected | refunded | cancelled | in_process
   external_reference: string | null;
   payer?: { email?: string | null };
+  /** Datos que pusimos al crear el pago (por ejemplo, el uso de un código de descuento). */
+  metadata?: { redemption_id?: string } | null;
 };
 
 /**
