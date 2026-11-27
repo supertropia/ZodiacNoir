@@ -5,6 +5,9 @@ import type { Product } from "@prisma/client";
 import { prisma, safeQuery } from "@/lib/prisma";
 import { toProductViewModel, type ProductViewModel } from "@/lib/store-products";
 import type { PaypalVisibility } from "@/lib/paypal-access";
+import type { MemberDiscountView } from "@/lib/discount-math";
+import { loadLiveDiscounts } from "@/lib/campaign-discount";
+import { getMemberDiscounts, storeDiscountView } from "@/lib/member-discount";
 import {
   EBOOKS_SLUG,
   PRINTABLES_SLUG,
@@ -36,14 +39,18 @@ export type StoreCatalog = {
  */
 export async function loadStoreCatalog(
   email: string | null,
-  extras: { fxRate?: number | null; paypal?: PaypalVisibility } = {}
+  extras: { fxRate?: number | null; paypal?: PaypalVisibility; discount?: MemberDiscountView | null } = {}
 ): Promise<StoreCatalog> {
   await ensureDefaultCategories();
 
-  const [rows, products] = await Promise.all([
+  const [rows, products, liveDiscounts, memberDiscounts] = await Promise.all([
     loadCategoryRows(),
     safeQuery(() => prisma.product.findMany({ where: { published: true }, orderBy: { createdAt: "desc" } })),
+    loadLiveDiscounts(),
+    getMemberDiscounts(email),
   ]);
+  // Los mismos descuentos que se aplican al cobrar: el de campaña de cada producto y el de miembro (si corresponde).
+  const priceExtras = { ...extras, liveDiscounts, discount: extras.discount ?? storeDiscountView(memberDiscounts) };
 
   const byId = new Map(rows.map((row) => [row.id, row]));
   const bySlug = new Map(rows.map((row) => [row.slug, row]));
@@ -83,7 +90,7 @@ export async function loadStoreCatalog(
 
   const viewModels = await Promise.all(
     listed.map(async (product) => {
-      const model = await toProductViewModel(product, email, "/tienda?compra=1", extras, designsByParent.get(product.id) ?? []);
+      const model = await toProductViewModel(product, email, "/tienda?compra=1", priceExtras, designsByParent.get(product.id) ?? []);
       return { ...model, categoryId: effectiveCategoryId(product) };
     })
   );
