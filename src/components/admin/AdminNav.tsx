@@ -1,0 +1,234 @@
+"use client";
+
+import Link from "next/link";
+import { usePathname } from "next/navigation";
+import { useRef, useState } from "react";
+
+type Item = {
+  href: string;
+  label: string;
+  icon: string;
+  /** Qué hace, en una o dos frases (es lo que aparece al pasar el cursor). */
+  desc: string;
+  /** Palabras extra para el buscador (sin tildes da igual). */
+  kw?: string;
+  badge?: "lecturas";
+};
+
+type Group = { title: string; items: Item[] };
+
+const GROUPS: Group[] = [
+  {
+    title: "Contenido del sitio",
+    items: [
+      { href: "/admin", label: "Artículos", icon: "📝", desc: "Crea, edita, programa y publica los artículos del blog. Aquí ves también cuántas visitas tiene cada uno.", kw: "blog publicar borrador notas" },
+      { href: "/admin/signos", label: "Signos", icon: "♈", desc: "Completa la página de cada signo del zodíaco: portada, texto, video, preguntas frecuentes y SEO.", kw: "zodiaco horoscopo" },
+      { href: "/admin/paginas", label: "Páginas y SEO", icon: "🔎", desc: "Lo que lee Google de cada página fija del sitio: título y descripción.", kw: "google seo posicionamiento" },
+      { href: "/admin/novedad", label: "Novedad", icon: "📣", desc: "Un aviso destacado en la portada (por ejemplo, para anunciar un producto). Lo muestras u ocultas con un botón.", kw: "portada anuncio aviso" },
+      { href: "/admin/siguiente-paso", label: "Siguiente paso", icon: "🧭", desc: "Elige qué producto se ofrece en el recuadro «Siguiente paso» que sale en los artículos y en los signos.", kw: "recomendar producto recuadro" },
+      { href: "/admin/guia-muestra", label: "Adelantos de la guía", icon: "📖", desc: "Sube el adelanto gratuito de cada signo de la Guía Astrológica 2027.", kw: "guia 2027 muestra" },
+      { href: "/admin/importar", label: "Importar", icon: "📥", desc: "Crea muchos artículos o productos de una vez subiendo una carpeta con tus Word, imágenes y PDF.", kw: "subir carpeta zip word masivo" },
+    ],
+  },
+  {
+    title: "Tienda y ofertas",
+    items: [
+      { href: "/admin/productos", label: "Productos", icon: "🛍️", desc: "Tus PDF y libros: precios, fotos, muestra gratis y el descuento que lleva cada uno.", kw: "pdf ebook libro precio descargable" },
+      { href: "/admin/categorias", label: "Categorías", icon: "🗂️", desc: "Ordena la tienda en categorías y subcategorías, y decide cuáles se ven.", kw: "ordenar tienda" },
+      { href: "/admin/campanas", label: "Campañas", icon: "🎉", desc: "Black Friday, Navidad y más: la plantilla de diseño de la tienda, el banner de arriba y los descuentos por porcentaje.", kw: "oferta descuento banner plantilla black friday navidad san valentin pascuas" },
+      { href: "/admin/codigos", label: "Códigos de descuento", icon: "🏷️", desc: "Crea códigos cortos que la gente escribe al pagar (con fechas y máximo de usos) y el banner con código al final de los artículos.", kw: "cupon cupones promocion regalo descuento" },
+      { href: "/admin/planes", label: "Membresías", icon: "💎", desc: "Los planes de membresía: precios y beneficios.", kw: "suscripcion plan miembros" },
+    ],
+  },
+  {
+    title: "Ventas y lecturas",
+    items: [
+      { href: "/admin/lecturas", label: "Lecturas", icon: "🔮", desc: "Los pedidos de cartas natales y revoluciones solares: entrégalas, reprograma, y ajusta servicios y condiciones.", kw: "carta natal revolucion solar pedidos entregar", badge: "lecturas" },
+      { href: "/admin/ventas", label: "Ventas", icon: "💰", desc: "Todas las compras de productos, membresías y lecturas, con PayPal y Mercado Pago juntos.", kw: "compras ingresos dinero" },
+      { href: "/admin/pagos", label: "Pagos", icon: "💳", desc: "Los medios de pago (Mercado Pago y PayPal) y quién los ve.", kw: "mercado pago paypal cobrar" },
+    ],
+  },
+  {
+    title: "Audiencia y difusión",
+    items: [
+      { href: "/admin/newsletter", label: "Newsletter", icon: "✉️", desc: "Escribe y envía el newsletter, y mira a tus suscriptores: de dónde vienen y quiénes llegaron por una muestra o un regalo.", kw: "correos suscriptores boletin muestra captados" },
+      { href: "/admin/regalos", label: "Regalos gratis", icon: "🎁", desc: "Páginas de regalo (guías gratis) para captar correos desde redes, con seguimiento por campaña.", kw: "guia gratis captar correos luna llena" },
+      { href: "/admin/enlaces", label: "Enlaces", icon: "🔗", desc: "Copia el enlace de cualquier página con la etiqueta de la red donde lo vas a compartir (Instagram, YouTube, TikTok…).", kw: "compartir redes utm seguimiento" },
+      { href: "/admin/comunidad", label: "Comunidad", icon: "💬", desc: "Crea los temas del mes y modera lo que escribe la gente.", kw: "comentarios moderar foro" },
+      { href: "/admin/estadisticas", label: "Estadísticas", icon: "📊", desc: "Las visitas del sitio: de dónde llegan y qué se lee más.", kw: "visitas trafico analitica" },
+    ],
+  },
+  {
+    title: "Ajustes del sitio",
+    items: [
+      { href: "/admin/visibilidad", label: "Visibilidad", icon: "👁️", desc: "Muestra, oculta o programa la apertura de cada página del sitio.", kw: "ocultar programar publicar pagina" },
+      { href: "/", label: "Ver sitio", icon: "🌐", desc: "Abre tu sitio público tal como lo ve la gente.", kw: "web publica" },
+    ],
+  },
+];
+
+const norm = (s: string) => s.toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g, "");
+
+function isActive(pathname: string, href: string): boolean {
+  if (href === "/") return false;
+  if (href === "/admin") return pathname === "/admin" || pathname.startsWith("/admin/articulos");
+  return pathname === href || pathname.startsWith(`${href}/`);
+}
+
+function Badge({ n }: { n: number }) {
+  if (n <= 0) return null;
+  return <span className="ml-1.5 rounded-full bg-gold px-2 py-0.5 text-xs font-medium text-noir-bg">{n}</span>;
+}
+
+function NavButton({ item, active, pending }: { item: Item; active: boolean; pending: number }) {
+  const ref = useRef<HTMLAnchorElement>(null);
+  const [side, setSide] = useState<"center" | "left" | "right">("center");
+  const tipId = `tip-${item.href.replace(/[^a-z0-9]/gi, "-")}`;
+
+  // El globo se alinea para no quedar cortado en los bordes de la pantalla.
+  const place = () => {
+    const r = ref.current?.getBoundingClientRect();
+    if (!r) return;
+    const half = 130;
+    const cx = r.left + r.width / 2;
+    if (cx - half < 8) setSide("left");
+    else if (cx + half > window.innerWidth - 8) setSide("right");
+    else setSide("center");
+  };
+
+  const sideClass = side === "left" ? "left-0" : side === "right" ? "right-0" : "left-1/2 -translate-x-1/2";
+
+  return (
+    <div className="group relative" onMouseEnter={place} onFocus={place}>
+      <Link
+        ref={ref}
+        href={item.href}
+        aria-describedby={tipId}
+        aria-current={active ? "page" : undefined}
+        className={`focus-ring inline-flex items-center gap-2 rounded-xl border px-3.5 py-2 font-ui text-sm transition duration-200 hover:-translate-y-0.5 hover:shadow-lg ${
+          active
+            ? "border-gold bg-gold text-noir-bg"
+            : "border-gold/30 bg-noir-surface2/60 text-gold-pale hover:border-gold hover:bg-gold/15"
+        }`}
+      >
+        <span aria-hidden="true" className="text-base leading-none">{item.icon}</span>
+        <span>{item.label}</span>
+        {item.badge === "lecturas" && <Badge n={pending} />}
+      </Link>
+      <span
+        id={tipId}
+        role="tooltip"
+        className={`pointer-events-none absolute top-full z-50 mt-2 w-64 translate-y-1 rounded-xl border border-gold/50 bg-noir-bg px-3.5 py-2.5 font-ui text-xs leading-snug text-gold-pale opacity-0 shadow-xl transition duration-200 group-focus-within:translate-y-0 group-focus-within:opacity-100 group-hover:translate-y-0 group-hover:opacity-100 ${sideClass}`}
+      >
+        <strong className="mb-0.5 block text-sm text-gold-bright">{item.label}</strong>
+        {item.desc}
+      </span>
+    </div>
+  );
+}
+
+/**
+ * Menú del panel: secciones agrupadas, con forma de botón. Al pasar el cursor (o con el teclado) cada botón muestra qué hace.
+ * También tiene un buscador («descuento», «correos», «black friday»…) y una guía rápida con todas las descripciones juntas,
+ * pensada para el celular, donde no existe «pasar el cursor».
+ */
+export function AdminNav({ pendingReadings }: { pendingReadings: number }) {
+  const pathname = usePathname() ?? "";
+  const [query, setQuery] = useState("");
+  const [help, setHelp] = useState(false);
+
+  const q = norm(query.trim());
+  const matches = q
+    ? GROUPS.flatMap((g) => g.items.map((i) => ({ ...i, group: g.title }))).filter((i) =>
+        norm(`${i.label} ${i.desc} ${i.kw ?? ""} ${i.group}`).includes(q)
+      )
+    : [];
+
+  return (
+    <div className="space-y-4">
+      <div className="flex flex-wrap items-center gap-3">
+        <div className="relative min-w-[14rem] flex-1">
+          <label htmlFor="admin-search" className="sr-only">Buscar en el panel</label>
+          <input
+            id="admin-search"
+            type="search"
+            value={query}
+            onChange={(e) => setQuery(e.target.value.slice(0, 60))}
+            placeholder="¿Qué buscas? Ej.: descuento, correos, black friday…"
+            autoComplete="off"
+            className="w-full rounded-xl border border-gold/30 bg-transparent px-4 py-2.5 font-ui text-sm text-gold-pale placeholder:text-gold-dim/70 focus:border-gold focus:outline-none"
+          />
+        </div>
+        <button
+          type="button"
+          onClick={() => setHelp((v) => !v)}
+          aria-expanded={help}
+          className="focus-ring rounded-xl border border-gold/40 px-4 py-2.5 font-ui text-sm text-gold hover:bg-gold/10"
+        >
+          {help ? "Cerrar la guía rápida" : "¿Qué hace cada sección?"}
+        </button>
+      </div>
+
+      {q ? (
+        <div className="rounded-2xl border border-gold/30 bg-noir-surface2/40 p-4">
+          {matches.length === 0 ? (
+            <p className="font-ui text-sm text-gold-dim">No encontré nada con «{query}». Prueba con otra palabra.</p>
+          ) : (
+            <ul className="grid gap-2 sm:grid-cols-2">
+              {matches.map((m) => (
+                <li key={m.href}>
+                  <Link
+                    href={m.href}
+                    onClick={() => setQuery("")}
+                    className="focus-ring block rounded-xl border border-gold/30 bg-noir-bg/40 px-4 py-3 hover:border-gold hover:bg-gold/10"
+                  >
+                    <span className="font-ui text-sm font-medium text-gold-pale">
+                      <span aria-hidden="true">{m.icon} </span>
+                      {m.label}
+                      {m.badge === "lecturas" && <Badge n={pendingReadings} />}
+                    </span>
+                    <span className="mt-0.5 block font-ui text-xs leading-snug text-gold-dim">{m.desc}</span>
+                  </Link>
+                </li>
+              ))}
+            </ul>
+          )}
+        </div>
+      ) : help ? (
+        <div className="grid gap-5 rounded-2xl border border-gold/30 bg-noir-surface2/40 p-5 sm:grid-cols-2">
+          {GROUPS.map((g) => (
+            <section key={g.title} aria-label={g.title}>
+              <h2 className="font-ui text-xs uppercase tracking-widest2 text-gold-dim">{g.title}</h2>
+              <ul className="mt-2 space-y-2">
+                {g.items.map((i) => (
+                  <li key={i.href}>
+                    <Link href={i.href} className="focus-ring block rounded-lg px-2 py-1.5 hover:bg-gold/10">
+                      <span className="font-ui text-sm font-medium text-gold-pale">
+                        <span aria-hidden="true">{i.icon} </span>
+                        {i.label}
+                      </span>
+                      <span className="block font-ui text-xs leading-snug text-gold-dim">{i.desc}</span>
+                    </Link>
+                  </li>
+                ))}
+              </ul>
+            </section>
+          ))}
+        </div>
+      ) : (
+        <nav aria-label="Secciones del panel" className="grid gap-x-8 gap-y-4 sm:grid-cols-1">
+          {GROUPS.map((g) => (
+            <div key={g.title}>
+              <p className="mb-1.5 font-ui text-[11px] uppercase tracking-widest2 text-gold-dim">{g.title}</p>
+              <div className="flex flex-wrap gap-2">
+                {g.items.map((i) => (
+                  <NavButton key={i.href} item={i} active={isActive(pathname, i.href)} pending={pendingReadings} />
+                ))}
+              </div>
+            </div>
+          ))}
+        </nav>
+      )}
+    </div>
+  );
+}
