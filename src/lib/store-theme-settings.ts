@@ -6,6 +6,7 @@
 
 import { prisma, safeQuery } from "@/lib/prisma";
 import { getStoreTheme, type StoreTheme } from "@/lib/store-themes";
+import { loadActiveEvent } from "@/lib/campaign-event";
 
 export type StoreThemeSetting = {
   /** Id de la plantilla (ver store-themes.ts) o "" si no hay ninguna. */
@@ -60,6 +61,10 @@ export function isThemeSettingLive(setting: StoreThemeSetting, now: Date = new D
 
 /** Lo que ve el público: la plantilla vigente o null (la tienda con su diseño normal). Nunca lanza error. */
 export async function getActiveStoreTheme(): Promise<StoreTheme | null> {
+  // Si hay un evento encendido en el calendario, manda su plantilla.
+  const event = await loadActiveEvent();
+  const eventTheme = event ? getStoreTheme(event.themeId) : null;
+  if (eventTheme) return eventTheme;
   const setting = await getStoreThemeSetting();
   return isThemeSettingLive(setting) ? getStoreTheme(setting.themeId) : null;
 }
