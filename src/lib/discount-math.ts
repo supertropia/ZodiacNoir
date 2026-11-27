@@ -30,3 +30,12 @@ export function discountedArs(priceArs: number, pct: number): number {
   if (p <= 0) return priceArs;
   return Math.max(1, Math.round((priceArs * (100 - p)) / 100));
 }
+
+/**
+ * Suma el descuento de campaña (Black Friday, Navidad…) y el de miembro en un solo porcentaje.
+ * Se suman los porcentajes (30 % + 10 % = 40 %) y nunca pasan del 90 %.
+ * Es el porcentaje único que se usa para calcular el precio y que queda anotado en el pedido de PayPal.
+ */
+export function combineDiscountPct(campaignPct: unknown, memberPct: unknown): number {
+  return Math.min(90, cleanDiscountPct(campaignPct) + cleanDiscountPct(memberPct));
+}
