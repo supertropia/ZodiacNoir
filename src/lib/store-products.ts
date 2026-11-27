@@ -11,6 +11,7 @@ import { looksLikeHtml } from "@/lib/html-text";
 import { sanitizeArticleHtml } from "@/lib/sanitize-html";
 import { combineDiscountPct, discountedUsd, type MemberDiscountView } from "@/lib/discount-math";
 import { pickLiveDiscount, type LiveDiscount } from "@/lib/campaign-discount";
+import { eventPctForProduct, loadActiveEvent, type ActiveEvent } from "@/lib/campaign-event";
 
 export type ContentHighlight = { title: string; description: string };
 export type Testimonial = { name: string; stars: number; text: string; shared: number };
@@ -33,7 +34,7 @@ export type ProductViewModel = {
   /** La persona inició sesión (para el código de descuento: si no, se le pide el correo). */
   loggedIn: boolean;
   /** Descuento de campaña vigente (Black Friday, Navidad…); null si el producto no tiene ninguno ahora. */
-  campaign: { name: string; pct: number; endsAt: string | null } | null;
+  campaign: { name: string; pct: number; startsAt: string | null; endsAt: string | null } | null;
   /** Porcentaje total que paga ESTA persona ahora: campaña + descuento de miembro (solo si ya es miembro). 0 = precio de lista. */
   appliedPct: number;
   /** Precio final en dólares que paga esta persona ahora (igual a priceUsd si no hay descuento). */
@@ -94,12 +95,20 @@ export async function toProductViewModel(
     liveDiscounts?: Map<string, LiveDiscount>;
     /** Descuento de la colección: lo usa un diseño que no tiene uno propio. */
     inheritedDiscountId?: string | null;
+    /** Evento del calendario vigente. Si no se indica, se busca solo; null = ninguno (o vista previa sin evento). */
+    event?: ActiveEvent | null;
+    /** Categoría de la colección: la usa un diseño que no tiene una propia. */
+    inheritedCategory?: { categoryId: string | null; kind: string };
   } = {},
   designs: Product[] = []
 ): Promise<ProductViewModel> {
   const designModels = await Promise.all(
     designs.map((design) =>
-      toProductViewModel(design, email, redirectPath, { ...extras, inheritedDiscountId: product.discountId }))
+      toProductViewModel(design, email, redirectPath, {
+        ...extras,
+        inheritedDiscountId: product.discountId,
+        inheritedCategory: { categoryId: product.categoryId, kind: product.kind },
+      }))
   );
   // En una colección, "ya lo tienes" significa que ya compraste alguno de sus diseños.
   const owned = designModels.length > 0 ? designModels.some((d) => d.owned) : await hasPurchased(email, product.id);
@@ -113,7 +122,21 @@ export async function toProductViewModel(
     ? pickLiveDiscount(extras.liveDiscounts, product.discountId, extras.inheritedDiscountId)
     : null;
   const hasUsd = Boolean(product.priceUsd && product.priceUsd > 0);
-  const campaign = hasUsd && liveCampaign ? { name: liveCampaign.name, pct: liveCampaign.pct, endsAt: liveCampaign.endsAt } : null;
+  // Si el producto no tiene descuento propio vigente, le toca el del evento encendido en el calendario (según su categoría).
+  const event = extras.event !== undefined ? extras.event : hasUsd && !liveCampaign ? await loadActiveEvent() : null;
+  const eventPct =
+    hasUsd && !liveCampaign && event
+      ? eventPctForProduct(event, {
+          categoryId: product.categoryId ?? extras.inheritedCategory?.categoryId ?? null,
+          kind: product.categoryId || !extras.inheritedCategory ? product.kind : extras.inheritedCategory.kind,
+        })
+      : 0;
+  const campaign =
+    hasUsd && liveCampaign
+      ? { name: liveCampaign.name, pct: liveCampaign.pct, startsAt: liveCampaign.startsAt, endsAt: liveCampaign.endsAt }
+      : eventPct > 0 && event
+        ? { name: event.name, pct: eventPct, startsAt: event.startsAt, endsAt: event.endsAt }
+        : null;
   // Es la misma cuenta que hace el servidor al cobrar (Mercado Pago y PayPal): lo que se ve es lo que se paga.
   const appliedPct = hasUsd ? combineDiscountPct(campaign?.pct ?? 0, discount?.isMember ? discount.pct : 0) : 0;
   const finalPriceUsd = hasUsd ? (appliedPct > 0 ? discountedUsd(product.priceUsd!, appliedPct) : product.priceUsd!) : null;
