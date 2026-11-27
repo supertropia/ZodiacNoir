@@ -8,7 +8,7 @@ export default function TerminosPage() {
     <div className="mx-auto max-w-3xl px-5 py-16 font-body text-gold-pale/90">
       <p className="font-ui text-xs uppercase tracking-widest2 text-gold-dim">Legal</p>
       <h1 className="mt-2 font-display text-4xl text-gold-pale">Términos y condiciones</h1>
-      <p className="mt-3 font-ui text-xs text-gold-dim">Última actualización: 21 de octubre de 2026.</p>
+      <p className="mt-3 font-ui text-xs text-gold-dim">Última actualización: 26 de noviembre de 2026.</p>
 
       <div className="mt-8 space-y-6 leading-relaxed">
         <p>
@@ -129,7 +129,49 @@ export default function TerminosPage() {
         </section>
 
         <section>
-          <h2 className="font-display text-xl text-gold">8. Modificaciones</h2>
+          <h2 className="font-display text-xl text-gold">8. Descuentos, ofertas y códigos</h2>
+          <ul className="mt-2 list-disc space-y-2 pl-6">
+            <li>
+              Cada descuento u oferta se publica con su fecha de inicio y de fin, por ejemplo «Válido del 27 de
+              noviembre al 30 de noviembre de 2026». Las fechas son de Argentina. Fuera de ese período se cobra el
+              precio de lista.
+            </li>
+            <li>
+              Podemos terminar o suspender una oferta antes de su fecha de fin, sin aviso previo. Esto no afecta a las
+              compras que ya se pagaron: el precio que ves en el momento de pagar es el que se cobra.
+            </li>
+            <li>
+              Los descuentos de campaña (Black Friday, Navidad y similares) valen únicamente para los PDF descargables
+              que se compran en esta tienda con Mercado Pago o PayPal. No valen para compras en Amazon (Kindle o libro
+              físico), que tienen sus propios precios y ofertas, ni para las membresías.
+            </li>
+            <li>
+              Si un producto ya tiene una oferta propia vigente, se aplica esa oferta y no se acumula con el descuento
+              general de la campaña. El precio que ves en la tienda y en el pago es siempre el que se cobra.
+            </li>
+            <li>
+              Los descuentos de campaña, el descuento de miembro y los códigos de descuento se suman entre sí, con un
+              tope total de 90 %. Los descuentos no se aplican a compras ya realizadas ni se pueden canjear por dinero.
+            </li>
+            <li>
+              Los códigos de descuento son de uso personal. Cada código puede tener fecha de inicio y de fin, un máximo
+              de usos totales y, si se indica, un solo uso por persona (identificada por su correo electrónico).
+              Mientras pagas, el uso del código queda reservado por unas horas; si el pago no se completa, ese uso se
+              libera.
+            </li>
+            <li>
+              Los códigos valen para los PDF descargables de la tienda y para las lecturas de Zodiac Noir, salvo que se
+              indique otra cosa en el momento en que se ofrecen.
+            </li>
+            <li>
+              Si detectamos un uso indebido de los códigos (por ejemplo, intentos automáticos o repetidos para
+              adivinarlos), podemos anular los códigos y las compras involucradas.
+            </li>
+          </ul>
+        </section>
+
+        <section>
+          <h2 className="font-display text-xl text-gold">9. Modificaciones</h2>
           <p className="mt-2">
             Podemos actualizar estos términos en cualquier momento; los cambios importantes se
             anunciarán en el sitio o por email a las personas suscriptas.
@@ -137,7 +179,7 @@ export default function TerminosPage() {
         </section>
 
         <section>
-          <h2 className="font-display text-xl text-gold">9. Contacto</h2>
+          <h2 className="font-display text-xl text-gold">10. Contacto</h2>
           <p className="mt-2">
             Para consultas sobre estos términos, escríbenos desde la página de{" "}
             <a href="/contacto" className="text-gold underline">Contacto</a>.
