@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import Link from "next/link";
+import { Fragment } from "react";
 import { getServerSession } from "next-auth";
 import { authOptions } from "@/lib/auth";
 import type { Article } from "@prisma/client";
@@ -25,8 +26,9 @@ import { buildTableOfContents } from "@/lib/toc";
 import { parseFaq, serializeJsonLd } from "@/lib/seo";
 import { buildSignJsonLd } from "@/lib/sign-content";
 import { NextStep } from "@/components/NextStep";
+import { ArticleCodeBanner } from "@/components/ArticleCodeBanner";
 import { resolveNextStepProduct } from "@/lib/next-step-product";
-import { splitAtMiddleHeading } from "@/lib/article-split";
+import { splitArticleBlocks } from "@/lib/article-split";
 
 export const dynamic = "force-dynamic";
 
@@ -168,7 +170,7 @@ export default async function SignPage({ params }: { params: { sign: string } })
 
   // Bloque «Siguiente paso»: el producto destacado de la página o el que se elija en Admin › Bloque «Siguiente paso».
   const nextStepProduct = await resolveNextStepProduct(featured);
-  const split = isLocked ? null : splitAtMiddleHeading(renderHtml);
+  const split = isLocked ? null : splitArticleBlocks(renderHtml);
 
   const date = new Date(content.publishedAt ?? content.createdAt).toLocaleDateString("es-AR", {
     timeZone: PUBLICATION_TIME_ZONE,
@@ -273,15 +275,20 @@ export default async function SignPage({ params }: { params: { sign: string } })
         </>
       ) : split ? (
         <>
-          <div
-            className="prose-zodiac mt-10 font-body text-xl leading-relaxed text-gold-pale/90"
-            dangerouslySetInnerHTML={{ __html: split[0] }}
-          />
-          <NextStep product={nextStepProduct} variant="mid" idSuffix="-medio" />
-          <div
-            className="prose-zodiac font-body text-xl leading-relaxed text-gold-pale/90"
-            dangerouslySetInnerHTML={{ __html: split[1] }}
-          />
+          {split.segments.map((segment, index) => (
+            <Fragment key={index}>
+              <div
+                className={`prose-zodiac font-body text-xl leading-relaxed text-gold-pale/90${index === 0 ? " mt-10" : ""}`}
+                dangerouslySetInnerHTML={{ __html: segment }}
+              />
+              {split.blocks[index] === "mid" && <NextStep product={nextStepProduct} variant="mid" idSuffix="-medio" />}
+              {split.blocks[index] === "code" && (
+                <div className="[&:not(:empty)]:my-8">
+                  <ArticleCodeBanner />
+                </div>
+              )}
+            </Fragment>
+          ))}
         </>
       ) : (
         <div
@@ -307,6 +314,8 @@ export default async function SignPage({ params }: { params: { sign: string } })
       )}
 
       {!isLocked && <NextStep product={nextStepProduct} variant="end" />}
+
+      {!isLocked && !split?.codeInside && <ArticleCodeBanner />}
 
       <ArticleNewsletterCard />
 
