@@ -26,7 +26,64 @@ export type SaleRow = {
   amountUsd: number | null;
   /** true si cuenta en los totales (venta confirmada y no devuelta). */
   counted: boolean;
+  /** Código de descuento que se usó en esta compra (si se encontró), con la red/nota con que se creó. */
+  coupon: { code: string; percent: number; channel: string } | null;
+  /** Nombre de la campaña que estaba activa cuando se hizo la compra (si había una). */
+  campaign: string | null;
 };
+
+/** Un uso de código ya pagado (de la tabla CodeRedemption). */
+export type PaidRedemption = {
+  kind: string;
+  refId: string;
+  email: string;
+  paidAt: Date;
+  code: string;
+  percent: number;
+  channel: string;
+};
+
+/** Una campaña con fechas: un evento armado del calendario o un descuento propio con fechas. */
+export type CampaignWindow = {
+  name: string;
+  startsAt: Date;
+  endsAt: Date;
+  /** Descuento propio: solo cuenta para los productos que lo tienen. null = evento del calendario (todos los PDF). */
+  discountId: string | null;
+};
+
+/** Máximo de horas entre el pago del código y la compra para darlos por la misma operación. */
+const COUPON_MATCH_HOURS = 36;
+
+export function findCoupon(
+  redemptions: PaidRedemption[],
+  kind: "product" | "reading",
+  refId: string,
+  email: string,
+  at: Date
+): PaidRedemption | null {
+  const mail = email.trim().toLowerCase();
+  let best: PaidRedemption | null = null;
+  let bestGap = Infinity;
+  for (const r of redemptions) {
+    if (r.kind !== kind || r.refId !== refId || r.email.trim().toLowerCase() !== mail) continue;
+    const gap = Math.abs(r.paidAt.getTime() - at.getTime());
+    if (kind === "product" && gap > COUPON_MATCH_HOURS * 3600_000) continue;
+    if (gap < bestGap) {
+      best = r;
+      bestGap = gap;
+    }
+  }
+  return best;
+}
+
+export function findCampaign(windows: CampaignWindow[], at: Date, productDiscountId: string | null): string | null {
+  const t = at.getTime();
+  const hit = windows
+    .filter((w) => w.startsAt.getTime() <= t && t < w.endsAt.getTime() && (w.discountId === null || w.discountId === productDiscountId))
+    .sort((a, b) => b.startsAt.getTime() - a.startsAt.getTime())[0];
+  return hit ? hit.name : null;
+}
 
 export const KIND_LABELS: Record<SaleKind, string> = {
   producto: "Producto",
@@ -49,7 +106,8 @@ export type SalesInput = {
     provider: string;
     status: string;
     createdAt: Date;
-    product: { title: string; priceUsd: number | null } | null;
+    productId?: string;
+    product: { title: string; priceUsd: number | null; discountId?: string | null } | null;
   }[];
   subscriptions: {
     id: string;
@@ -71,6 +129,10 @@ export type SalesInput = {
   }[];
   /** Nombre de cada servicio de lecturas, por su identificador. */
   serviceNames: Map<string, string>;
+  /** Usos de códigos ya pagados (para saber qué compras usaron un código). Opcional. */
+  redemptions?: PaidRedemption[];
+  /** Campañas con fechas (para saber qué compras se hicieron durante una campaña). Opcional. */
+  campaigns?: CampaignWindow[];
 };
 
 export type SalesData = {
@@ -79,10 +141,16 @@ export type SalesData = {
   pendingMemberships: number;
 };
 
+function couponOf(r: PaidRedemption | null): SaleRow["coupon"] {
+  return r ? { code: r.code, percent: r.percent, channel: r.channel } : null;
+}
+
 const ACTIVE_SUBSCRIPTION = ["active", "on_trial"];
 
 export function buildSales(input: SalesInput): SalesData {
   const rows: SaleRow[] = [];
+  const redemptions = input.redemptions ?? [];
+  const campaigns = input.campaigns ?? [];
 
   for (const p of input.purchases) {
     const refunded = p.status === "refunded";
@@ -99,6 +167,8 @@ export function buildSales(input: SalesInput): SalesData {
       tone: refunded ? "off" : "ok",
       amountUsd: p.product?.priceUsd ?? null,
       counted: paid,
+      coupon: couponOf(p.productId ? findCoupon(redemptions, "product", p.productId, p.email, p.createdAt) : null),
+      campaign: findCampaign(campaigns, p.createdAt, p.product?.discountId ?? null),
     });
   }
 
@@ -120,6 +190,8 @@ export function buildSales(input: SalesInput): SalesData {
       tone: active ? "ok" : "off",
       amountUsd: s.plan?.priceUsd ?? null,
       counted: active,
+      coupon: null,
+      campaign: null,
     });
   }
 
@@ -138,6 +210,8 @@ export function buildSales(input: SalesInput): SalesData {
       tone: refunded ? "off" : r.status === "delivered" ? "ok" : "warn",
       amountUsd: r.priceUsd,
       counted: done,
+      coupon: couponOf(findCoupon(redemptions, "reading", r.id, r.email, r.paidAt ?? r.createdAt)),
+      campaign: null,
     });
   }
 
@@ -154,6 +228,14 @@ export type SalesSummary = {
   months: MonthTotal[];
   providers: ProviderTotal[];
   refunded: number;
+  /** Ventas confirmadas que usaron un código de descuento. */
+  withCoupon: { count: number; usd: number };
+  /** Ventas confirmadas hechas durante una campaña. */
+  duringCampaign: { count: number; usd: number };
+  /** Por campaña: cuántas ventas tuvo. */
+  byCampaign: { name: string; count: number; usd: number }[];
+  /** Por código: cuántas ventas tuvo (con la red/nota con que se creó). */
+  byCoupon: { code: string; channel: string; count: number }[];
 };
 
 function monthLabel(key: string): string {
@@ -193,7 +275,72 @@ export function summarizeSales(rows: SaleRow[], now: Date = new Date()): SalesSu
   for (const r of counted) byProvider.set(r.provider, (byProvider.get(r.provider) ?? 0) + 1);
   const providers = Array.from(byProvider, ([provider, count]) => ({ provider, count })).sort((a, b) => b.count - a.count);
 
-  return { periods, months, providers, refunded: rows.filter((r) => r.stateLabel === "Devuelta").length };
+  const campaignMap = new Map<string, { name: string; count: number; usd: number }>();
+  const couponMap = new Map<string, { code: string; channel: string; count: number }>();
+  for (const r of counted) {
+    if (r.campaign) {
+      const c = campaignMap.get(r.campaign) ?? { name: r.campaign, count: 0, usd: 0 };
+      c.count += 1;
+      c.usd += r.amountUsd ?? 0;
+      campaignMap.set(r.campaign, c);
+    }
+    if (r.coupon) {
+      const c = couponMap.get(r.coupon.code) ?? { code: r.coupon.code, channel: r.coupon.channel, count: 0 };
+      c.count += 1;
+      couponMap.set(r.coupon.code, c);
+    }
+  }
+
+  return {
+    periods,
+    months,
+    providers,
+    refunded: rows.filter((r) => r.stateLabel === "Devuelta").length,
+    withCoupon: total(counted.filter((r) => r.coupon)),
+    duringCampaign: total(counted.filter((r) => r.campaign)),
+    byCampaign: Array.from(campaignMap.values()).sort((a, b) => b.count - a.count),
+    byCoupon: Array.from(couponMap.values()).sort((a, b) => b.count - a.count),
+  };
+}
+
+/**
+ * Códigos pagados y campañas con fechas, para marcar en cada venta si usó un código o si fue durante una campaña.
+ * Si esto falla, las ventas se muestran igual, solo sin esas marcas.
+ */
+async function loadPromoContext(): Promise<{ redemptions: PaidRedemption[]; campaigns: CampaignWindow[] }> {
+  try {
+    const [paid, events, discounts] = await Promise.all([
+      safeQuery(() =>
+        prisma.codeRedemption.findMany({
+          where: { status: "paid", paidAt: { not: null } },
+          orderBy: { paidAt: "desc" },
+          take: 3000,
+          select: { kind: true, refId: true, email: true, paidAt: true, percent: true, code: { select: { code: true, note: true } } },
+        })
+      ),
+      // Eventos del calendario que están armados (los detenidos con «Detener ahora» ya no figuran).
+      safeQuery(() => prisma.campaignEvent.findMany({ where: { armed: true }, select: { name: true, startsAt: true, endsAt: true } })),
+      safeQuery(() =>
+        prisma.discount.findMany({
+          where: { startsAt: { not: null }, endsAt: { not: null } },
+          select: { id: true, name: true, startsAt: true, endsAt: true },
+        })
+      ),
+    ]);
+    const redemptions: PaidRedemption[] = paid.flatMap((r) =>
+      r.paidAt
+        ? [{ kind: r.kind, refId: r.refId, email: r.email, paidAt: r.paidAt, code: r.code.code, percent: r.percent, channel: (r.code.note ?? "").trim() }]
+        : []
+    );
+    const campaigns: CampaignWindow[] = [
+      ...events.map((e) => ({ name: e.name, startsAt: e.startsAt, endsAt: e.endsAt, discountId: null })),
+      ...discounts.flatMap((d) => (d.startsAt && d.endsAt ? [{ name: d.name, startsAt: d.startsAt, endsAt: d.endsAt, discountId: d.id }] : [])),
+    ];
+    return { redemptions, campaigns };
+  } catch (error) {
+    console.error("No se pudieron leer los códigos y campañas para las ventas:", error);
+    return { redemptions: [], campaigns: [] };
+  }
 }
 
 /** Lee la base y arma la lista. Si algo falla devuelve vacío en vez de romper el panel (con failed = true). */
@@ -204,7 +351,7 @@ export async function getSalesData(): Promise<SalesData & { failed: boolean }> {
         prisma.purchase.findMany({
           orderBy: { createdAt: "desc" },
           take: 1000,
-          include: { product: { select: { title: true, priceUsd: true } } },
+          include: { product: { select: { title: true, priceUsd: true, discountId: true } } },
         })
       ),
       safeQuery(() =>
@@ -227,7 +374,8 @@ export async function getSalesData(): Promise<SalesData & { failed: boolean }> {
       ),
     ]);
     const serviceNames = await loadServiceNames();
-    return { ...buildSales({ purchases, subscriptions, readings, serviceNames }), failed: false };
+    const { redemptions, campaigns } = await loadPromoContext();
+    return { ...buildSales({ purchases, subscriptions, readings, serviceNames, redemptions, campaigns }), failed: false };
   } catch (error) {
     console.error("No se pudieron leer las ventas:", error);
     return { rows: [], pendingMemberships: 0, failed: true };
