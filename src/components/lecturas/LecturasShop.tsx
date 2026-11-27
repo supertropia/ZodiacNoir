@@ -7,7 +7,8 @@ import { BrandLabel, MERCADOPAGO_BUTTON_CLASS } from "@/components/PaymentBrand"
 import { SampleViewer } from "@/components/lecturas/SampleViewer";
 import { PaymentQr } from "@/components/lecturas/PaymentQr";
 import type { PaypalVisibility } from "@/lib/paypal-access";
-import type { MemberDiscountView } from "@/lib/discount-math";
+import { combineDiscountPct, discountedUsd, type MemberDiscountView } from "@/lib/discount-math";
+import { DiscountCodeInput, type AppliedDiscount } from "@/components/DiscountCodeInput";
 import {
   BIRTH_TIME_OPTIONS,
   READING_DELIVERY_WINDOW,
@@ -110,6 +111,8 @@ export function LecturasShop({
   const [website, setWebsite] = useState(""); // trampa para bots: las personas no lo ven
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
+  // Código de descuento escrito por la persona (ya comprobado por el servidor, que lo vuelve a comprobar al cobrar).
+  const [code, setCode] = useState<AppliedDiscount | null>(null);
   // Con qué medio se está pagando: lo fija el botón que se toca antes de enviar el formulario.
   // "mercadopago-qr" cobra igual por Mercado Pago, pero muestra el código QR en vez de saltar al pago.
   const providerRef = useRef<"mercadopago" | "mercadopago-qr" | "paypal">("mercadopago");
@@ -123,8 +126,15 @@ export function LecturasShop({
   // Descuento de miembro: quien lo es paga el precio con descuento; el resto ve cuánto pagaría un miembro.
   const discountPct = memberDiscount.pct > 0 ? memberDiscount.pct : 0;
   const discountApplies = discountPct > 0 && memberDiscount.isMember;
-  const payUsd = (s: ShopService) => (discountApplies && s.memberPriceUsd ? s.memberPriceUsd : s.priceUsd);
-  const payArs = (s: ShopService) => (discountApplies && s.memberPriceUsd ? s.memberPriceArs : s.priceArs);
+  const payUsd = (s: ShopService) => {
+    if (code) return discountedUsd(s.priceUsd, combineDiscountPct(discountApplies ? discountPct : 0, code.pct));
+    return discountApplies && s.memberPriceUsd ? s.memberPriceUsd : s.priceUsd;
+  };
+  const payArs = (s: ShopService) => {
+    // Con un código de descuento, el monto en pesos se calcula en proporción al precio en dólares.
+    if (code) return s.priceArs ? Math.round((s.priceArs * payUsd(s)) / s.priceUsd) : null;
+    return discountApplies && s.memberPriceUsd ? s.memberPriceArs : s.priceArs;
+  };
 
   // Si se llega desde otra página con ?servicio=..., baja directo al formulario.
   useEffect(() => {
@@ -173,6 +183,7 @@ export function LecturasShop({
           signedName: terms ? signedName : undefined,
           website,
           test: testMode ? true : undefined,
+          discountCode: code?.code,
           provider: providerRef.current === "paypal" ? "paypal" : "mercadopago",
         }),
       });
@@ -846,6 +857,17 @@ export function LecturasShop({
             )}
 
             <div className="space-y-3">
+              {!testMode && (
+                <DiscountCodeInput
+                  kind="reading"
+                  refId={service.key}
+                  listUsd={service.priceUsd}
+                  basePct={discountApplies ? discountPct : 0}
+                  email={email}
+                  value={code}
+                  onChange={setCode}
+                />
+              )}
               <button
                 type="submit"
                 disabled={loading}
