@@ -101,16 +101,27 @@ export function DiscountCodeInput({
       <button
         type="button"
         onClick={() => setOpen(true)}
-        className="focus-ring font-ui text-xs text-gold underline underline-offset-2 hover:text-gold-bright"
+        className="focus-ring flex w-full items-center justify-between gap-3 rounded-xl border-2 border-dashed border-gold/70 bg-gold/10 px-4 py-3 text-left transition hover:border-gold hover:bg-gold/20"
       >
-        ¿Tienes un código de descuento?
+        <span className="flex items-center gap-3">
+          <span aria-hidden="true" className="text-2xl leading-none">
+            🎟️
+          </span>
+          <span>
+            <span className="block font-ui text-sm font-bold text-gold-pale">¿Tienes un código de descuento?</span>
+            <span className="block font-ui text-xs text-gold-dim">Toca aquí para escribirlo</span>
+          </span>
+        </span>
+        <span aria-hidden="true" className="font-ui text-lg font-bold text-gold">
+          →
+        </span>
       </button>
     );
   }
 
   return (
-    <div className="rounded-lg border border-gold/25 bg-noir-bg/30 p-3">
-      <label className="mb-1.5 block font-ui text-[11px] uppercase tracking-wide text-gold-dim" htmlFor={`code-${kind}-${refId}`}>
+    <div className="rounded-xl border-2 border-gold/60 bg-gold/10 p-4">
+      <label className="mb-2 block font-ui text-sm font-bold text-gold-pale" htmlFor={`code-${kind}-${refId}`}>
         Código de descuento
       </label>
       {/* Es un grupo y no un <form> porque este campo vive dentro de otros formularios (el pedido de lecturas). */}
