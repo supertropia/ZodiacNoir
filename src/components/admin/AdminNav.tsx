@@ -35,6 +35,7 @@ const GROUPS: Group[] = [
     items: [
       { href: "/admin/productos", label: "Productos", icon: "🛍️", desc: "Tus PDF y libros: precios, fotos, muestra gratis y el descuento que lleva cada uno.", kw: "pdf ebook libro precio descargable" },
       { href: "/admin/categorias", label: "Categorías", icon: "🗂️", desc: "Ordena la tienda en categorías y subcategorías, y decide cuáles se ven.", kw: "ordenar tienda" },
+      { href: "/admin/calendario", label: "Calendario de campañas", icon: "📅", desc: "Marca una casilla una semana antes de Black Friday, San Valentín, Navidad… y se encienden solos el diseño, el banner y los descuentos por categoría. Puedes detenerlos cuando quieras.", kw: "evento automatico black friday navidad san valentin descuento categoria vista previa detener" },
       { href: "/admin/campanas", label: "Campañas", icon: "🎉", desc: "Black Friday, Navidad y más: la plantilla de diseño de la tienda, el banner de arriba y los descuentos por porcentaje.", kw: "oferta descuento banner plantilla black friday navidad san valentin pascuas" },
       { href: "/admin/codigos", label: "Códigos de descuento", icon: "🏷️", desc: "Crea códigos cortos que la gente escribe al pagar (con fechas y máximo de usos) y el banner con código al final de los artículos.", kw: "cupon cupones promocion regalo descuento" },
       { href: "/admin/planes", label: "Membresías", icon: "💎", desc: "Los planes de membresía: precios y beneficios.", kw: "suscripcion plan miembros" },
