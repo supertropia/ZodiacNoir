@@ -53,6 +53,50 @@ export default async function AdminSalesPage() {
         ))}
       </section>
 
+      {/* Cupones y campañas */}
+      <section aria-labelledby="ventas-promos" className="min-w-0">
+        <h2 id="ventas-promos" className="font-display text-xl text-gold-pale">Cupones y campañas</h2>
+        <div className="mt-3 grid gap-4 sm:grid-cols-2">
+          <div className="min-w-0 rounded-xl border border-gold/25 bg-noir-surface/40 p-5">
+            <p className="font-ui text-xs uppercase tracking-wide text-gold-dim">Ventas con código de descuento</p>
+            <p className="mt-2 font-display text-3xl text-gold">
+              {summary.withCoupon.count.toLocaleString("es-AR")} {summary.withCoupon.count === 1 ? "venta" : "ventas"}
+            </p>
+            <p className="mt-1 font-ui text-sm text-gold-pale/85">≈ {usd(summary.withCoupon.usd)}</p>
+            {summary.byCoupon.length > 0 && (
+              <ul className="mt-3 space-y-1 border-t border-gold/15 pt-3 font-ui text-sm text-gold-pale">
+                {summary.byCoupon.map((c) => (
+                  <li key={c.code} className="flex items-center justify-between gap-3">
+                    <span>
+                      <span className="tracking-widest text-gold-bright">{c.code}</span>
+                      {c.channel ? <span className="text-gold-dim"> · {c.channel}</span> : null}
+                    </span>
+                    <span className="text-gold">{c.count}</span>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </div>
+          <div className="min-w-0 rounded-xl border border-gold/25 bg-noir-surface/40 p-5">
+            <p className="font-ui text-xs uppercase tracking-wide text-gold-dim">Ventas durante una campaña</p>
+            <p className="mt-2 font-display text-3xl text-gold">
+              {summary.duringCampaign.count.toLocaleString("es-AR")} {summary.duringCampaign.count === 1 ? "venta" : "ventas"}
+            </p>
+            <p className="mt-1 font-ui text-sm text-gold-pale/85">≈ {usd(summary.duringCampaign.usd)}</p>
+            {summary.byCampaign.length > 0 && (
+              <ul className="mt-3 space-y-1 border-t border-gold/15 pt-3 font-ui text-sm text-gold-pale">
+                {summary.byCampaign.map((c) => (
+                  <li key={c.name} className="flex items-center justify-between gap-3">
+                    <span>{c.name}</span>
+                    <span className="text-gold">{c.count}</span>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </div>
+        </div>
+      </section>
+
       <div className="grid gap-8 lg:grid-cols-2">
         {/* Por mes */}
         <section aria-labelledby="ventas-mes" className="min-w-0">
@@ -118,7 +162,7 @@ export default async function AdminSalesPage() {
           </p>
         ) : (
           <div className="mt-3 overflow-x-auto rounded-xl border border-gold/25">
-            <table className="w-full min-w-[44rem] text-left font-ui text-sm">
+            <table className="w-full min-w-[56rem] text-left font-ui text-sm">
               <thead>
                 <tr className="text-xs uppercase tracking-wide text-gold-dim">
                   <th className="px-4 py-2 font-medium">Fecha</th>
@@ -126,6 +170,8 @@ export default async function AdminSalesPage() {
                   <th className="px-4 py-2 font-medium">Comprador</th>
                   <th className="px-4 py-2 font-medium">Medio</th>
                   <th className="px-4 py-2 text-right font-medium">Monto aprox.</th>
+                  <th className="px-4 py-2 font-medium">Cupón</th>
+                  <th className="px-4 py-2 font-medium">Campaña</th>
                   <th className="px-4 py-2 font-medium">Estado</th>
                 </tr>
               </thead>
@@ -141,6 +187,22 @@ export default async function AdminSalesPage() {
                     <td className="break-all px-4 py-2">{r.email}</td>
                     <td className="whitespace-nowrap px-4 py-2">{providerLabel(r.provider)}</td>
                     <td className="whitespace-nowrap px-4 py-2 text-right">{r.amountUsd == null ? "—" : usd(r.amountUsd)}</td>
+                    <td className="px-4 py-2">
+                      {r.coupon ? (
+                        <span className="inline-block rounded-full bg-gold px-2.5 py-0.5 text-xs font-semibold text-noir-bg" title={r.coupon.channel ? `Para: ${r.coupon.channel}` : undefined}>
+                          {r.coupon.code} · −{r.coupon.percent}%
+                        </span>
+                      ) : (
+                        <span className="text-gold-dim">—</span>
+                      )}
+                    </td>
+                    <td className="px-4 py-2">
+                      {r.campaign ? (
+                        <span className="inline-block rounded-full border border-gold/50 px-2.5 py-0.5 text-xs text-gold-pale">{r.campaign}</span>
+                      ) : (
+                        <span className="text-gold-dim">—</span>
+                      )}
+                    </td>
                     <td className="px-4 py-2">
                       <span className={`inline-block rounded-full border px-2.5 py-0.5 text-xs ${TONE_CLASS[r.tone]}`}>{r.stateLabel}</span>
                     </td>
@@ -159,7 +221,10 @@ export default async function AdminSalesPage() {
         Cómo leer los montos: en productos y membresías se usa el precio en dólares publicado hoy (el sitio no guarda el monto
         exacto cobrado, y Mercado Pago cobra en pesos). En las lecturas es el monto real. Los totales cuentan compras pagadas,
         membresías activas y lecturas pagadas o entregadas, y no incluyen devoluciones. Una membresía cuenta una vez, cuando se
-        activa; las renovaciones no suman. Para el dinero real, mira la Actividad de PayPal y de Mercado Pago.
+        activa; las renovaciones no suman. Para el dinero real, mira la Actividad de PayPal y de Mercado Pago. «Cupón» aparece cuando el comprador usó un código de
+        descuento y el pago se confirmó (se une por correo y producto). «Campaña» aparece cuando la compra se hizo dentro de las fechas
+        de una campaña armada en el calendario o de un descuento propio del producto; no significa que ese producto tuviera descuento
+        en ese momento. Los eventos que detuviste con «Detener ahora» ya no figuran en esta marca.
       </p>
     </div>
   );
