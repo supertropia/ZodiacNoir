@@ -16,6 +16,8 @@ import { getUsdArsQuote } from "@/lib/exchange-rate";
 import { getPaypalVisibility } from "@/lib/paypal-access";
 import { FX_NOTE } from "@/lib/pricing";
 import { pageMetadata } from "@/lib/page-seo";
+import { getPublicStoreBanner } from "@/lib/store-banner";
+import { StoreBanner } from "@/components/store/StoreBanner";
 
 const SITE_URL = process.env.NEXTAUTH_URL || "https://zodiacnoirweb.com";
 
@@ -119,6 +121,7 @@ export default async function TiendaPage({
   const paypal = await getPaypalVisibility();
 
   const catalog = await loadStoreCatalog(email, { fxRate: quote?.rate ?? null, paypal });
+  const banner = await getPublicStoreBanner();
   const { tree, products, uncategorized } = catalog;
 
   // Una sección por categoría principal, con sus subcategorías incluidas.
@@ -170,6 +173,9 @@ export default async function TiendaPage({
     <div className="mx-auto max-w-6xl px-5 py-12 sm:py-16">
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: jsonLdString }} />
       <StoreViewTracker kind="page" />
+
+      {/* Banner de campaña (se cambia desde Admin › Campañas) */}
+      {banner && <StoreBanner banner={banner} />}
 
       {/* Presentación de la tienda */}
       <header className="max-w-3xl">
