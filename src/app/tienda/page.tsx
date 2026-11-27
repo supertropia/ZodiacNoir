@@ -18,6 +18,12 @@ import { FX_NOTE } from "@/lib/pricing";
 import { pageMetadata } from "@/lib/page-seo";
 import { getPublicStoreBanner } from "@/lib/store-banner";
 import { StoreBanner } from "@/components/store/StoreBanner";
+import { EventBanner } from "@/components/store/EventBanner";
+import { PreviewBar } from "@/components/store/PreviewBar";
+import { StoreThemeShell } from "@/components/store/StoreThemeShell";
+import { isAdminEmail } from "@/lib/admin";
+import { loadActiveEvent, loadPreviewEvent } from "@/lib/campaign-event";
+import { getStoreTheme } from "@/lib/store-themes";
 
 const SITE_URL = process.env.NEXTAUTH_URL || "https://zodiacnoirweb.com";
 
@@ -32,7 +38,7 @@ export const dynamic = "force-dynamic";
 
 // Se usa generateMetadata (y no un objeto fijo) para que, al compartir la tienda en redes,
 // la vista previa muestre la portada de un libro real en lugar de quedar sin imagen.
-export async function generateMetadata(): Promise<Metadata> {
+export async function generateMetadata({ searchParams }: { searchParams: { vista?: string } }): Promise<Metadata> {
   let shareImage: string | null = null;
   try {
     const first = await safeQuery(() =>
@@ -47,7 +53,7 @@ export async function generateMetadata(): Promise<Metadata> {
     shareImage = null;
   }
 
-  return pageMetadata("tienda", {
+  const metadata = await pageMetadata("tienda", {
     title: PAGE_TITLE,
     description: PAGE_DESCRIPTION,
     alternates: { canonical: "/tienda" },
@@ -66,6 +72,8 @@ export async function generateMetadata(): Promise<Metadata> {
       ...(shareImage ? { images: [shareImage] } : {}),
     },
   });
+  // La vista previa del panel nunca se indexa.
+  return searchParams?.vista ? { ...metadata, robots: { index: false, follow: false } } : metadata;
 }
 
 const FAQ: { q: string; a: string }[] = [
@@ -110,7 +118,7 @@ const FAQ: { q: string; a: string }[] = [
 export default async function TiendaPage({
   searchParams,
 }: {
-  searchParams: { compra?: string; producto?: string };
+  searchParams: { compra?: string; producto?: string; vista?: string };
 }) {
   const session = await getServerSession(authOptions);
   const email = session?.user?.email ?? null;
@@ -120,8 +128,14 @@ export default async function TiendaPage({
   const quote = await getUsdArsQuote();
   const paypal = await getPaypalVisibility();
 
-  const catalog = await loadStoreCatalog(email, { fxRate: quote?.rate ?? null, paypal });
-  const banner = await getPublicStoreBanner();
+  // Vista previa privada (solo administradora): ?vista=e:<evento> o ?vista=t:<plantilla>.
+  const preview =
+    typeof searchParams?.vista === "string" && isAdminEmail(email) ? await loadPreviewEvent(searchParams.vista) : null;
+  const event = preview ?? (await loadActiveEvent());
+
+  const catalog = await loadStoreCatalog(email, { fxRate: quote?.rate ?? null, paypal, event });
+  // Con un evento encendido, el banner se arma solo; si no, se usa el banner con imagen (si está visible).
+  const banner = event ? null : await getPublicStoreBanner();
   const { tree, products, uncategorized } = catalog;
 
   // Una sección por categoría principal, con sus subcategorías incluidas.
@@ -169,12 +183,14 @@ export default async function TiendaPage({
   };
   const jsonLdString = serializeJsonLd(jsonLd);
 
-  return (
+  const page = (
     <div className="mx-auto max-w-6xl px-5 py-12 sm:py-16">
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: jsonLdString }} />
       <StoreViewTracker kind="page" />
 
-      {/* Banner de campaña (se cambia desde Admin › Campañas) */}
+      {/* Banner automático del evento del calendario (Admin › Calendario de campañas) */}
+      {event && <EventBanner event={event} />}
+      {/* Banner con imagen (se cambia desde Admin › Campañas) */}
       {banner && <StoreBanner banner={banner} />}
 
       {/* Presentación de la tienda */}
@@ -394,4 +410,15 @@ export default async function TiendaPage({
       </section>
     </div>
   );
+
+  // En la vista previa se muestra la tienda con la plantilla del evento elegido y una franja que avisa que es privada.
+  if (preview) {
+    return (
+      <>
+        <PreviewBar name={preview.name} />
+        <StoreThemeShell theme={getStoreTheme(preview.themeId)}>{page}</StoreThemeShell>
+      </>
+    );
+  }
+  return page;
 }
