@@ -6,6 +6,7 @@ import { toPlainText } from "@/components/store/FormattedText";
 import type { ProductViewModel } from "@/lib/store-products";
 import { cardPrice, hasPdfOffer } from "@/lib/store-designs";
 import { formatUsdAmount } from "@/lib/pricing";
+import { offerValidityText } from "@/lib/offer-dates";
 import { relatedFromViewModels } from "@/lib/related-products";
 
 export type { ProductViewModel } from "@/lib/store-products";
@@ -71,6 +72,7 @@ export function ProductGrid({
             product.heroImage ?? product.coverImage ?? firstDesign?.coverImage ?? firstDesign?.heroImage ?? null;
           const hasPdf = hasPdfOffer(product);
           const price = cardPrice(product);
+          const promo = product.campaign ?? product.designs.find((d) => d.campaign)?.campaign ?? null;
           return (
             <li key={product.id} className="flex">
               <div
@@ -170,6 +172,11 @@ export function ProductGrid({
                       {isOpen ? "Ver ficha ↓" : product.designs.length > 1 ? "Elegir diseño →" : "Ver descripción →"}
                     </span>
                   </div>
+                  {price && price.original !== null && promo && (
+                    <p className="mt-2 font-ui text-[11px] leading-snug text-gold-dim">
+                      {offerValidityText(promo.startsAt, promo.endsAt)}.
+                    </p>
+                  )}
                 </div>
               </div>
             </li>
