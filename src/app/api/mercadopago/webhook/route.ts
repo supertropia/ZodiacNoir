@@ -3,6 +3,7 @@ import { prisma } from "@/lib/prisma";
 import { getPayment, getPreapproval } from "@/lib/mercadopago";
 import { mapPreapprovalStatus, notifyMembershipActivated } from "@/lib/membership";
 import { sendSaleAlert } from "@/lib/sale-alert";
+import { markRedemptionPaid } from "@/lib/discount-codes";
 
 export const runtime = "nodejs";
 
@@ -46,6 +47,12 @@ async function handlePaymentNotification(paymentId: string) {
           where: { mercadoPagoPaymentId: String(payment.id) },
         });
         const wasAlreadyPaid = already?.status === "paid";
+
+        // Si el pago usó un código de descuento, ese uso pasa a contar como pagado.
+        const redemptionId = payment.metadata?.redemption_id;
+        if (typeof redemptionId === "string" && redemptionId) {
+          await markRedemptionPaid(redemptionId, { kind: "product", refId: product.id });
+        }
 
         await prisma.purchase.upsert({
           where: { mercadoPagoPaymentId: String(payment.id) },
