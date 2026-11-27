@@ -247,16 +247,16 @@ export function CodesManager({ codes, banner }: { codes: CodeItem[]; banner: Ban
                 <p className={hintClass}>Pasado ese número, el código deja de funcionar solo.</p>
               </div>
               <div>
-                <label className={labelClass} htmlFor="code-note">Nota para ti (opcional)</label>
+                <label className={labelClass} htmlFor="code-note">Red social o lugar donde lo vas a usar</label>
                 <input
                   id="code-note"
                   className={inputClass}
                   value={form.note}
                   maxLength={120}
                   onChange={(e) => setForm({ ...form, note: e.target.value })}
-                  placeholder="Ej.: Sorteo de Instagram"
+                  placeholder="Ej.: Instagram, YouTube, TikTok…"
                 />
-                <p className={hintClass}>Solo la ves tú.</p>
+                <p className={hintClass}>Solo la ves tú. Se muestra bien visible en la lista y en Estadísticas.</p>
               </div>
               <div>
                 <label className={labelClass} htmlFor="code-start">Empieza (opcional)</label>
@@ -307,6 +307,17 @@ export function CodesManager({ codes, banner }: { codes: CodeItem[]; banner: Ban
                       {copiedId === c.id ? "¡Copiado!" : "Copiar"}
                     </button>
                   </div>
+                  <p className="mt-3">
+                    {c.note ? (
+                      <span className="inline-flex items-center gap-2 rounded-full bg-gold px-4 py-1.5 font-ui text-sm font-semibold text-noir-bg">
+                        <span aria-hidden="true">📣</span> Para: {c.note}
+                      </span>
+                    ) : (
+                      <span className="inline-block rounded-full border border-dashed border-gold/40 px-4 py-1.5 font-ui text-sm text-gold-dim">
+                        Sin red asignada: edítalo y escribe en qué red lo usas
+                      </span>
+                    )}
+                  </p>
                   <p className="mt-2 font-ui text-xs leading-relaxed text-gold-dim">
                     Usos: {c.usedCount}
                     {c.maxUses !== null ? ` de ${c.maxUses}` : ""} ({c.paidCount} pagados; el resto son pagos iniciados que aún no se completaron)
@@ -314,7 +325,6 @@ export function CodesManager({ codes, banner }: { codes: CodeItem[]; banner: Ban
                     {c.onePerPerson ? "una vez por persona" : "sin límite por persona"}
                     {c.startsAt ? ` · desde ${formatAdminDate(c.startsAt)}` : ""}
                     {c.endsAt ? ` · hasta ${formatAdminDate(c.endsAt)}` : ""}
-                    {c.note ? ` · ${c.note}` : ""}
                   </p>
                   <div className="mt-3 flex flex-wrap gap-2">
                     <button type="button" disabled={busy} className={smallBtn} onClick={() => toggleActive(c)}>
