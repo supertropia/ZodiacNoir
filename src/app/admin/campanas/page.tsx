@@ -44,6 +44,10 @@ export default async function AdminCampaignsPage() {
           Todo lo que cambia en la tienda según la ocasión (Black Friday, Navidad, San Valentín, Pascuas…) está acá, en tres pasos que puedes
           usar juntos o por separado: la plantilla de diseño, el banner y los descuentos.
         </p>
+        <p className="mt-3 max-w-3xl rounded-xl border border-gold/30 bg-gold/10 px-4 py-3 font-ui text-sm text-gold-pale">
+          ¿Quieres que todo esto se encienda y se apague solo en cada fecha, sin subir imágenes ni entrar producto por producto?{" "}
+          <a href="/admin/calendario" className="underline decoration-gold decoration-2 underline-offset-4">Usa el Calendario de campañas →</a>
+        </p>
       </header>
 
       <section aria-labelledby="camp-plantilla">
