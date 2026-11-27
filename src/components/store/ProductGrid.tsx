@@ -4,7 +4,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { AmazonPrice, ProductDetail } from "@/components/store/ProductDetail";
 import { toPlainText } from "@/components/store/FormattedText";
 import type { ProductViewModel } from "@/lib/store-products";
-import { hasPdfOffer, listPriceUsd } from "@/lib/store-designs";
+import { cardPrice, hasPdfOffer } from "@/lib/store-designs";
 import { formatUsdAmount } from "@/lib/pricing";
 import { relatedFromViewModels } from "@/lib/related-products";
 
@@ -70,7 +70,7 @@ export function ProductGrid({
           const stageImage =
             product.heroImage ?? product.coverImage ?? firstDesign?.coverImage ?? firstDesign?.heroImage ?? null;
           const hasPdf = hasPdfOffer(product);
-          const price = listPriceUsd(product);
+          const price = cardPrice(product);
           return (
             <li key={product.id} className="flex">
               <div
@@ -80,6 +80,14 @@ export function ProductGrid({
               >
                 {/* Escenario de la portada: fondo lila suave y la imagen completa, sin recortes ni degradados encima */}
                 <div className="flex aspect-[4/5] items-center justify-center bg-gradient-to-b from-noir-surface to-noir-surface2 p-5">
+                  {price && price.original !== null && (
+                    <span
+                      className="pointer-events-none absolute left-3 top-3 z-10 rounded-full bg-gold px-3 py-1 font-ui text-xs font-bold uppercase tracking-wide text-noir-bg shadow-md"
+                      aria-label={`${price.pct} por ciento de descuento`}
+                    >
+                      −{price.pct}%
+                    </span>
+                  )}
                   {stageImage ? (
                     <img
                       src={stageImage}
@@ -142,6 +150,12 @@ export function ProductGrid({
                       {price ? (
                         <>
                           {price.isFrom && <span className="mr-1 text-xs font-normal text-gold-dim">Desde</span>}
+                          {price.original !== null && (
+                            <span className="mr-1.5 text-xs font-normal text-gold-dim line-through">
+                              <span className="sr-only">Precio de lista: </span>
+                              {formatUsdAmount(price.original)}
+                            </span>
+                          )}
                           {formatUsdAmount(price.amount)}
                         </>
                       ) : product.priceArs ? (
