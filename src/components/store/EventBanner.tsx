@@ -9,7 +9,7 @@ import { offerValidityText } from "@/lib/offer-dates";
  * No hace falta subir ninguna imagen: se arma solo con el nombre del evento, los porcentajes de cada categoría, las
  * fechas y una ilustración propia de la ocasión (Papá Noel, los Reyes Magos, corazones, huevos de Pascuas…).
  */
-export function EventBanner({ event }: { event: ActiveEvent }) {
+export function EventBanner({ event, ctaHref, ctaLabel }: { event: ActiveEvent; ctaHref?: string; ctaLabel?: string }) {
   const theme = getStoreTheme(event.themeId);
   const colors = getThemeBanner(event.themeId);
   const scene = getThemeScene(event.themeId);
@@ -55,6 +55,19 @@ export function EventBanner({ event }: { event: ActiveEvent }) {
               </li>
             ))}
           </ul>
+        )}
+        {ctaHref && (
+          <a
+            href={ctaHref}
+            className="focus-ring mt-6 inline-block rounded-full px-8 py-3.5 font-ui text-base font-bold uppercase tracking-wide shadow-lg transition hover:scale-[1.03]"
+            style={{
+              background: colors.chipBg,
+              color: colors.chipText,
+              ...(colors.font ? { fontFamily: colors.font, fontWeight: 800 } : {}),
+            }}
+          >
+            {ctaLabel ?? "Entrar a la tienda"} <span aria-hidden="true">→</span>
+          </a>
         )}
         <p className="mx-auto mt-5 max-w-2xl font-ui text-[13px] leading-snug" style={{ color: colors.text, opacity: 0.88 }}>
           {offerValidityText(event.startsAt, event.endsAt)} (hora de Argentina). Los descuentos valen para los PDF
