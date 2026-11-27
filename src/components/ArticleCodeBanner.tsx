@@ -1,7 +1,6 @@
 import { getPublicArticleCodeBanner } from "@/lib/article-code-banner";
 import { CopyCodeButton } from "@/components/CopyCodeButton";
-
-const dateFormat = new Intl.DateTimeFormat("es-AR", { day: "numeric", month: "long", timeZone: "America/Argentina/Buenos_Aires" });
+import { offerValidityText } from "@/lib/offer-dates";
 
 /**
  * Banner del final de los artículos con un código de descuento. Se configura en Panel › Códigos de descuento.
@@ -26,7 +25,7 @@ export async function ArticleCodeBanner() {
       </div>
       <p className="mt-3 font-ui text-xs text-gold-dim">
         Escríbelo en el campo «código de descuento» antes de pagar. Vale para los PDF descargables de la tienda y para las lecturas; no para compras en Amazon.
-        {banner.endsAt ? ` Válido hasta el ${dateFormat.format(banner.endsAt)}.` : ""}
+        {banner.startsAt || banner.endsAt ? ` ${offerValidityText(banner.startsAt, banner.endsAt)}.` : ""}
       </p>
     </section>
   );
