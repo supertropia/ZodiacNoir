@@ -183,12 +183,85 @@ model Product {
   designs              Product[]  @relation("ProductDesigns")
   // Nombre corto del diseño que ve la compradora (ej. "Minimal · A4 · semana en una página").
   variantLabel         String?
+  // Descuento de campaña aplicado a este producto (se administra en Admin › Descuentos). Vacío = sin descuento.
+  // Un diseño sin descuento propio usa el de su colección. Solo afecta al PDF que se compra en la tienda.
+  discountId           String?
+  discount             Discount?  @relation(fields: [discountId], references: [id], onDelete: SetNull)
   createdAt            DateTime   @default(now())
   purchases            Purchase[]
   featuredInArticles   Article[]
 
   @@index([categoryId])
   @@index([parentId])
+  @@index([discountId])
+}
+
+// Descuentos de campaña (Black Friday, Navidad…). Se crean en /admin/descuentos y se asignan a productos.
+// "active" es el interruptor general; "startsAt" y "endsAt" (opcionales) lo encienden y apagan solos.
+model Discount {
+  id        String    @id @default(cuid())
+  name      String
+  // Porcentaje entero entre 1 y 90.
+  percent   Int
+  active    Boolean   @default(true)
+  startsAt  DateTime?
+  endsAt    DateTime?
+  createdAt DateTime  @default(now())
+  updatedAt DateTime  @updatedAt
+  products  Product[]
+}
+
+// Códigos de descuento que la persona escribe al pagar (tienda de PDF y lecturas). Se crean en /admin/codigos.
+// "code" va siempre en MAYÚSCULAS, sin espacios ni guiones. "usedCount" cuenta los usos reservados + pagados.
+// Un uso reservado que no se paga en 3 horas se libera solo.
+model DiscountCode {
+  id           String           @id @default(cuid())
+  code         String           @unique
+  // Porcentaje entero entre 1 y 90. Se suma al de campaña y al de miembro (tope total 90 %).
+  percent      Int
+  active       Boolean          @default(true)
+  startsAt     DateTime?
+  endsAt       DateTime?
+  // null = sin tope de usos.
+  maxUses      Int?
+  usedCount    Int              @default(0)
+  // true = cada correo puede usarlo una sola vez.
+  onePerPerson Boolean          @default(true)
+  note         String?
+  createdAt    DateTime         @default(now())
+  updatedAt    DateTime         @updatedAt
+  redemptions  CodeRedemption[]
+}
+
+// Cada vez que alguien inicia un pago con un código. Estados: reserved (pago iniciado) · paid · released.
+// "holdKey" (codigo:correo) es único: así una misma persona no puede reservar dos veces a la vez el mismo código.
+model CodeRedemption {
+  id        String       @id @default(cuid())
+  code      DiscountCode @relation(fields: [codeId], references: [id], onDelete: Cascade)
+  codeId    String
+  email     String
+  // "product" (refId = id del producto) o "reading" (refId = id del pedido de lectura)
+  kind      String
+  refId     String
+  percent   Int
+  status    String       @default("reserved")
+  holdKey   String?      @unique
+  createdAt DateTime     @default(now())
+  paidAt    DateTime?
+
+  @@index([codeId, status])
+  @@index([kind, refId])
+}
+
+// Intentos de escribir un código (para frenar a quien pruebe códigos al azar). "key" es un hash de la IP, nunca la IP.
+model CodeAttempt {
+  id  String   @id @default(cuid())
+  key String
+  ok  Boolean
+  at  DateTime @default(now())
+
+  @@index([key, at])
+  @@index([at])
 }
 
 // Categorías de la tienda, en dos niveles: categoría → subcategoría (ej. Imprimibles → Calendarios).
