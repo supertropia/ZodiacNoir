@@ -9,6 +9,7 @@ import { sendReadingPaidEmails } from "@/lib/lecturas-email";
 import { READING_DELIVERY_MAX_BUSINESS_DAYS, addBusinessDays } from "@/lib/lecturas";
 import { syncPaypalSubscription } from "@/lib/membership";
 import { cleanDiscountPct, discountedUsd } from "@/lib/member-discount";
+import { markRedemptionPaid, markRedemptionPaidByRef } from "@/lib/discount-codes";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -44,9 +45,9 @@ async function handleProduct(url: URL, productId: string, go: Go) {
 
   const order = await capturePaypalOrder(token);
   const capture = readCompletedCapture(order);
-  // El pedido se creó en nuestro servidor con "product:<id>" o, si tenía descuento de miembro,
-  // "product:<id>:d<porcentaje>". Ese dato no lo puede cambiar quien paga.
-  const match = capture ? /^product:([^:]+)(?::d(\d{1,2}))?$/.exec(capture.customId ?? "") : null;
+  // El pedido se creó en nuestro servidor con "product:<id>" o, si tenía descuento, "product:<id>:d<porcentaje>"
+  // y, si se usó un código de descuento, además ":r<uso del código>". Ese dato no lo puede cambiar quien paga.
+  const match = capture ? /^product:([^:]+)(?::d(\d{1,2}))?(?::r([A-Za-z0-9]{10,40}))?$/.exec(capture.customId ?? "") : null;
   if (!capture || !match || match[1] !== productId) {
     console.error("Pago de PayPal no confirmado o con datos que no coinciden:", { token, productId });
     return go("/tienda?compra=error");
@@ -78,6 +79,8 @@ async function handleProduct(url: URL, productId: string, go: Go) {
     update: { status: "paid" },
     create: { email, productId: product.id, provider: "paypal", paypalOrderId: order.id, status: "paid" },
   });
+  // El pago ya está verificado: el uso del código de descuento (si había uno) pasa a contar como pagado.
+  if (match[3]) await markRedemptionPaid(match[3], { kind: "product", refId: product.id });
   if (already?.status !== "paid") {
     await sendDownloadEmail(email, product.title, product.fileUrl);
     await sendSaleAlert({ kind: "producto", title: product.title, buyer: email, provider: "paypal" });
@@ -118,6 +121,7 @@ async function handleReading(url: URL, readingOrderId: string, go: Go) {
     },
   });
   if (claimed.count === 1) {
+    await markRedemptionPaidByRef("reading", reading.id);
     const paid = await prisma.readingOrder.findUnique({ where: { id: reading.id } });
     if (paid) await sendReadingPaidEmails(paid);
   }
