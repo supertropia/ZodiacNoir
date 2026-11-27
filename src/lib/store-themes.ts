@@ -44,13 +44,13 @@ export const STORE_THEMES: StoreTheme[] = [
   {
     id: "black-friday",
     name: "Black Friday",
-    occasion: "Negro y amarillo intenso para el gran día de ofertas.",
-    dark: true,
-    colors: { bg: "#0A0A0A", surface: "#171717", surface2: "#222222", line: "#3A3A3A", gold: "#FFD60A", goldBright: "#FFE55C", pale: "#FFF8E1", dim: "#C9C2A8", wine: "#8B1A1A", wineBright: "#FF8A80", star: "#FFD60A", accent: "#FFD60A" },
-    accentText: "#FFD60A",
-    onGold: "#0A0A0A",
+    occasion: "Amarillo intenso con negro: el día de las grandes ofertas.",
+    dark: false,
+    colors: { bg: "#FFD93B", surface: "#FFF6C7", surface2: "#FFEB85", line: "#0A0A0A", gold: "#0A0A0A", goldBright: "#2A2A2A", pale: "#0A0A0A", dim: "#4A3F00", wine: "#B3001B", wineBright: "#B3001B", star: "#0A0A0A", accent: "#0A0A0A" },
+    accentText: "#7A0012",
+    onGold: "#FFD93B",
     motifs: [["percent", 30, 40, 30, -10],["bolt", 150, 30, 26, 12],["percent", 190, 130, 34, 8],["bolt", 70, 150, 24, -14],["spark", 120, 200, 16, 0],["percent", 20, 205, 22, 0]],
-    strip: "repeating-linear-gradient(135deg, #FFD60A 0 14px, #0A0A0A 14px 28px)",
+    strip: "#0A0A0A",
   },
   {
     id: "cyber",
@@ -72,7 +72,7 @@ export const STORE_THEMES: StoreTheme[] = [
     accentText: "#B71C1C",
     onGold: "#FFFFFF",
     motifs: [["snow", 36, 44, 30, 0],["spark", 150, 34, 14, 0],["snow", 196, 120, 26, 15],["spark", 80, 140, 12, 0],["snow", 110, 200, 22, -10],["spark", 20, 200, 12, 0]],
-    strip: "repeating-linear-gradient(135deg, #C62828 0 12px, #FFFFFF 12px 24px)",
+    strip: "linear-gradient(90deg, #B71C1C, #E8B84A, #2E7D32, #E8B84A, #B71C1C)",
   },
   {
     id: "fin-de-ano",
@@ -196,6 +196,30 @@ export const STORE_THEMES: StoreTheme[] = [
     strip: "linear-gradient(90deg, #E8590C, #F5B700, #E8590C)",
   },
 ];
+
+/** Colores del banner automático de cada evento (fondo, texto y etiquetas de porcentaje). */
+export type ThemeBanner = { bg: string; text: string; chipBg: string; chipText: string; font?: string; upper?: boolean };
+
+const THEME_BANNERS: Record<string, ThemeBanner> = {
+  "black-friday": { bg: "linear-gradient(135deg, #FFD93B, #FFC400)", text: "#0A0A0A", chipBg: "#0A0A0A", chipText: "#FFD93B", font: "Arial, Helvetica, sans-serif", upper: true },
+  cyber: { bg: "linear-gradient(135deg, #0B1030, #2A0B5E 60%, #5E0B6B)", text: "#FFFFFF", chipBg: "#00E5FF", chipText: "#04121F" },
+  navidad: { bg: "linear-gradient(180deg, #0F3B26, #17613B)", text: "#FFF8EC", chipBg: "#C62828", chipText: "#FFFFFF" },
+  "fin-de-ano": { bg: "linear-gradient(180deg, #070C26, #1B1F5E)", text: "#F4F1E6", chipBg: "#E8C55B", chipText: "#0B1230" },
+  reyes: { bg: "linear-gradient(180deg, #1E0F36, #4A2275)", text: "#FBF3E0", chipBg: "#F2B63D", chipText: "#1E0F36" },
+  "san-valentin": { bg: "linear-gradient(180deg, #FFD6E0, #FFB3C7)", text: "#5A0F2A", chipBg: "#B0124A", chipText: "#FFFFFF" },
+  "dia-mujer": { bg: "linear-gradient(180deg, #EBD5FA, #F8D6EA)", text: "#3A0F5C", chipBg: "#6A1FAE", chipText: "#FFFFFF" },
+  pascuas: { bg: "linear-gradient(180deg, #D9F2E4, #FFF3C9)", text: "#2F2A45", chipBg: "#A02A66", chipText: "#FFFFFF" },
+  "dia-madre": { bg: "linear-gradient(180deg, #FFD9D0, #FFC2CE)", text: "#4A1D26", chipBg: "#B3283E", chipText: "#FFFFFF" },
+  "dia-padre": { bg: "linear-gradient(180deg, #CFE3F2, #9FC3E0)", text: "#0F2535", chipBg: "#174B6F", chipText: "#FFFFFF" },
+  halloween: { bg: "linear-gradient(180deg, #1B0F26, #3A1750)", text: "#FDF1E3", chipBg: "#FF7A00", chipText: "#120B1A" },
+  "luna-llena": { bg: "linear-gradient(180deg, #070B1C, #1B2748)", text: "#F1F4FF", chipBg: "#BFD0FF", chipText: "#0B1020" },
+  primavera: { bg: "linear-gradient(180deg, #E6F5D3, #FDE3EE)", text: "#1D3324", chipBg: "#25683F", chipText: "#FFFFFF" },
+  verano: { bg: "linear-gradient(180deg, #FFE08A, #FFB35C)", text: "#33200A", chipBg: "#B33F00", chipText: "#FFFFFF" },
+};
+
+export function getThemeBanner(themeId: string): ThemeBanner {
+  return THEME_BANNERS[themeId] ?? { bg: "linear-gradient(180deg, #222, #111)", text: "#FFFFFF", chipBg: "#FFFFFF", chipText: "#111111" };
+}
 
 export function getStoreTheme(id: string | null | undefined): StoreTheme | null {
   return STORE_THEMES.find((t) => t.id === id) ?? null;
