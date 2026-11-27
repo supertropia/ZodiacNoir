@@ -16,6 +16,7 @@ import { buildProductJsonLd, summarize } from "@/lib/product-seo";
 import { serializeJsonLd } from "@/lib/seo";
 import { getUsdArsQuote } from "@/lib/exchange-rate";
 import { getMemberDiscounts, storeDiscountView } from "@/lib/member-discount";
+import { loadLiveDiscounts } from "@/lib/campaign-discount";
 import { getPaypalVisibility } from "@/lib/paypal-access";
 
 export const dynamic = "force-dynamic";
@@ -116,7 +117,7 @@ export default async function ProductPage({
     product,
     email,
     "/tienda?compra=1",
-    { fxRate: quote?.rate ?? null, paypal, discount: storeDiscountView(discounts) },
+    { fxRate: quote?.rate ?? null, paypal, discount: storeDiscountView(discounts), liveDiscounts: await loadLiveDiscounts() },
     designs
   );
 
