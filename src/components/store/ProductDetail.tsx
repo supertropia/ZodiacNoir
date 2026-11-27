@@ -1,5 +1,6 @@
 "use client";
 
+import { offerValidityText } from "@/lib/offer-dates";
 import { SampleRequestForm } from "@/components/store/SampleRequestForm";
 import Link from "next/link";
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode, type RefObject } from "react";
@@ -258,18 +259,6 @@ function DesignPrice({ design }: { design: ProductViewModel }) {
   return <>{designPriceText(design)}</>;
 }
 
-// Fecha de fin de una oferta, en hora de Argentina (ej. «27 de noviembre, 23:59»).
-function formatOfferEnd(iso: string): string {
-  return new Date(iso).toLocaleString("es-AR", {
-    timeZone: "America/Argentina/Buenos_Aires",
-    day: "numeric",
-    month: "long",
-    hour: "2-digit",
-    minute: "2-digit",
-    hour12: false,
-  });
-}
-
 /**
  * Diseños de una colección, uno al lado del otro como tarjetas. Al tocar una se abre su ficha completa,
  * como si fuera un artículo aparte.
@@ -448,9 +437,9 @@ function BuyPanel({
                                   </span>
                                 )}
                               </p>
-                              {campaign?.endsAt && (
+                              {campaign && (
                                 <p className="mt-0.5 font-ui text-[11px] text-gold-dim">
-                                  Oferta válida hasta el {formatOfferEnd(campaign.endsAt)} (hora de Argentina).
+                                  {offerValidityText(campaign.startsAt, campaign.endsAt)} (hora de Argentina). Vale para este PDF, no para compras en Amazon.
                                 </p>
                               )}
                             </>
