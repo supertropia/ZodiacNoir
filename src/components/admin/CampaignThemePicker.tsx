@@ -143,22 +143,32 @@ export function CampaignThemePicker({ setting, liveNow }: { setting: StoreThemeS
           <p className="mt-1 font-ui text-xs text-gold-dim">El diseño normal de Zodiac Noir (paleta Cálida).</p>
         </button>
         {STORE_THEMES.map((theme) => (
-          <button
-            key={theme.id}
-            type="button"
-            onClick={() => setSelected(theme.id)}
-            aria-pressed={selected === theme.id}
-            className={`focus-ring rounded-xl border p-3 text-left transition ${
-              selected === theme.id ? "border-gold bg-gold/10 ring-2 ring-gold/40" : "border-gold/25 hover:border-gold/60"
-            }`}
-          >
-            <ThemePreview theme={theme} />
-            <p className="mt-3 font-display text-base text-gold-pale">
-              {theme.name}
-              {setting.themeId === theme.id && <span className="ml-2 font-ui text-[11px] uppercase text-gold">· guardada</span>}
-            </p>
-            <p className="mt-0.5 font-ui text-xs text-gold-dim">{theme.occasion}</p>
-          </button>
+          <div key={theme.id} className="flex flex-col">
+            <button
+              type="button"
+              onClick={() => setSelected(theme.id)}
+              aria-pressed={selected === theme.id}
+              className={`focus-ring flex-1 rounded-xl border p-3 text-left transition ${
+                selected === theme.id ? "border-gold bg-gold/10 ring-2 ring-gold/40" : "border-gold/25 hover:border-gold/60"
+              }`}
+            >
+              <ThemePreview theme={theme} />
+              <p className="mt-3 font-display text-base text-gold-pale">
+                {theme.name}
+                {setting.themeId === theme.id && <span className="ml-2 font-ui text-[11px] uppercase text-gold">· guardada</span>}
+              </p>
+              <p className="mt-0.5 font-ui text-xs text-gold-dim">{theme.occasion}</p>
+            </button>
+            {/* Abre la tienda real con esta plantilla, en otra pestaña. Solo la ve la administradora. */}
+            <a
+              href={`/tienda?vista=t:${theme.id}`}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="focus-ring mt-2 text-center font-ui text-xs uppercase tracking-wide text-gold-pale underline decoration-gold decoration-2 underline-offset-4 hover:text-gold"
+            >
+              Ver la tienda completa →
+            </a>
+          </div>
         ))}
       </div>
 
