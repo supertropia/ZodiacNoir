@@ -6,7 +6,7 @@
 //   - "scheduled": se abre sola en la fecha y hora elegidas (hora de Buenos Aires).
 // La administración siempre puede ver la página para revisarla.
 
-export const PAGE_KEYS = ["lecturas", "comunidad", "cursos"] as const;
+export const PAGE_KEYS = ["lecturas", "comunidad", "cursos", "carrito"] as const;
 export type PageKey = (typeof PAGE_KEYS)[number];
 
 export type PageMode = "visible" | "hidden" | "scheduled";
@@ -16,12 +16,14 @@ export const PAGE_LABELS: Record<PageKey, string> = {
   lecturas: "Lecturas personalizadas",
   comunidad: "Comunidad Zodiac Noir",
   cursos: "Cursos",
+  carrito: "Carrito de compras",
 };
 
 export const PAGE_PATHS: Record<PageKey, string> = {
   lecturas: "/lecturas",
   comunidad: "/comunidad",
   cursos: "/cursos",
+  carrito: "/carrito",
 };
 
 export function isPageKey(value: unknown): value is PageKey {
