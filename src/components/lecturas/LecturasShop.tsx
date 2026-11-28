@@ -310,10 +310,10 @@ export function LecturasShop({
                     data-cta={`lectura-ejemplo:${s.key}`}
                     className="focus-ring mt-5 block w-full rounded-full border border-gold/60 px-5 py-3 text-center font-ui text-xs font-medium uppercase tracking-wide text-gold transition hover:bg-gold/10"
                   >
-                    Ver informe de ejemplo (PDF)
+                    Ver informe de ejemplo (PDF)*
                   </button>
                   <p className="mt-2 text-center font-ui text-[11px] leading-snug text-gold-dim">
-                    Se abre aquí mismo, a pantalla completa, para leerlo con calma. El nombre de la persona es ficticio.
+                    Se abre aquí mismo, a pantalla completa, para leerlo con calma.
                   </p>
                 </>
               ) : s.samplePages.length > 0 ? (
@@ -323,7 +323,7 @@ export function LecturasShop({
                   data-cta={`lectura-ejemplo:${s.key}`}
                   className="focus-ring mt-5 w-full rounded-full border border-gold/60 px-5 py-3 font-ui text-xs font-medium uppercase tracking-wide text-gold transition hover:bg-gold/10"
                 >
-                  Ver informe de ejemplo
+                  Ver informe de ejemplo*
                 </button>
               ) : null}
 
@@ -340,13 +340,18 @@ export function LecturasShop({
                   data-cta={`lectura-carta:${s.key}`}
                   className="focus-ring mt-3 block w-full rounded-full border border-gold/60 px-5 py-3 text-center font-ui text-xs font-medium uppercase tracking-wide text-gold transition hover:bg-gold/10"
                 >
-                  Ver ejemplo de la carta (PDF)
+                  Ver ejemplo de la carta (PDF)*
                 </button>
               ) : null}
 
               <p className="mt-3 whitespace-pre-line text-center font-ui text-xs leading-snug text-gold-pale/80">
                 {s.pdfNote?.trim() || READING_PDF_NOTE_DEFAULT}
               </p>
+              {samplePdfOf(s.samplePages) || s.samplePages.length > 0 || s.chartPdf ? (
+                <p className="mt-2 text-center font-ui text-[11px] leading-snug text-gold-dim">
+                  * Nombres no reales. Zodiac Noir jamás revelará datos personales y trabaja bajo total confidencialidad.
+                </p>
+              ) : null}
 
               {s.sampleImages.length > 0 && (
                 <ul className="mt-4 flex gap-2 overflow-x-auto pb-1" aria-label={`Imágenes de muestra de ${s.name}`}>
