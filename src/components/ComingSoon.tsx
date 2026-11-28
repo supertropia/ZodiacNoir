@@ -28,6 +28,13 @@ const COPY: Record<
     messageLabel: "Consulta",
     messagePlaceholder: "Cuéntanos qué te gustaría aprender o qué quieres consultar",
   },
+  carrito: {
+    eyebrow: "Carrito de compras",
+    text: "Estamos preparando el carrito de compras. Mientras tanto, puedes seguir explorando la tienda.",
+    formIntro: "Déjanos tu correo y te avisamos apenas esté listo.",
+    messageLabel: "Consulta",
+    messagePlaceholder: "Si tienes alguna pregunta, escríbela aquí",
+  },
 };
 
 /**
