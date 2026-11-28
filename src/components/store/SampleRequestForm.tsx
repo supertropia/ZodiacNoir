@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, type FormEvent } from "react";
+import { TurnstileWidget, turnstileOn } from "@/components/TurnstileWidget";
 
 /**
  * «Quiero ver una muestra gratis»: pide el correo, envía el PDF de muestra y suma a la persona al newsletter.
@@ -11,19 +12,25 @@ export function SampleRequestForm({ slug, title }: { slug: string; title: string
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
   const [website, setWebsite] = useState(""); // campo trampa para robots
+  const [turnstileToken, setTurnstileToken] = useState("");
+  const [turnstileReset, setTurnstileReset] = useState(0);
   const [state, setState] = useState<"idle" | "sending" | "done">("idle");
   const [error, setError] = useState("");
 
   const onSubmit = async (e: FormEvent) => {
     e.preventDefault();
     if (state === "sending") return;
+    if (turnstileOn && !turnstileToken) {
+      setError("Un momento: estamos comprobando que eres una persona. Inténtalo de nuevo en unos segundos.");
+      return;
+    }
     setState("sending");
     setError("");
     try {
       const res = await fetch("/api/muestra/solicitar", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ name, email, slug, website }),
+        body: JSON.stringify({ name, email, slug, website, turnstileToken }),
       });
       const data = await res.json().catch(() => ({}));
       if (!res.ok) throw new Error(data.error || "No pudimos enviar la muestra. Inténtalo de nuevo.");
@@ -31,6 +38,8 @@ export function SampleRequestForm({ slug, title }: { slug: string; title: string
     } catch (err) {
       setError(err instanceof Error ? err.message : "No pudimos enviar la muestra. Inténtalo de nuevo.");
       setState("idle");
+      setTurnstileToken("");
+      setTurnstileReset((n) => n + 1);
     }
   };
 
@@ -104,6 +113,7 @@ export function SampleRequestForm({ slug, title }: { slug: string; title: string
               {state === "sending" ? "Enviando…" : "Enviarme la muestra"}
             </button>
           </div>
+          <TurnstileWidget onToken={setTurnstileToken} resetKey={turnstileReset} />
           <p className="mt-2 font-ui text-xs leading-relaxed text-gold-dim">
             Al pedir la muestra también te sumamos al boletín semanal de Zodiac Noir. Puedes darte de baja cuando quieras desde el enlace
             que aparece al final de cada correo.
