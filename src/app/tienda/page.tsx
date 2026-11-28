@@ -107,7 +107,7 @@ const FAQ: { q: string; a: string }[] = [
   },
   {
     q: "¿Quién escribe estos libros?",
-    a: "Zodiac Noir: una mirada de astrología humanista y psicología astrológica, con base en el despliegue temporal, la psicología junguiana y el trabajo con símbolos. Puedes conocer más en la página Sobre nosotros.",
+    a: "Zodiac Noir: una mirada de astrología humanista y psicología astrológica, con base en el despliegue temporal, la psicología junguiana y el trabajo con símbolos. Puedes conocer más en la página Quién soy.",
   },
   {
     q: "Tuve un problema con mi compra, ¿qué hago?",
@@ -388,9 +388,9 @@ export default async function TiendaPage({
 
       {/* Invitación a la membresía y a los artículos */}
       <section className="mt-16 rounded-2xl border border-gold/30 bg-gold/5 px-6 py-8 text-center sm:px-10">
-        <h2 className="font-display text-xl text-gold-pale sm:text-2xl">¿Prefieres seguir leyendo con nosotros?</h2>
+        <h2 className="font-display text-xl text-gold-pale sm:text-2xl">¿Prefieres seguir leyendo conmigo?</h2>
         <p className="mx-auto mt-3 max-w-2xl font-body text-lg leading-relaxed text-gold-pale/80">
-          En el sitio publicamos artículos de astrología sobre lunaciones, eclipses y tránsitos. Con la membresía
+          En el sitio publico artículos de astrología sobre lunaciones, eclipses y tránsitos. Con la membresía
           accedes además a los artículos premium.
         </p>
         <div className="mt-5 flex flex-wrap justify-center gap-3">
