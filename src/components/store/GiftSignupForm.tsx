@@ -2,6 +2,7 @@
 
 import { useState, type FormEvent } from "react";
 import { getAttribution } from "@/components/SiteTracker";
+import { TurnstileWidget, turnstileOn } from "@/components/TurnstileWidget";
 
 /**
  * Formulario de la página de un regalo: pide nombre y correo, envía el PDF por correo y suma a la persona al newsletter.
@@ -11,12 +12,18 @@ export function GiftSignupForm({ slug, buttonText }: { slug: string; buttonText:
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
   const [website, setWebsite] = useState(""); // campo trampa para robots
+  const [turnstileToken, setTurnstileToken] = useState("");
+  const [turnstileReset, setTurnstileReset] = useState(0);
   const [state, setState] = useState<"idle" | "sending" | "done">("idle");
   const [error, setError] = useState("");
 
   const onSubmit = async (e: FormEvent) => {
     e.preventDefault();
     if (state === "sending") return;
+    if (turnstileOn && !turnstileToken) {
+      setError("Un momento: estamos comprobando que eres una persona. Inténtalo de nuevo en unos segundos.");
+      return;
+    }
     setState("sending");
     setError("");
 
@@ -42,7 +49,7 @@ export function GiftSignupForm({ slug, buttonText }: { slug: string; buttonText:
       const res = await fetch("/api/regalo/solicitar", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ name, email, slug, website, utmSource, utmCampaign }),
+        body: JSON.stringify({ name, email, slug, website, utmSource, utmCampaign, turnstileToken }),
       });
       const data = await res.json().catch(() => ({}));
       if (!res.ok) throw new Error(data.error || "No pudimos enviar el regalo. Inténtalo de nuevo.");
@@ -50,6 +57,8 @@ export function GiftSignupForm({ slug, buttonText }: { slug: string; buttonText:
     } catch (err) {
       setError(err instanceof Error ? err.message : "No pudimos enviar el regalo. Inténtalo de nuevo.");
       setState("idle");
+      setTurnstileToken("");
+      setTurnstileReset((n) => n + 1);
     }
   };
 
@@ -106,6 +115,7 @@ export function GiftSignupForm({ slug, buttonText }: { slug: string; buttonText:
           <input type="text" tabIndex={-1} autoComplete="off" value={website} onChange={(e) => setWebsite(e.target.value)} />
         </label>
       </div>
+      <TurnstileWidget onToken={setTurnstileToken} resetKey={turnstileReset} />
       <button
         type="submit"
         disabled={state === "sending"}
