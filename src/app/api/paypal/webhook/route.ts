@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { getPaypalCapture } from "@/lib/paypal";
 import { syncPaypalSubscription } from "@/lib/membership";
+import { markCartOrderRefunded } from "@/lib/cart-orders";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -36,6 +37,7 @@ export async function POST(req: Request) {
         if (capture.orderId && ["REFUNDED", "REVERSED"].includes(capture.status)) {
           await prisma.purchase.updateMany({ where: { paypalOrderId: capture.orderId }, data: { status: "refunded" } });
           await prisma.readingOrder.updateMany({ where: { paypalOrderId: capture.orderId }, data: { status: "refunded" } });
+          await markCartOrderRefunded({ paypalOrderId: capture.orderId });
         }
       }
     }
