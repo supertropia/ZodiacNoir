@@ -4,6 +4,7 @@ import { getPayment, getPreapproval } from "@/lib/mercadopago";
 import { mapPreapprovalStatus, notifyMembershipActivated } from "@/lib/membership";
 import { sendSaleAlert } from "@/lib/sale-alert";
 import { markRedemptionPaid } from "@/lib/discount-codes";
+import { processCartPaymentFromMp } from "@/lib/cart-orders";
 
 export const runtime = "nodejs";
 
@@ -37,6 +38,13 @@ async function sendDownloadEmail(to: string, productTitle: string, fileUrl: stri
 async function handlePaymentNotification(paymentId: string) {
   try {
     const payment = await getPayment(paymentId);
+
+    // Pago de un carrito (varios PDF en un solo pago): la referencia es «cart:<pedido>».
+    if (typeof payment.external_reference === "string" && payment.external_reference.startsWith("cart:")) {
+      await processCartPaymentFromMp(payment.external_reference.slice(5), { id: payment.id, status: payment.status });
+      return NextResponse.json({ ok: true });
+    }
+
     const productId = payment.external_reference;
     const email = payment.payer?.email;
 
