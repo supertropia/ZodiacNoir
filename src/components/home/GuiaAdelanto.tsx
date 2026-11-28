@@ -2,6 +2,7 @@
 
 import { useState, type FormEvent } from "react";
 import { trackCta } from "@/components/BuyClickTracker";
+import { TurnstileWidget, turnstileOn } from "@/components/TurnstileWidget";
 
 // «Quiero ver un adelanto gratis»: la persona deja su nombre, elige su signo y escribe su correo.
 // Recibe por correo las primeras páginas de su signo de la Guía Astrológica 2027 y queda sumada al newsletter.
@@ -13,6 +14,8 @@ export function GuiaAdelanto({ slug, signs }: { slug: string; signs: { slug: str
   const [sign, setSign] = useState("");
   const [email, setEmail] = useState("");
   const [website, setWebsite] = useState(""); // campo trampa para robots
+  const [turnstileToken, setTurnstileToken] = useState("");
+  const [turnstileReset, setTurnstileReset] = useState(0);
   const [state, setState] = useState<"idle" | "sending" | "done">("idle");
   const [error, setError] = useState("");
 
@@ -21,6 +24,10 @@ export function GuiaAdelanto({ slug, signs }: { slug: string; signs: { slug: str
   const onSubmit = async (e: FormEvent) => {
     e.preventDefault();
     if (state === "sending") return;
+    if (turnstileOn && !turnstileToken) {
+      setError("Un momento: estamos comprobando que eres una persona. Inténtalo de nuevo en unos segundos.");
+      return;
+    }
     setState("sending");
     setError("");
     trackCta("guia-adelanto-enviar");
@@ -28,7 +35,7 @@ export function GuiaAdelanto({ slug, signs }: { slug: string; signs: { slug: str
       const res = await fetch("/api/muestra/solicitar", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ name, email, slug, sign, website }),
+        body: JSON.stringify({ name, email, slug, sign, website, turnstileToken }),
       });
       const data = await res.json().catch(() => ({}));
       if (!res.ok) throw new Error(data.error || "No pudimos enviar el adelanto. Inténtalo de nuevo.");
@@ -36,6 +43,8 @@ export function GuiaAdelanto({ slug, signs }: { slug: string; signs: { slug: str
     } catch (err) {
       setError(err instanceof Error ? err.message : "No pudimos enviar el adelanto. Inténtalo de nuevo.");
       setState("idle");
+      setTurnstileToken("");
+      setTurnstileReset((n) => n + 1);
     }
   };
 
@@ -140,6 +149,7 @@ export function GuiaAdelanto({ slug, signs }: { slug: string; signs: { slug: str
           {state === "sending" ? "Enviando…" : "Enviarme mi adelanto"}
         </button>
       </div>
+      <TurnstileWidget onToken={setTurnstileToken} resetKey={turnstileReset} />
       <p className="mt-3 font-ui text-xs leading-relaxed text-[#D3D8E6]">
         Al pedirlo también te sumamos al newsletter de los viernes. Puedes darte de baja cuando quieras desde el enlace que aparece al
         final de cada correo.
