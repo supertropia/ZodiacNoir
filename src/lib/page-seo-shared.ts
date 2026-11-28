@@ -70,10 +70,10 @@ const FIXED_PAGES: SeoPage[] = [
   },
   {
     key: "sobre-nosotros",
-    label: "Sobre nosotros",
+    label: "Quién soy",
     path: "/sobre-nosotros",
     group: "Páginas",
-    currentTitle: "Sobre nosotros",
+    currentTitle: "Quién soy",
     currentDescription:
       "Astrología humanista, tarot y psicología simbólica: quién escribe en Zodiac Noir y cómo trabaja el contenido.",
   },
