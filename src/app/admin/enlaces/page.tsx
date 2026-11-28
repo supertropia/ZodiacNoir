@@ -54,10 +54,11 @@ function Row({ item, badge }: { item: Item; badge?: { text: string; className: s
 }
 
 export default async function AdminEnlacesPage() {
-  const [lecturas, comunidad, cursos, articles] = await Promise.all([
+  const [lecturas, comunidad, cursos, carrito, articles] = await Promise.all([
     getPageState("lecturas"),
     getPageState("comunidad"),
     getPageState("cursos"),
+    getPageState("carrito"),
     safeQuery(() =>
       prisma.article.findMany({
         where: livePublicationFilter(),
@@ -67,7 +68,7 @@ export default async function AdminEnlacesPage() {
       })
     ),
   ]);
-  const states = { lecturas, comunidad, cursos };
+  const states = { lecturas, comunidad, cursos, carrito };
 
   function badgeFor(item: Item): { text: string; className: string } | undefined {
     if (!item.pageKey) return undefined;
