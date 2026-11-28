@@ -3,6 +3,7 @@
 import { useState, type FormEvent } from "react";
 import { combineDiscountPct, discountedUsd } from "@/lib/discount-math";
 import { formatUsdAmount } from "@/lib/pricing";
+import { TurnstileWidget, turnstileOn } from "@/components/TurnstileWidget";
 
 /** Código ya comprobado por el servidor. El precio final lo vuelve a calcular el servidor al cobrar. */
 export type AppliedDiscount = { code: string; pct: number; email: string };
@@ -38,6 +39,8 @@ export function DiscountCodeInput({
   const [mail, setMail] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
+  const [turnstileToken, setTurnstileToken] = useState("");
+  const [turnstileReset, setTurnstileReset] = useState(0);
 
   const apply = async (e: FormEvent) => {
     e.preventDefault();
@@ -54,14 +57,21 @@ export function DiscountCodeInput({
       setError("Escribe tu correo: cada código se puede usar una vez por persona.");
       return;
     }
+    if (turnstileOn && !turnstileToken) {
+      setError("Un momento: estamos comprobando que eres una persona. Inténtalo de nuevo en unos segundos.");
+      return;
+    }
     setBusy(true);
     try {
       const res = await fetch("/api/codigos/validar", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ code: cleanCode, kind, refId, email: sendEmail || undefined }),
+        body: JSON.stringify({ code: cleanCode, kind, refId, email: sendEmail || undefined, turnstileToken }),
       });
       const data = await res.json().catch(() => ({}));
+      // El código de verificación sirve una sola vez: se pide uno nuevo para el próximo intento.
+      setTurnstileToken("");
+      setTurnstileReset((n) => n + 1);
       if (!res.ok || !data?.ok) {
         setError(typeof data?.error === "string" ? data.error : "Este código no es válido o ya no está disponible.");
         return;
@@ -163,6 +173,7 @@ export function DiscountCodeInput({
             {busy ? "Comprobando…" : "Aplicar"}
           </button>
         </div>
+        <TurnstileWidget onToken={setTurnstileToken} resetKey={turnstileReset} />
       </div>
       <p className="mt-2 font-ui text-[11px] leading-snug text-gold-dim">
         {kind === "product"
