@@ -17,6 +17,8 @@ model User {
   emailVerified DateTime?
   image         String?
   createdAt     DateTime  @default(now())
+  // Marcó «Quiero recibir el boletín» al crear su cuenta con correo. Se usa al ingresar y luego se apaga.
+  newsletterOptIn Boolean @default(false)
   accounts      Account[]
   sessions      Session[]
   articleComments   ArticleComment[]
