@@ -421,6 +421,10 @@ model ReadingService {
   sampleImages    String[] @default([])
   samplePages     String[] @default([])
   faq             Json     @default("[]")
+  // Aclaraciones sobre los PDF (por ejemplo, la extensión del informe). Si está vacío se ve el texto estándar.
+  pdfNote         String?  @db.Text
+  // PDF de ejemplo de la carta (el diseño para imprimir, que es un PDF hecho de imágenes). Dirección del archivo.
+  chartPdf        String?
   // --- SEO (opcionales: si están vacíos se usan el nombre y el resumen) ---
   metaTitle       String?
   metaDescription String?
