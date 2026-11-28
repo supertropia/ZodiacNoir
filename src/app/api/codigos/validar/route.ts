@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { getServerSession } from "next-auth";
 import { authOptions } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
+import { verifyTurnstile } from "@/lib/turnstile";
 import { CODE_INVALID_MESSAGE, CODE_RATE_LIMIT_MESSAGE, checkCode, isSameOrigin } from "@/lib/discount-codes";
 
 export const runtime = "nodejs";
@@ -17,6 +18,11 @@ export async function POST(req: Request) {
   const body = (await req.json().catch(() => null)) as Record<string, unknown> | null;
   if (!body || typeof body !== "object") {
     return NextResponse.json({ ok: false, error: CODE_INVALID_MESSAGE }, { status: 400 });
+  }
+
+  // Verificación «no soy un robot» (Cloudflare Turnstile): solo se exige si está activada en Vercel.
+  if (!(await verifyTurnstile(req, body.turnstileToken))) {
+    return NextResponse.json({ ok: false, error: "No pudimos comprobar que eres una persona. Recarga la página e inténtalo de nuevo." }, { status: 403 });
   }
 
   // Los códigos valen para los PDF de la tienda (con precio en dólares) y para las lecturas.
