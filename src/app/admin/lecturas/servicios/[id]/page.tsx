@@ -33,6 +33,8 @@ export default async function EditReadingServicePage({ params }: { params: { id:
           sampleImages: row.sampleImages,
           samplePages: row.samplePages,
           faq: parseFaq(row.faq),
+          pdfNote: row.pdfNote ?? "",
+          chartPdf: row.chartPdf ?? "",
           metaTitle: row.metaTitle ?? "",
           metaDescription: row.metaDescription ?? "",
           focusKeyword: row.focusKeyword ?? "",
