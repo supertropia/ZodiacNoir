@@ -27,6 +27,8 @@ export function toReadingService(row: ReadingServiceRow): ReadingService {
     sampleImages: row.sampleImages,
     samplePages: row.samplePages,
     faq: parseFaq(row.faq).map((f) => ({ question: f.question, answer: f.answer })),
+    pdfNote: row.pdfNote,
+    chartPdf: row.chartPdf,
     metaTitle: row.metaTitle,
     metaDescription: row.metaDescription,
     focusKeyword: row.focusKeyword,
