@@ -10,6 +10,7 @@ import { READING_DELIVERY_MAX_BUSINESS_DAYS, addBusinessDays } from "@/lib/lectu
 import { syncPaypalSubscription } from "@/lib/membership";
 import { cleanDiscountPct, discountedUsd } from "@/lib/member-discount";
 import { markRedemptionPaid, markRedemptionPaidByRef } from "@/lib/discount-codes";
+import { fulfillCartOrder } from "@/lib/cart-orders";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -26,12 +27,14 @@ export async function GET(req: Request) {
 
   try {
     if (kind === "product") return await handleProduct(url, ref, go);
+    if (kind === "cart") return await handleCart(url, ref, go);
     if (kind === "reading") return await handleReading(url, ref, go);
     if (kind === "subscription") return await handleSubscription(url, ref, go);
   } catch (error) {
     console.error("Error al volver de PayPal:", error);
     if (kind === "reading") return go("/lecturas?pago=error");
     if (kind === "subscription") return go("/membresia?pago=error");
+    if (kind === "cart") return go("/carrito?pago=error");
     return go("/tienda?compra=error");
   }
   return go("/");
@@ -87,6 +90,31 @@ async function handleProduct(url: URL, productId: string, go: Go) {
   }
 
   return go("/tienda?compra=1");
+}
+
+// Pago de un carrito (varios PDF). El pedido y sus precios los fijó nuestro servidor al crearlo: se verifica contra ellos.
+async function handleCart(url: URL, orderId: string, go: Go) {
+  const token = url.searchParams.get("token");
+  if (!token) return go("/carrito?pago=error");
+
+  const cartOrder = await prisma.cartOrder.findUnique({ where: { id: orderId } });
+  if (!cartOrder || cartOrder.provider !== "paypal") return go("/carrito?pago=error");
+
+  const order = await capturePaypalOrder(token);
+  const capture = readCompletedCapture(order);
+  if (!capture || capture.customId !== `cart:${cartOrder.id}` || capture.amountUsd + 0.001 < cartOrder.totalUsd) {
+    console.error("Pago de PayPal de un carrito no confirmado o con monto inesperado, revisar en PayPal:", {
+      token,
+      orderId,
+      expected: cartOrder.totalUsd,
+      received: capture?.amountUsd,
+    });
+    return go("/carrito?pago=error");
+  }
+
+  // Se confirma una sola vez: si la persona vuelve a abrir este enlace, no se repite el correo.
+  await fulfillCartOrder(cartOrder.id, { provider: "paypal", paymentRef: order.id });
+  return go(`/carrito/gracias?pedido=${encodeURIComponent(cartOrder.id)}`);
 }
 
 async function handleReading(url: URL, readingOrderId: string, go: Go) {
