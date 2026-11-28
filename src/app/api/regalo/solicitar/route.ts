@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { validateEmail } from "@/lib/email-validation";
+import { TURNSTILE_FAIL_MESSAGE, verifyTurnstile } from "@/lib/turnstile";
 import { isResendConfigured, syncContactToResend } from "@/lib/resend-contacts";
 import { EMAIL_ERROR_TEXT, SAMPLE_REPLY_TO, cleanPersonName, sampleFromAddress } from "@/lib/product-sample";
 import { GIFT_SOURCE, buildGiftEmail } from "@/lib/gift";
@@ -23,12 +24,17 @@ const MAX_GIFTS_PER_DAY = 8; // por correo
 export async function POST(req: Request) {
   try {
     const body = (await req.json().catch(() => ({}))) as {
-      email?: unknown; name?: unknown; slug?: unknown; website?: unknown; utmSource?: unknown; utmCampaign?: unknown;
+      email?: unknown; name?: unknown; slug?: unknown; website?: unknown; utmSource?: unknown; utmCampaign?: unknown; turnstileToken?: unknown;
     };
 
     // Campo trampa para robots: las personas no lo ven ni lo completan.
     if (typeof body.website === "string" && body.website.trim() !== "") {
       return NextResponse.json({ ok: true });
+    }
+
+    // Verificación «no soy un robot» (Cloudflare Turnstile): solo se exige si está activada en Vercel.
+    if (!(await verifyTurnstile(req, body.turnstileToken))) {
+      return NextResponse.json({ error: TURNSTILE_FAIL_MESSAGE }, { status: 403 });
     }
 
     const name = cleanPersonName(body.name);
