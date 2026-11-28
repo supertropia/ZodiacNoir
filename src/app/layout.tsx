@@ -7,6 +7,9 @@ import { CopyProtection } from "@/components/CopyProtection";
 import { SiteTracker } from "@/components/SiteTracker";
 import { BuyClickTracker } from "@/components/BuyClickTracker";
 import { SessionGuard } from "@/components/SessionGuard";
+import { CartProvider } from "@/components/cart/CartProvider";
+import { CartFloatingButton } from "@/components/cart/CartFloatingButton";
+import { getCartVisibility } from "@/lib/cart-access";
 import { getServerSession } from "next-auth";
 import { authOptions } from "@/lib/auth";
 import { isAdminEmail } from "@/lib/admin";
@@ -43,6 +46,8 @@ export default async function RootLayout({ children }: { children: React.ReactNo
   const session = await getServerSession(authOptions);
   const email = session?.user?.email?.toLowerCase() ?? null;
   const allowCopy = email === "zodiac.noir1@gmail.com" || isAdminEmail(email);
+  // Carrito de compras: oculto para el público hasta que se abra desde Admin › Visibilidad (la administración lo ve siempre).
+  const cartVisibility = await getCartVisibility(session?.user?.email);
 
   return (
     <html lang="es" data-theme="day" data-fontsize="md">
@@ -56,12 +61,15 @@ export default async function RootLayout({ children }: { children: React.ReactNo
       <body className="bg-velvet min-h-screen font-body">
         <CopyProtection allowCopy={allowCopy} />
         <Providers>
-          <SiteTracker />
-          <BuyClickTracker />
-          <SessionGuard />
-          <Header />
-          <main>{children}</main>
-          <Footer />
+          <CartProvider visibility={cartVisibility} loggedIn={Boolean(session?.user?.email)} serverNow={Date.now()}>
+            <SiteTracker />
+            <BuyClickTracker />
+            <SessionGuard />
+            <Header />
+            <main>{children}</main>
+            <Footer />
+            <CartFloatingButton />
+          </CartProvider>
         </Providers>
       </body>
     </html>
