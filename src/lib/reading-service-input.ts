@@ -21,6 +21,8 @@ export type ReadingServiceInput = {
   sampleImages: string[];
   samplePages: string[];
   faq: { question: string; answer: string }[];
+  pdfNote: string | null;
+  chartPdf: string | null;
   metaTitle: string | null;
   metaDescription: string | null;
   focusKeyword: string | null;
@@ -70,6 +72,8 @@ export function normalizeReadingServiceInput(
     .slice(0, 20);
 
   const cover = text(body.coverImage, 1000);
+  const pdfNote = text(body.pdfNote, 1200);
+  const chartPdf = text(body.chartPdf, 1000);
 
   return {
     ok: true,
@@ -89,6 +93,8 @@ export function normalizeReadingServiceInput(
       sampleImages: urlList(body.sampleImages, MAX_SAMPLE_IMAGES),
       samplePages: urlList(body.samplePages, MAX_SAMPLE_PAGES),
       faq: seo.data.faq,
+      pdfNote: pdfNote || null,
+      chartPdf: /^(https?:\/\/|\/)/.test(chartPdf) ? chartPdf : null,
       metaTitle: seo.data.metaTitle,
       metaDescription: seo.data.metaDescription,
       focusKeyword: seo.data.focusKeyword,
