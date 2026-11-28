@@ -8,7 +8,7 @@ export default function TerminosPage() {
     <div className="mx-auto max-w-3xl px-5 py-16 font-body text-gold-pale/90">
       <p className="font-ui text-xs uppercase tracking-widest2 text-gold-dim">Legal</p>
       <h1 className="mt-2 font-display text-4xl text-gold-pale">Términos y condiciones</h1>
-      <p className="mt-3 font-ui text-xs text-gold-dim">Última actualización: 26 de noviembre de 2026.</p>
+      <p className="mt-3 font-ui text-xs text-gold-dim">Última actualización: 28 de noviembre de 2026.</p>
 
       <div className="mt-8 space-y-6 leading-relaxed">
         <p>
@@ -41,10 +41,18 @@ export default function TerminosPage() {
         <section>
           <h2 className="font-display text-xl text-gold">3. Cuentas y acceso</h2>
           <p className="mt-2">
-            Para acceder a ciertas funciones (comentarios, panel de administración, contenido
-            exclusivo) puedes iniciar sesión con tu cuenta de Google. Eres responsable de mantener
-            la confidencialidad de tu acceso. Para pedir una lectura personalizada no es necesario
-            tener una cuenta.
+            Para acceder a ciertas funciones (comentarios, contenido exclusivo, carrito de compras)
+            puedes iniciar sesión con tu cuenta de Google o con tu correo electrónico: en ese caso
+            no usas contraseña, te enviamos un enlace de un solo uso que vence a los 15 minutos.
+            Eres responsable de mantener la confidencialidad de tu acceso y de usar un correo que
+            sea tuyo. Para comprar PDF en la tienda necesitas tener una cuenta. Para pedir una
+            lectura personalizada no es necesario tener una cuenta.
+          </p>
+          <p className="mt-2">
+            Para proteger el sitio de usos automáticos (robots), algunos formularios (ingreso,
+            códigos de descuento, muestras y regalos gratis) usan una verificación de Cloudflare
+            Turnstile, que puede analizar datos técnicos de tu visita para distinguir a una persona
+            de un programa automático.
           </p>
         </section>
 
@@ -56,6 +64,15 @@ export default function TerminosPage() {
             cualquier momento desde el enlace de gestión que recibes por email; la cancelación
             evita el próximo cobro pero no genera reembolsos proporcionales del período ya pagado,
             salvo que se indique lo contrario en la página del plan.
+          </p>
+          <p className="mt-2">
+            <strong>Carrito de compras.</strong> Puedes agregar uno o varios PDF al carrito y elegir
+            allí el medio de pago (Mercado Pago o PayPal). Si agregas productos sin haber ingresado,
+            el carrito queda guardado en tu navegador; si ingresas, también se guarda en tu cuenta
+            para que lo encuentres desde otro dispositivo. Agregar un producto al carrito no lo
+            reserva ni congela su precio: el precio y las ofertas que valen son los vigentes en el
+            momento de pagar. Si ya compraste un PDF, no hace falta que lo pagues de nuevo: lo
+            encuentras en tu cuenta.
           </p>
           <p className="mt-2">
             Los productos digitales (PDFs) se cobran como pago único y se entregan por descarga
@@ -137,6 +154,11 @@ export default function TerminosPage() {
               precio de lista.
             </li>
             <li>
+              Algunas ofertas muestran una cuenta regresiva. Es una ayuda para que sepas cuánto falta: la fecha y la
+              hora de fin que rigen son las de Argentina y las que calcula nuestro sistema. Cuando la oferta termina, el
+              precio vuelve automáticamente al precio de lista, aunque el producto siga en tu carrito.
+            </li>
+            <li>
               Podemos terminar o suspender una oferta antes de su fecha de fin, sin aviso previo. Esto no afecta a las
               compras que ya se pagaron: el precio que ves en el momento de pagar es el que se cobra.
             </li>
@@ -171,7 +193,17 @@ export default function TerminosPage() {
         </section>
 
         <section>
-          <h2 className="font-display text-xl text-gold">9. Modificaciones</h2>
+          <h2 className="font-display text-xl text-gold">9. Boletín</h2>
+          <p className="mt-2">
+            Puedes recibir nuestro boletín (lunaciones, eclipses y novedades) si lo pides: la casilla para recibirlo
+            siempre es opcional y viene sin marcar, y no hace falta para ingresar ni para comprar. Si pides una muestra o
+            un regalo gratis, también te sumamos al boletín, y te lo decimos en el mismo formulario. Puedes darte de baja
+            cuando quieras desde el enlace que aparece al final de cada correo.
+          </p>
+        </section>
+
+        <section>
+          <h2 className="font-display text-xl text-gold">10. Modificaciones</h2>
           <p className="mt-2">
             Podemos actualizar estos términos en cualquier momento; los cambios importantes se
             anunciarán en el sitio o por email a las personas suscriptas.
@@ -179,7 +211,7 @@ export default function TerminosPage() {
         </section>
 
         <section>
-          <h2 className="font-display text-xl text-gold">10. Contacto</h2>
+          <h2 className="font-display text-xl text-gold">11. Contacto</h2>
           <p className="mt-2">
             Para consultas sobre estos términos, escríbenos desde la página de{" "}
             <a href="/contacto" className="text-gold underline">Contacto</a>.
