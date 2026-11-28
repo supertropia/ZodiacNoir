@@ -6,7 +6,7 @@ import { upload as blobUpload } from "@vercel/blob/client";
 import { FormSection } from "@/components/admin/FormSection";
 import { slugify } from "@/lib/slugify";
 import { SEO_LIMITS, parseTags } from "@/lib/seo";
-import { READING_FORM_TYPES, type ReadingFormType } from "@/lib/lecturas";
+import { READING_FORM_TYPES, READING_PDF_NOTE_DEFAULT, type ReadingFormType } from "@/lib/lecturas";
 
 export type ReadingServiceFormValues = {
   id?: string;
@@ -25,6 +25,10 @@ export type ReadingServiceFormValues = {
   sampleImages: string[];
   samplePages: string[];
   faq: { question: string; answer: string }[];
+  /** Aclaraciones sobre los PDF. Vacío: la web usa el texto estándar. */
+  pdfNote: string;
+  /** PDF de ejemplo de la carta (diseño para imprimir). Vacío: no se muestra el botón. */
+  chartPdf: string;
   metaTitle: string;
   metaDescription: string;
   focusKeyword: string;
@@ -50,6 +54,8 @@ export const EMPTY_READING_SERVICE: ReadingServiceFormValues = {
   sampleImages: [],
   samplePages: [],
   faq: [],
+  pdfNote: "",
+  chartPdf: "",
   metaTitle: "",
   metaDescription: "",
   focusKeyword: "",
@@ -152,6 +158,33 @@ export function ReadingServiceForm({ initial }: { initial?: ReadingServiceFormVa
     } catch (err) {
       console.error("Error subiendo el PDF de ejemplo:", err);
       setError("No se pudo subir el PDF de ejemplo. Revisa tu conexión e inténtalo de nuevo.");
+    } finally {
+      setUploading(null);
+    }
+  };
+
+  // PDF de ejemplo de la carta (el diseño para imprimir, hecho de imágenes): se sube directo a Vercel Blob.
+  const onChartPdf = async (e: ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    e.target.value = "";
+    if (!file) return;
+    setError("");
+    if (file.type !== "application/pdf") {
+      setError("El ejemplo de la carta tiene que ser un PDF.");
+      return;
+    }
+    setUploading("chartPdf");
+    try {
+      const safeName = file.name.replace(/[^a-zA-Z0-9.\-_]/g, "_");
+      const blob = await blobUpload(`zodiac-noir/lectura-carta-ejemplo-${Date.now()}-${safeName}`, file, {
+        access: "public",
+        handleUploadUrl: "/api/admin/upload-pdf",
+        contentType: "application/pdf",
+      });
+      set("chartPdf", blob.url);
+    } catch (err) {
+      console.error("Error subiendo el PDF de la carta:", err);
+      setError("No se pudo subir el PDF de la carta. Revisa tu conexión (el máximo es 100 MB) e inténtalo de nuevo.");
     } finally {
       setUploading(null);
     }
@@ -351,8 +384,8 @@ export function ReadingServiceForm({ initial }: { initial?: ReadingServiceFormVa
               {key === "samplePages" && (
                 <>
                   <p className={hintClass}>
-                    Lo más simple: sube <strong>un solo PDF</strong> de ejemplo. En la tarjeta del servicio aparece el botón «Ver informe de ejemplo (PDF)», que se abre
-                    en una pestaña nueva y se puede descargar.
+                    Lo más simple: sube <strong>un solo PDF</strong> de ejemplo. En la tarjeta del servicio aparece el botón «Ver informe de ejemplo (PDF)», que lo abre
+                    en un visor a pantalla completa dentro de la misma página (sin botón de descarga).
                   </p>
                   <label className={`${smallButton} mt-3 inline-block cursor-pointer`}>
                     {uploading === "samplePdf" ? "Subiendo PDF…" : values.samplePages.some(isPdfUrl) ? "Reemplazar PDF de ejemplo" : "Subir PDF de ejemplo"}
@@ -392,6 +425,48 @@ export function ReadingServiceForm({ initial }: { initial?: ReadingServiceFormVa
               </label>
             </div>
           ))}
+
+          <div>
+            <p className={labelClass}>PDF de ejemplo de la carta (el diseño para imprimir)</p>
+            <p className={hintClass}>
+              Opcional. Sube un PDF de ejemplo de la carta que se entrega (puede estar hecho de imágenes). Si lo subes, en la tarjeta del servicio aparece el
+              botón «Ver ejemplo de la carta (PDF)», que lo abre en el mismo visor que el informe. Si no subes nada, ese botón no aparece. Máximo 100 MB.
+            </p>
+            <div className="mt-3 flex flex-wrap items-center gap-3">
+              <label className={`${smallButton} inline-block cursor-pointer`}>
+                {uploading === "chartPdf" ? "Subiendo PDF…" : values.chartPdf ? "Reemplazar PDF de la carta" : "Subir PDF de la carta"}
+                <input type="file" accept="application/pdf" className="sr-only" onChange={onChartPdf} />
+              </label>
+              {values.chartPdf && (
+                <>
+                  <a href={values.chartPdf} target="_blank" rel="noopener noreferrer" className="font-ui text-xs text-gold-pale underline">
+                    PDF de la carta cargado (abrir)
+                  </a>
+                  <button type="button" className="rounded border border-wine/60 px-3 py-1.5 font-ui text-xs text-wine-bright" onClick={() => set("chartPdf", "")}>
+                    Quitar
+                  </button>
+                </>
+              )}
+            </div>
+          </div>
+
+          <div>
+            <label htmlFor="rs-pdfnote" className={labelClass}>Aclaraciones sobre los PDF</label>
+            <p className={hintClass}>
+              Se ve en la web, justo debajo del botón «Ver informe de ejemplo» de este servicio. Sirve, por ejemplo, para aclarar que la extensión del
+              informe puede variar. Si lo dejas vacío, se ve el texto estándar: «{READING_PDF_NOTE_DEFAULT}»
+            </p>
+            <textarea
+              id="rs-pdfnote"
+              rows={3}
+              maxLength={1200}
+              className={`${inputClass} mt-2`}
+              value={values.pdfNote}
+              onChange={(e) => set("pdfNote", e.target.value)}
+              placeholder={READING_PDF_NOTE_DEFAULT}
+            />
+            <p className={hintClass}>{values.pdfNote.length} / 1200 caracteres</p>
+          </div>
         </div>
       </FormSection>
 
