@@ -320,9 +320,9 @@ export default async function LecturasPage({
               cuidado, con profundidad y sin lenguaje alarmista.
             </p>
             <p className="mt-3 font-body text-lg leading-relaxed text-gold-pale/85">
-              Puedes conocer más sobre el método en{" "}
+              Puedes conocer más sobre mí y sobre mi método en{" "}
               <Link href="/sobre-nosotros" className="text-gold underline hover:text-gold-bright">
-                Sobre nosotros
+                Quién soy
               </Link>
               .
             </p>
