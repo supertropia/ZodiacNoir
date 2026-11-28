@@ -5,6 +5,9 @@ import { signIn } from "next-auth/react";
 import { ConstellationEye } from "@/components/ConstellationEye";
 import { NAME_MAX_LENGTH, validateName } from "@/lib/name-validation";
 import { readRememberChoice, saveRememberChoice } from "@/lib/remember-device";
+import { TurnstileWidget, turnstileOn } from "@/components/TurnstileWidget";
+import { NewsletterOptinCheckbox } from "@/components/NewsletterOptinCheckbox";
+import { readNewsletterOptin } from "@/lib/newsletter-optin-shared";
 
 // Nota: esta página no se indexa (ver src/app/robots.ts). Es una página
 // transaccional (dispara el OAuth de Google o el envío de un enlace por correo)
@@ -35,6 +38,7 @@ const ERROR_MESSAGES: Record<string, string> = {
   AccessDenied: DEFAULT_ERROR,
   Datos: DEFAULT_ERROR,
   Servidor: DEFAULT_ERROR,
+  Robot: "No pudimos comprobar que eres una persona. Recarga la página e inténtalo de nuevo.",
 };
 
 // Solo aceptamos volver a una página de esta misma web (nunca a otro sitio).
@@ -52,11 +56,15 @@ export default function SignInPage() {
   const [message, setMessage] = useState("");
   const [callbackUrl, setCallbackUrl] = useState("/");
   const [remember, setRemember] = useState(true); // «Recordarme en este equipo»
+  const [newsletter, setNewsletter] = useState(false); // «Quiero recibir el boletín» (nunca viene marcada)
+  const [turnstileToken, setTurnstileToken] = useState("");
+  const [turnstileReset, setTurnstileReset] = useState(0);
 
   useEffect(() => {
     const params = new URLSearchParams(window.location.search);
     setCallbackUrl(safeCallback(params.get("volver")));
     setRemember(readRememberChoice());
+    setNewsletter(readNewsletterOptin());
     const error = params.get("error");
     if (error) setMessage(ERROR_MESSAGES[error] ?? DEFAULT_ERROR);
   }, []);
@@ -92,6 +100,11 @@ export default function SignInPage() {
       cleanName = nameCheck.name;
     }
 
+    if (turnstileOn && !turnstileToken) {
+      setMessage("Un momento: estamos comprobando que eres una persona. Inténtalo de nuevo en unos segundos.");
+      return;
+    }
+
     saveRememberChoice(remember);
     setStatus("sending");
     setMessage("");
@@ -100,12 +113,14 @@ export default function SignInPage() {
       const res = await fetch("/api/login/registro", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ modo: mode, name: cleanName, email: cleanEmail, website }),
+        body: JSON.stringify({ modo: mode, name: cleanName, email: cleanEmail, website, newsletter, turnstileToken }),
       });
       const data: { ok?: boolean; code?: string } = await res.json().catch(() => ({}));
       if (!res.ok || !data.ok) {
         setMessage(ERROR_MESSAGES[data.code ?? ""] ?? DEFAULT_ERROR);
         setStatus("idle");
+        setTurnstileToken("");
+        setTurnstileReset((n) => n + 1);
         return;
       }
 
@@ -267,6 +282,10 @@ export default function SignInPage() {
                 onChange={(e) => setWebsite(e.target.value)}
               />
             </div>
+
+            <NewsletterOptinCheckbox className="mt-4" checked={newsletter} onChange={setNewsletter} />
+
+            <TurnstileWidget onToken={setTurnstileToken} resetKey={turnstileReset} />
 
             {message && (
               <p role="alert" className="mt-3 font-ui text-sm text-wine-bright">
