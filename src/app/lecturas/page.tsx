@@ -146,6 +146,8 @@ export default async function LecturasPage({
     coverImageAlt: s.coverImageAlt,
     sampleImages: s.sampleImages,
     samplePages: s.samplePages,
+    pdfNote: s.pdfNote,
+    chartPdf: s.chartPdf,
     faq: s.faq,
   }));
 
