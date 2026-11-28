@@ -14,6 +14,10 @@ export const READING_DELIVERY_MIN_BUSINESS_DAYS = 10;
  */
 export const READING_DELIVERY_MAX_BUSINESS_DAYS = 15;
 
+/** Aclaración sobre los PDF que se ve bajo el botón de cada lectura cuando el servicio no tiene una propia (se edita desde el panel). */
+export const READING_PDF_NOTE_DEFAULT =
+  "La extensión del informe puede variar en cada caso, nunca siendo menor a 30 páginas.";
+
 /** Cómo se escribe el plazo en los textos del sitio y de los correos. */
 export const READING_DELIVERY_WINDOW = `${READING_DELIVERY_MIN_BUSINESS_DAYS} a ${READING_DELIVERY_MAX_BUSINESS_DAYS} días hábiles`;
 
@@ -83,6 +87,10 @@ export type ReadingService = {
   samplePages: string[];
   /** Preguntas frecuentes del servicio (se ven como segmentos desplegables). */
   faq: ReadingFaqItem[];
+  /** Aclaraciones sobre los PDF (extensión del informe, etc.). Vacío: se usa READING_PDF_NOTE_DEFAULT. */
+  pdfNote: string | null;
+  /** PDF de ejemplo de la carta (diseño para imprimir). Vacío: no se muestra el botón. */
+  chartPdf: string | null;
   // SEO (opcionales: si están vacíos se usan el nombre y el resumen)
   metaTitle: string | null;
   metaDescription: string | null;
