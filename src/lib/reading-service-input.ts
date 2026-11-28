@@ -1,7 +1,7 @@
 // Validación de los datos de un servicio de lecturas que llegan desde el panel.
 
 import { parseUsdInput } from "@/lib/pricing";
-import { normalizeSeoFields } from "@/lib/seo";
+import { SEO_LIMITS, normalizeSeoFields, parseFaq } from "@/lib/seo";
 import { slugify } from "@/lib/slugify";
 import { isReadingFormType, type ReadingFormType } from "@/lib/lecturas";
 
@@ -29,6 +29,12 @@ export type ReadingServiceInput = {
   tags: string[];
   published: boolean;
 };
+
+/**
+ * Máximo de preguntas frecuentes por servicio de lecturas. En artículos, signos y productos el máximo
+ * sigue siendo el de SEO_LIMITS; aquí es mucho más amplio porque cada lectura necesita explicar más cosas.
+ */
+export const READING_FAQ_MAX_ITEMS = 60;
 
 const MAX_SAMPLE_IMAGES = 12;
 const MAX_SAMPLE_PAGES = 20;
@@ -63,8 +69,17 @@ export function normalizeReadingServiceInput(
 
   if (!isReadingFormType(body.formType)) return { ok: false, error: "Elige qué datos pide el formulario de este servicio." };
 
-  const seo = normalizeSeoFields(body);
+  // Las preguntas frecuentes se validan aquí, con el límite propio de las lecturas; el resto de los campos
+  // SEO se valida con la regla común (por eso se le pasa la lista de preguntas vacía).
+  const seo = normalizeSeoFields({ ...body, faq: [] });
   if (!seo.ok) return seo;
+  const faq = parseFaq(body.faq);
+  if (faq.length > READING_FAQ_MAX_ITEMS) {
+    return { ok: false, error: `Hay demasiadas preguntas frecuentes (máximo ${READING_FAQ_MAX_ITEMS}).` };
+  }
+  if (faq.some((f) => f.question.length > SEO_LIMITS.faqQuestionHard || f.answer.length > SEO_LIMITS.faqAnswerHard)) {
+    return { ok: false, error: "Alguna pregunta frecuente o su respuesta es demasiado larga." };
+  }
 
   const includes = (Array.isArray(body.includes) ? body.includes : [])
     .map((v) => text(v, 300))
@@ -92,7 +107,7 @@ export function normalizeReadingServiceInput(
       coverImageAlt: seo.data.coverImageAlt,
       sampleImages: urlList(body.sampleImages, MAX_SAMPLE_IMAGES),
       samplePages: urlList(body.samplePages, MAX_SAMPLE_PAGES),
-      faq: seo.data.faq,
+      faq,
       pdfNote: pdfNote || null,
       chartPdf: /^(https?:\/\/|\/)/.test(chartPdf) ? chartPdf : null,
       metaTitle: seo.data.metaTitle,
