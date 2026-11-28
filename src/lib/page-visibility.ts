@@ -1,78 +1,74 @@
-// Visibilidad de páginas: partes que no tocan la base de datos (se pueden usar también en el navegador).
+import { prisma, safeQuery } from "@/lib/prisma";
+import {
+  type PageKey,
+  type PageMode,
+  isPageMode,
+  isPageOpen,
+} from "@/lib/page-visibility-shared";
+
+// Visibilidad de páginas (lecturas, comunidad): lectura y escritura en la base de datos.
 //
-// Una página puede estar en tres estados:
-//   - "visible":   abierta para todo el público.
-//   - "hidden":    oculta; el público ve la pantalla "Próximamente".
-//   - "scheduled": se abre sola en la fecha y hora elegidas (hora de Buenos Aires).
-// La administración siempre puede ver la página para revisarla.
+// No hay ninguna tarea automática que "abra" la página: se compara la hora de apertura con la hora
+// actual EN CADA VISITA (todas las páginas son dinámicas, no se guardan copias). Por eso la página se
+// abre en el segundo exacto de la hora elegida.
 
-export const PAGE_KEYS = ["lecturas", "comunidad", "cursos", "carrito"] as const;
-export type PageKey = (typeof PAGE_KEYS)[number];
-
-export type PageMode = "visible" | "hidden" | "scheduled";
-export const PAGE_MODES: PageMode[] = ["visible", "hidden", "scheduled"];
-
-export const PAGE_LABELS: Record<PageKey, string> = {
-  lecturas: "Lecturas personalizadas",
-  comunidad: "Comunidad Zodiac Noir",
-  cursos: "Cursos",
-  carrito: "Carrito de compras",
+export type PageState = {
+  key: PageKey;
+  mode: PageMode;
+  publishAt: Date | null;
+  /** ¿Está abierta para el público ahora mismo? */
+  live: boolean;
+  notifiedFor: Date | null;
 };
 
-export const PAGE_PATHS: Record<PageKey, string> = {
-  lecturas: "/lecturas",
-  comunidad: "/comunidad",
-  cursos: "/cursos",
-  carrito: "/carrito",
-};
+// Qué pasa si una página nunca se configuró desde el panel:
+//   - Comunidad ya estaba abierta antes de existir este control: sigue abierta.
+//   - Cursos y Carrito nacen ocultos: no se ven hasta que se abran desde el panel (Visibilidad).
+//   - Lecturas se manejaba con el interruptor anterior ("readings_enabled"): se respeta ese valor.
+const LEGACY_READINGS_KEY = "readings_enabled";
 
-export function isPageKey(value: unknown): value is PageKey {
-  return typeof value === "string" && (PAGE_KEYS as readonly string[]).includes(value);
+async function defaultMode(key: PageKey): Promise<PageMode> {
+  if (key === "comunidad") return "visible";
+  if (key === "cursos" || key === "carrito") return "hidden";
+  const legacy = await safeQuery(() => prisma.siteSetting.findUnique({ where: { key: LEGACY_READINGS_KEY } }));
+  return legacy?.value === "true" ? "visible" : "hidden";
 }
 
-export function isPageMode(value: unknown): value is PageMode {
-  return typeof value === "string" && (PAGE_MODES as string[]).includes(value);
+export async function getPageState(key: PageKey, now: Date = new Date()): Promise<PageState> {
+  try {
+    const row = await safeQuery(() => prisma.pageVisibility.findUnique({ where: { key } }));
+    if (row && isPageMode(row.mode)) {
+      return {
+        key,
+        mode: row.mode,
+        publishAt: row.publishAt,
+        live: isPageOpen(row.mode, row.publishAt, now),
+        notifiedFor: row.notifiedFor,
+      };
+    }
+    const mode = await defaultMode(key);
+    return { key, mode, publishAt: null, live: isPageOpen(mode, null, now), notifiedFor: null };
+  } catch {
+    // Si la base falla: lecturas queda oculta (ante la duda no se vende), comunidad sigue como estaba.
+    const live = key === "comunidad";
+    return { key, mode: live ? "visible" : "hidden", publishAt: null, live, notifiedFor: null };
+  }
 }
 
-/** Zona horaria con la que se eligen y se muestran las horas de apertura. */
-export const PAGE_TIME_ZONE = "America/Argentina/Buenos_Aires";
-
-// Argentina no usa horario de verano: la hora local es siempre UTC-3.
-const AR_OFFSET_HOURS = 3;
-const LOCAL_INPUT_RE = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}$/;
-
-/**
- * Convierte lo que escribe la persona en el selector de fecha y hora ("2026-11-15T09:30"),
- * entendido SIEMPRE como hora de Buenos Aires, en un instante exacto. Devuelve null si no es válido.
- */
-export function arLocalInputToDate(value: unknown): Date | null {
-  if (typeof value !== "string" || !LOCAL_INPUT_RE.test(value)) return null;
-  const date = new Date(`${value}:00-0${AR_OFFSET_HOURS}:00`);
-  return Number.isNaN(date.getTime()) ? null : date;
+export async function isPageLive(key: PageKey): Promise<boolean> {
+  return (await getPageState(key)).live;
 }
 
-/** Lo contrario: un instante → texto para el selector de fecha y hora, en hora de Buenos Aires. */
-export function dateToArLocalInput(date: Date): string {
-  return new Date(date.getTime() - AR_OFFSET_HOURS * 60 * 60 * 1000).toISOString().slice(0, 16);
-}
-
-/** Fecha y hora legibles en horario de Buenos Aires (el servidor corre en UTC). */
-export function formatArDateTime(date: Date): string {
-  return date.toLocaleString("es-AR", {
-    timeZone: PAGE_TIME_ZONE,
-    weekday: "long",
-    day: "numeric",
-    month: "long",
-    year: "numeric",
-    hour: "2-digit",
-    minute: "2-digit",
-    hour12: false,
+export async function savePageVisibility(key: PageKey, mode: PageMode, publishAt: Date | null): Promise<void> {
+  const data = {
+    mode,
+    publishAt: mode === "scheduled" ? publishAt : null,
+    // Cada vez que se guarda, el aviso "ya se publicó" queda pendiente para la nueva hora.
+    notifiedFor: null,
+  };
+  await prisma.pageVisibility.upsert({
+    where: { key },
+    update: data,
+    create: { key, ...data },
   });
-}
-
-/** ¿Está abierta la página para el público en este instante? */
-export function isPageOpen(mode: PageMode, publishAt: Date | null, now: Date = new Date()): boolean {
-  if (mode === "visible") return true;
-  if (mode === "scheduled") return publishAt !== null && publishAt.getTime() <= now.getTime();
-  return false;
 }
