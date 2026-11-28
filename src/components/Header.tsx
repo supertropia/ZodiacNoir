@@ -14,7 +14,7 @@ import { isPageLive } from "@/lib/page-visibility";
 type NavEntry = { href: string; label: string; highlight?: boolean; mobileOnly?: boolean };
 
 // "Lecturas" va primero y resaltada: es el servicio central del sitio. "Membresía" también va resaltada.
-// "Sobre nosotros" queda solo en el menú del celular (en escritorio es accesible desde el pie de página
+// "Quién soy" queda solo en el menú del celular (en escritorio es accesible desde el pie de página
 // y no entra en la barra junto a los otros enlaces). "Comunidad" y "Cursos" se ven en escritorio y en el celular.
 const NAV: NavEntry[] = [
   { href: "/lecturas", label: "Lecturas", highlight: true },
@@ -25,7 +25,7 @@ const NAV: NavEntry[] = [
   { href: "/membresia", label: "Membresía", highlight: true },
   { href: "/comunidad", label: "Comunidad" },
   { href: "/cursos", label: "Cursos" },
-  { href: "/sobre-nosotros", label: "Sobre nosotros", mobileOnly: true },
+  { href: "/sobre-nosotros", label: "Quién soy", mobileOnly: true },
 ];
 
 export async function Header() {
