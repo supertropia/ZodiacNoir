@@ -1,5 +1,5 @@
 import { getBuyClickReport } from "@/lib/buy-clicks";
-import { getCtaReport } from "@/lib/home-cta";
+import { READING_CTA_KINDS, getCtaReport, getReadingCtaReport, type ReadingCtaKind } from "@/lib/home-cta";
 
 const NUMBER_FORMAT = new Intl.NumberFormat("es-AR");
 const fmt = (n: number) => NUMBER_FORMAT.format(n);
@@ -15,6 +15,7 @@ function pageLabel(path: string): string {
 export async function BuyClickStats() {
   const report = await getBuyClickReport();
   const ctaRows = await getCtaReport();
+  const readingRows = await getReadingCtaReport();
 
   return (
     <>
@@ -96,6 +97,51 @@ export async function BuyClickStats() {
                     <td className="py-2 pr-4 text-right">{fmt(row.stats.total)}</td>
                     <td className="py-2 pr-4 text-right">{fmt(row.stats.last7)}</td>
                     <td className="py-2 text-right">{fmt(row.stats.last30)}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        )}
+      </section>
+
+      <section aria-labelledby="clics-lecturas" className="mt-6 rounded-xl border border-gold/25 bg-noir-surface/50 p-5 sm:p-6">
+        <h2 id="clics-lecturas" className="font-display text-xl text-gold-pale">
+          Clics en las lecturas, por servicio
+        </h2>
+        <p className="mt-1 max-w-3xl font-ui text-sm leading-relaxed text-gold-pale/80">
+          Para cada lectura: cuántas veces tocaron «Pedir» (se abrió el formulario), «Ver informe de ejemplo», «Ver ejemplo de la carta» y
+          alguno de los botones de pago (Mercado Pago, código QR o PayPal), hayan completado el pago o no. «Pedidos pagados» son los pagos
+          confirmados, sin contar las pruebas: la diferencia con «Tocó pagar» son las personas que no terminaron. No se cuentan tus propias
+          pruebas. Empieza a contar desde que se publicó este cambio.
+        </p>
+        {readingRows.length === 0 ? (
+          <p className="mt-3 font-ui text-sm text-gold-pale">Todavía no hay servicios de lecturas para mostrar.</p>
+        ) : (
+          <div className="mt-4 overflow-x-auto">
+            <table className="w-full min-w-[40rem] text-left font-ui text-sm">
+              <thead>
+                <tr className="text-xs uppercase tracking-wide text-gold-dim">
+                  <th className="py-2 pr-4 font-medium">Servicio</th>
+                  {(Object.keys(READING_CTA_KINDS) as ReadingCtaKind[]).map((kind) => (
+                    <th key={kind} className="py-2 pr-4 text-right font-medium">
+                      {READING_CTA_KINDS[kind]}
+                    </th>
+                  ))}
+                  <th className="py-2 text-right font-medium">Pedidos pagados</th>
+                </tr>
+              </thead>
+              <tbody>
+                {readingRows.map((row) => (
+                  <tr key={row.slug} className="border-t border-gold/15 align-top text-gold-pale">
+                    <td className="py-2 pr-4">{row.name}</td>
+                    {(Object.keys(READING_CTA_KINDS) as ReadingCtaKind[]).map((kind) => (
+                      <td key={kind} className="py-2 pr-4 text-right">
+                        {fmt(row.counts[kind].total)}
+                        <span className="block text-xs text-gold-dim">7 días: {fmt(row.counts[kind].last7)}</span>
+                      </td>
+                    ))}
+                    <td className="py-2 text-right">{fmt(row.paid)}</td>
                   </tr>
                 ))}
               </tbody>
