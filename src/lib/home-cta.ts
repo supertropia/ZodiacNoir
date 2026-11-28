@@ -1,3 +1,4 @@
+import { prisma, safeQuery } from "@/lib/prisma";
 import { recordStoreView, getStoreViewStats } from "@/lib/store-views";
 import { TRAFFIC_SOURCES, sourceLabel } from "@/lib/traffic-sources";
 import type { ArticleViewStats } from "@/lib/views";
@@ -26,9 +27,40 @@ export function isCtaName(value: unknown): value is CtaName {
   return typeof value === "string" && Object.prototype.hasOwnProperty.call(CTA_LABELS, value);
 }
 
+/**
+ * Botones de las lecturas, uno por servicio: se guardan como "lectura-<tipo>:<identificador del servicio>"
+ * (por ejemplo "lectura-pagar:carta-natal"). El identificador tiene que ser de un servicio que exista.
+ * - pedir: tocó el botón de la tarjeta («Pedir…») y se abrió el formulario
+ * - ejemplo: tocó «Ver informe de ejemplo»
+ * - carta: tocó «Ver ejemplo de la carta»
+ * - pagar: tocó uno de los botones de pago (Mercado Pago, código QR o PayPal), haya completado el pago o no
+ */
+export const READING_CTA_KINDS = {
+  pedir: "Pedir (se abrió el formulario)",
+  ejemplo: "Ver informe de ejemplo",
+  carta: "Ver ejemplo de la carta",
+  pagar: "Tocó pagar",
+} as const;
+
+export type ReadingCtaKind = keyof typeof READING_CTA_KINDS;
+
+const READING_CTA_PATTERN = /^lectura-(pedir|ejemplo|carta|pagar):([a-z0-9-]{1,80})$/;
+
+/** Si el nombre es el de un botón de lecturas, devuelve su tipo y el servicio; si no, null. */
+export function parseReadingCta(value: unknown): { kind: ReadingCtaKind; slug: string } | null {
+  if (typeof value !== "string") return null;
+  const match = READING_CTA_PATTERN.exec(value);
+  return match ? { kind: match[1] as ReadingCtaKind, slug: match[2] } : null;
+}
+
+/** Nombre del botón de lecturas que se cuenta, para guardarlo y para el atributo data-cta. */
+export function readingCtaName(kind: ReadingCtaKind, slug: string): string {
+  return `lectura-${kind}:${slug}`;
+}
+
 const PREFIX = "cta:";
 
-export async function recordCtaClick(cta: CtaName, source: string): Promise<void> {
+export async function recordCtaClick(cta: string, source: string): Promise<void> {
   await recordStoreView(`${PREFIX}${cta}:${source}`);
 }
 
@@ -61,4 +93,49 @@ export async function getCtaReport(): Promise<CtaReportRow[]> {
     bySource.sort((a, b) => b.stats.total - a.stats.total);
     return { cta, label: CTA_LABELS[cta], stats, bySource };
   });
+}
+
+export type ReadingCtaRow = {
+  slug: string;
+  name: string;
+  counts: Record<ReadingCtaKind, ArticleViewStats>;
+  /** Pedidos con el pago confirmado (sin contar las pruebas). */
+  paid: number;
+};
+
+/** Números de los botones de lecturas por servicio, para el panel de estadísticas (en cero si todavía no hay datos). */
+export async function getReadingCtaReport(): Promise<ReadingCtaRow[]> {
+  const all = await getStoreViewStats();
+  try {
+    const services = await safeQuery(() =>
+      prisma.readingService.findMany({
+        orderBy: [{ sortOrder: "asc" }, { createdAt: "asc" }],
+        select: { slug: true, name: true },
+      })
+    );
+    const paidOrders = await safeQuery(() =>
+      prisma.readingOrder.findMany({
+        where: { paidAt: { not: null }, isTest: false },
+        select: { service: true },
+      })
+    );
+    const paidBy = new Map<string, number>();
+    paidOrders.forEach((o: { service: string }) => paidBy.set(o.service, (paidBy.get(o.service) ?? 0) + 1));
+
+    return services.map((service: { slug: string; name: string }) => {
+      const counts = {} as Record<ReadingCtaKind, ArticleViewStats>;
+      (Object.keys(READING_CTA_KINDS) as ReadingCtaKind[]).forEach((kind) => {
+        let stats = EMPTY;
+        const prefix = `${PREFIX}${readingCtaName(kind, service.slug)}:`;
+        Array.from(all.entries()).forEach(([target, value]) => {
+          if (target.startsWith(prefix)) stats = add(stats, value);
+        });
+        counts[kind] = stats;
+      });
+      return { slug: service.slug, name: service.name, counts, paid: paidBy.get(service.slug) ?? 0 };
+    });
+  } catch (error) {
+    console.error("No se pudieron leer los clics de las lecturas:", error);
+    return [];
+  }
 }
