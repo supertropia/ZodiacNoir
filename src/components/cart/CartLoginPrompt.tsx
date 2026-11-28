@@ -5,6 +5,7 @@ import { usePathname } from "next/navigation";
 import { signIn } from "next-auth/react";
 import { useCart } from "@/components/cart/CartProvider";
 import { readRememberChoice, saveRememberChoice } from "@/lib/remember-device";
+import { NewsletterOptinCheckbox } from "@/components/NewsletterOptinCheckbox";
 
 // Recuadro chico que aparece sobre la página (no es una pantalla completa y se cierra con un toque) cuando alguien
 // agrega un producto al carrito sin haber ingresado. No bloquea nada: puede seguir mirando la web.
@@ -35,6 +36,7 @@ export function CartLoginPrompt() {
       <p className="mt-1 font-ui text-sm leading-snug text-gold-pale/85">
         Ingresa para guardar tu carrito: así lo encuentras cuando vuelvas, desde cualquier dispositivo. Para pagar necesitarás tu cuenta.
       </p>
+      <NewsletterOptinCheckbox className="mt-3" />
       <div className="mt-3 grid gap-2">
         <button
           type="button"
