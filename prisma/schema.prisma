@@ -331,9 +331,70 @@ model Purchase {
   // ID de la orden en PayPal (cuando se pagó con PayPal).
   paypalOrderId        String?  @unique
   status               String
+  // Si la compra salió de un carrito, el pedido al que pertenece (en ese caso los dos "...PaymentId" llevan
+  // el ID del pago seguido de ":" y el ID del producto, porque un mismo pago compra varios productos).
+  cartOrderId          String?
   createdAt            DateTime @default(now())
 
   @@index([email])
+  @@index([cartOrderId])
+}
+
+// ---------------------------------------------------------------------------------------------------
+// Carrito de compras
+// ---------------------------------------------------------------------------------------------------
+
+// Lo que una persona con la sesión iniciada dejó en su carrito. Se guarda sin vencimiento: si vuelve días después,
+// lo encuentra igual (los precios se vuelven a calcular al mostrarlo y al pagar).
+model CartItem {
+  id        String   @id @default(cuid())
+  email     String
+  productId String
+  addedAt   DateTime @default(now())
+
+  @@unique([email, productId])
+  @@index([email])
+}
+
+// Un pago del carrito (puede incluir varios PDF). Los precios quedan fijados acá en el momento de crear el pago.
+// Estados: pending (esperando el pago) · paid (pagado) · refunded (devuelto).
+model CartOrder {
+  id                   String          @id @default(cuid())
+  email                String
+  // "mercadopago" | "paypal"
+  provider             String
+  status               String          @default("pending")
+  totalUsd             Float
+  // Total en pesos y cotización usada (solo Mercado Pago).
+  totalArs             Int?
+  exchangeRate         Float?
+  // Porcentaje del código de descuento usado (0 = sin código) y el uso reservado del código.
+  codePct              Int             @default(0)
+  redemptionId         String?
+  mercadoPagoPaymentId String?         @unique
+  paypalOrderId        String?         @unique
+  createdAt            DateTime        @default(now())
+  paidAt               DateTime?
+  items                CartOrderItem[]
+
+  @@index([email])
+  @@index([status, createdAt])
+}
+
+model CartOrderItem {
+  id          String    @id @default(cuid())
+  orderId     String
+  order       CartOrder @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  productId   String
+  title       String
+  listUsd     Float
+  campaignPct Int       @default(0)
+  memberPct   Int       @default(0)
+  codePct     Int       @default(0)
+  unitUsd     Float
+  unitArs     Int?
+
+  @@index([orderId])
 }
 
 // Pedidos de lecturas personalizadas (carta natal y revolución solar).
