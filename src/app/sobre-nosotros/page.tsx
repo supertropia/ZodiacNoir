@@ -4,7 +4,7 @@ import { pageMetadata } from "@/lib/page-seo";
 
 export async function generateMetadata(): Promise<Metadata> {
   return pageMetadata("sobre-nosotros", {
-    title: "Sobre nosotros",
+    title: "Quién soy",
     description:
       "Astrología humanista, tarot y psicología simbólica: quién escribe en Zodiac Noir y cómo trabaja el contenido.",
     alternates: { canonical: "/sobre-nosotros" },
@@ -25,7 +25,7 @@ export default function AboutPage() {
   return (
     <section className="mx-auto max-w-3xl px-5 py-16">
       <p className="font-ui text-xs uppercase tracking-widest2 text-gold-dim">Editorial</p>
-      <h1 className="mt-3 font-display text-4xl text-gold-pale">Sobre mí</h1>
+      <h1 className="mt-3 font-display text-4xl text-gold-pale">Quién soy</h1>
 
       <div className="mt-10 space-y-8 font-body text-xl leading-relaxed text-gold-pale/85">
         <p>
@@ -74,7 +74,7 @@ export default function AboutPage() {
       </div>
 
       <div className="mt-10">
-        <h2 className="font-display text-xl text-gold-pale">Podés encontrarme en mis redes</h2>
+        <h2 className="font-display text-xl text-gold-pale">Puedes encontrarme en mis redes</h2>
         <p className="mt-2 font-body text-base text-gold-pale/75">
           Videos en YouTube, el podcast en Spotify y el día a día en Instagram.
         </p>
