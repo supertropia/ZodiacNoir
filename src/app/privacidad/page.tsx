@@ -8,7 +8,7 @@ export default function PrivacidadPage() {
     <div className="mx-auto max-w-3xl px-5 py-16 font-body text-gold-pale/90">
       <p className="font-ui text-xs uppercase tracking-widest2 text-gold-dim">Legal</p>
       <h1 className="mt-2 font-display text-4xl text-gold-pale">Política de privacidad</h1>
-      <p className="mt-3 font-ui text-xs text-gold-dim">Última actualización: 21 de octubre de 2026.</p>
+      <p className="mt-3 font-ui text-xs text-gold-dim">Última actualización: 28 de noviembre de 2026.</p>
 
       <div className="mt-8 space-y-6 leading-relaxed">
         <p>
@@ -20,7 +20,8 @@ export default function PrivacidadPage() {
         <section>
           <h2 className="font-display text-xl text-gold">1. Datos que recopilamos</h2>
           <ul className="mt-2 list-disc space-y-1 pl-5">
-            <li>Email, si te suscribes al boletín o inicias sesión con Google.</li>
+            <li>Email, si te suscribes al boletín o inicias sesión con Google o con un enlace enviado a tu correo.</li>
+            <li>Los productos que agregas a tu carrito de compras, que se guardan en tu cuenta si has ingresado.</li>
             <li>
               Si pides una lectura personalizada: tu nombre, tu correo, tu fecha, hora y lugar de
               nacimiento, el área que quieres profundizar, el texto opcional que escribas sobre ti
@@ -85,7 +86,7 @@ export default function PrivacidadPage() {
           <h2 className="font-display text-xl text-gold">5. Con quién compartimos datos</h2>
           <p className="mt-2">
             Compartimos datos estrictamente necesarios con: Google (autenticación y publicidad),
-            Lemon Squeezy, Mercado Pago y PayPal (procesamiento de pagos), Resend (envío de emails), las
+            Lemon Squeezy, Mercado Pago y PayPal (procesamiento de pagos), Resend (envío de emails), Cloudflare (verificación contra robots en los formularios), las
             herramientas de inteligencia artificial que usamos como apoyo para preparar las
             lecturas, y el proveedor de base de datos y hosting (Vercel y Neon). No vendemos tus
             datos personales a terceros.
