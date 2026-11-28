@@ -6,6 +6,7 @@ import { upload as blobUpload } from "@vercel/blob/client";
 import { FormSection } from "@/components/admin/FormSection";
 import { slugify } from "@/lib/slugify";
 import { SEO_LIMITS, parseTags } from "@/lib/seo";
+import { READING_FAQ_MAX_ITEMS } from "@/lib/reading-service-input";
 import { READING_FORM_TYPES, READING_PDF_NOTE_DEFAULT, type ReadingFormType } from "@/lib/lecturas";
 
 export type ReadingServiceFormValues = {
@@ -345,7 +346,7 @@ export function ReadingServiceForm({ initial }: { initial?: ReadingServiceFormVa
               <button type="button" className={smallButton} onClick={() => set("faq", values.faq.filter((_, j) => j !== i))}>Quitar esta pregunta</button>
             </div>
           ))}
-          {values.faq.length < SEO_LIMITS.faqMaxItems && (
+          {values.faq.length < READING_FAQ_MAX_ITEMS && (
             <button type="button" className={smallButton} onClick={() => set("faq", [...values.faq, { question: "", answer: "" }])}>
               + Agregar pregunta
             </button>
