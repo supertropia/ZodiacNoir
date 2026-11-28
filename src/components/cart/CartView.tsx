@@ -25,11 +25,13 @@ export function CartView({
   paypal,
   loggedIn,
   email,
+  isAdmin,
   notice,
 }: {
   paypal: PaypalVisibility;
   loggedIn: boolean;
   email: string | null;
+  isAdmin: boolean;
   notice: string | null;
 }) {
   const { ids, remove, ready, visibility, now } = useCart();
@@ -40,6 +42,8 @@ export function CartView({
   const [method, setMethod] = useState<Method>("mercadopago");
   const [payLoading, setPayLoading] = useState(false);
   const [payError, setPayError] = useState("");
+  // Solo administración: pagar con el PayPal de juguete (sin dinero real).
+  const [paypalTest, setPaypalTest] = useState(false);
 
   const paypalAvailable = paypal !== "hidden";
 
@@ -229,10 +233,18 @@ export function CartView({
                       ) : (
                         <PaypalButton
                           endpoint="/api/carrito/paypal"
-                          body={{ ids, code: code?.code, email: code?.email || undefined }}
+                          body={{ ids, code: code?.code, email: code?.email || undefined, test: isAdmin && paypalTest ? true : undefined }}
                           visibility={paypal}
-                          label="Pagar con PayPal"
+                          label={isAdmin && paypalTest ? "Pagar con PayPal (PRUEBA)" : "Pagar con PayPal"}
                         />
+                      )}
+                      {isAdmin && activeMethod === "paypal" && (
+                        <label className="mt-3 flex cursor-pointer items-start gap-2 rounded-lg border border-gold/40 bg-gold/10 px-3 py-2 font-ui text-xs text-gold-pale">
+                          <input type="checkbox" checked={paypalTest} onChange={(e) => setPaypalTest(e.target.checked)} className="mt-0.5 h-4 w-4 accent-gold" />
+                          <span>
+                            Solo administración: pagar con el PayPal de juguete (sin dinero real). La compra queda registrada como una venta normal.
+                          </span>
+                        </label>
                       )}
                       {payError && (
                         <p role="alert" className="mt-2 font-ui text-xs text-wine-bright">
