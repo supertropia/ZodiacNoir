@@ -5,6 +5,11 @@ import { formatUsd } from "@/lib/lecturas";
 import { getReadingsEnabled } from "@/lib/site-settings";
 import { ReadingServiceRowActions } from "@/components/admin/ReadingServiceRowActions";
 
+/** Si el informe de ejemplo se cargó como un PDF (en vez de imágenes), devuelve su dirección. */
+function samplePdfOf(pages: string[]): string | undefined {
+  return pages.find((u) => /\.pdf($|[?#])/i.test(u));
+}
+
 export const metadata = { title: "Servicios de lecturas · Panel" };
 export const dynamic = "force-dynamic";
 
@@ -70,7 +75,23 @@ export default async function AdminReadingServicesPage() {
                   </span>
                 </p>
                 <p className="mt-1 font-ui text-xs text-gold-dim">
-                  {s.faq && Array.isArray(s.faq) ? (s.faq as unknown[]).length : 0} preguntas · {s.samplePages.length} páginas de ejemplo · {s.sampleImages.length} imágenes de muestra
+                  {s.faq && Array.isArray(s.faq) ? (s.faq as unknown[]).length : 0} preguntas · {s.sampleImages.length} imágenes de muestra
+                </p>
+                <p className="mt-1 font-ui text-xs">
+                  {samplePdfOf(s.samplePages) ? (
+                    <>
+                      <span className="text-gold">Informe de ejemplo: PDF cargado. En la web aparece el botón «Ver informe de ejemplo (PDF)».</span>{" "}
+                      <a href={samplePdfOf(s.samplePages)} target="_blank" rel="noopener noreferrer" className="text-gold-pale underline">
+                        Abrir el PDF
+                      </a>
+                    </>
+                  ) : s.samplePages.length > 0 ? (
+                    <span className="text-gold">
+                      Informe de ejemplo: {s.samplePages.length} {s.samplePages.length === 1 ? "página" : "páginas"} como imágenes. En la web aparece el botón «Ver informe de ejemplo» con visor.
+                    </span>
+                  ) : (
+                    <span className="text-wine-bright">Informe de ejemplo: sin cargar. En la web no aparece el botón «Ver informe de ejemplo».</span>
+                  )}
                 </p>
               </div>
               <ReadingServiceRowActions id={s.id} name={s.name} slug={s.slug} published={s.published} isFirst={i === 0} isLast={i === services.length - 1} />
