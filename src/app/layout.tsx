@@ -9,6 +9,7 @@ import { BuyClickTracker } from "@/components/BuyClickTracker";
 import { SessionGuard } from "@/components/SessionGuard";
 import { CartProvider } from "@/components/cart/CartProvider";
 import { CartFloatingButton } from "@/components/cart/CartFloatingButton";
+import { NewsletterOptinSync } from "@/components/NewsletterOptinSync";
 import { getCartVisibility } from "@/lib/cart-access";
 import { getServerSession } from "next-auth";
 import { authOptions } from "@/lib/auth";
@@ -69,6 +70,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
             <main>{children}</main>
             <Footer />
             <CartFloatingButton />
+            <NewsletterOptinSync loggedIn={Boolean(session?.user?.email)} />
           </CartProvider>
         </Providers>
       </body>
