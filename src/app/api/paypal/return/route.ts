@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { getServerSession } from "next-auth";
 import { authOptions } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
+import { isAdminEmail } from "@/lib/admin";
 import { capturePaypalOrder, getSiteUrl, isPaypalSandboxConfigured, readCompletedCapture } from "@/lib/paypal";
 import { sendDownloadEmail } from "@/lib/purchase-email";
 import { sendSaleAlert } from "@/lib/sale-alert";
@@ -100,7 +101,9 @@ async function handleCart(url: URL, orderId: string, go: Go) {
   const cartOrder = await prisma.cartOrder.findUnique({ where: { id: orderId } });
   if (!cartOrder || cartOrder.provider !== "paypal") return go("/carrito?pago=error");
 
-  const order = await capturePaypalOrder(token);
+  // Pedido de prueba de administración: se cobró en el PayPal de juguete.
+  const useSandbox = url.searchParams.get("sandbox") === "1" && isAdminEmail(cartOrder.email) && isPaypalSandboxConfigured();
+  const order = await capturePaypalOrder(token, useSandbox);
   const capture = readCompletedCapture(order);
   if (!capture || capture.customId !== `cart:${cartOrder.id}` || capture.amountUsd + 0.001 < cartOrder.totalUsd) {
     console.error("Pago de PayPal de un carrito no confirmado o con monto inesperado, revisar en PayPal:", {
