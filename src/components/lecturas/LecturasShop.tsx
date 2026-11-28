@@ -5,6 +5,7 @@ import { useEffect, useRef, useState, type FormEvent } from "react";
 import { PAYPAL_BUTTON_CLASS, PreviewTag } from "@/components/PaypalButton";
 import { BrandLabel, MERCADOPAGO_BUTTON_CLASS } from "@/components/PaymentBrand";
 import { SampleViewer } from "@/components/lecturas/SampleViewer";
+import { PdfSampleViewer } from "@/components/lecturas/PdfSampleViewer";
 import { PaymentQr } from "@/components/lecturas/PaymentQr";
 import type { PaypalVisibility } from "@/lib/paypal-access";
 import { combineDiscountPct, discountedUsd, type MemberDiscountView } from "@/lib/discount-math";
@@ -14,6 +15,7 @@ import {
   READING_DELIVERY_WINDOW,
   READING_FOCUS_MAX,
   READING_FOCUS_OPTIONS,
+  READING_PDF_NOTE_DEFAULT,
   formatArs,
   formatUsd,
   type BirthTimeMode,
@@ -43,6 +45,10 @@ export type ShopService = {
   coverImageAlt: string | null;
   sampleImages: string[];
   samplePages: string[];
+  /** Aclaraciones sobre los PDF (null: se usa el texto estándar). */
+  pdfNote: string | null;
+  /** PDF de ejemplo de la carta (null: no se muestra el botón). */
+  chartPdf: string | null;
   faq: ReadingFaqItem[];
 };
 
@@ -105,6 +111,7 @@ export function LecturasShop({
   const [partnerTime, setPartnerTime] = useState("");
   const [partnerPlace, setPartnerPlace] = useState("");
   const [viewer, setViewer] = useState<{ title: string; images: string[]; fadeLast: boolean } | null>(null);
+  const [pdfViewer, setPdfViewer] = useState<{ title: string; url: string; note?: string } | null>(null);
   const [consent, setConsent] = useState(false);
   const [acceptTerms, setAcceptTerms] = useState(false);
   const [signedName, setSignedName] = useState("");
@@ -297,27 +304,49 @@ export function LecturasShop({
 
               {samplePdfOf(s.samplePages) ? (
                 <>
-                  <a
-                    href={samplePdfOf(s.samplePages)}
-                    target="_blank"
-                    rel="noopener noreferrer"
+                  <button
+                    type="button"
+                    onClick={() => setPdfViewer({ title: `Ejemplo de ${s.name}`, url: samplePdfOf(s.samplePages) as string })}
+                    data-cta={`lectura-ejemplo:${s.key}`}
                     className="focus-ring mt-5 block w-full rounded-full border border-gold/60 px-5 py-3 text-center font-ui text-xs font-medium uppercase tracking-wide text-gold transition hover:bg-gold/10"
                   >
                     Ver informe de ejemplo (PDF)
-                  </a>
+                  </button>
                   <p className="mt-2 text-center font-ui text-[11px] leading-snug text-gold-dim">
-                    Se abre en una pestaña nueva y puedes descargarlo. El nombre de la persona es ficticio.
+                    Se abre aquí mismo, a pantalla completa, para leerlo con calma. El nombre de la persona es ficticio.
                   </p>
                 </>
               ) : s.samplePages.length > 0 ? (
                 <button
                   type="button"
                   onClick={() => setViewer({ title: `Ejemplo de ${s.name}`, images: s.samplePages, fadeLast: true })}
+                  data-cta={`lectura-ejemplo:${s.key}`}
                   className="focus-ring mt-5 w-full rounded-full border border-gold/60 px-5 py-3 font-ui text-xs font-medium uppercase tracking-wide text-gold transition hover:bg-gold/10"
                 >
                   Ver informe de ejemplo
                 </button>
               ) : null}
+
+              {s.chartPdf ? (
+                <button
+                  type="button"
+                  onClick={() =>
+                    setPdfViewer({
+                      title: `Ejemplo de la carta · ${s.name}`,
+                      url: s.chartPdf as string,
+                      note: "Este es un ejemplo con una persona ficticia. Tu carta se elabora para ti, a partir de tus datos de nacimiento.",
+                    })
+                  }
+                  data-cta={`lectura-carta:${s.key}`}
+                  className="focus-ring mt-3 block w-full rounded-full border border-gold/60 px-5 py-3 text-center font-ui text-xs font-medium uppercase tracking-wide text-gold transition hover:bg-gold/10"
+                >
+                  Ver ejemplo de la carta (PDF)
+                </button>
+              ) : null}
+
+              <p className="mt-3 whitespace-pre-line text-center font-ui text-xs leading-snug text-gold-pale/80">
+                {s.pdfNote?.trim() || READING_PDF_NOTE_DEFAULT}
+              </p>
 
               {s.sampleImages.length > 0 && (
                 <ul className="mt-4 flex gap-2 overflow-x-auto pb-1" aria-label={`Imágenes de muestra de ${s.name}`}>
@@ -382,6 +411,7 @@ export function LecturasShop({
                 <button
                   type="button"
                   onClick={() => choose(s.key)}
+                  data-cta={`lectura-pedir:${s.key}`}
                   aria-pressed={active}
                   className="focus-ring w-full rounded-full bg-gold px-6 py-3 text-center font-ui text-sm font-medium uppercase tracking-wide text-noir-bg transition hover:bg-gold-bright"
                 >
@@ -397,6 +427,7 @@ export function LecturasShop({
       </div>
 
       {viewer && <SampleViewer title={viewer.title} images={viewer.images} fadeLast={viewer.fadeLast} onClose={() => setViewer(null)} />}
+      {pdfViewer && <PdfSampleViewer title={pdfViewer.title} url={pdfViewer.url} note={pdfViewer.note} onClose={() => setPdfViewer(null)} />}
 
       {/* Formulario del pedido */}
       <div id="pedido" ref={formRef} className="scroll-mt-28 pt-12">
@@ -874,6 +905,7 @@ export function LecturasShop({
                 onClick={() => {
                   providerRef.current = "mercadopago";
                 }}
+                data-cta={`lectura-pagar:${service.key}`}
                 className={`${MERCADOPAGO_BUTTON_CLASS} py-4`}
               >
                 <BrandLabel brand="mercadopago">
@@ -888,6 +920,7 @@ export function LecturasShop({
                 onClick={() => {
                   providerRef.current = "mercadopago-qr";
                 }}
+                data-cta={`lectura-pagar:${service.key}`}
                 className="focus-ring w-full min-h-[3rem] rounded-xl border border-gold/50 px-4 py-2.5 text-center font-ui text-sm text-gold-pale transition hover:bg-gold/10 disabled:opacity-50"
               >
                 {loading && loadingProvider === "mercadopago-qr"
@@ -902,6 +935,7 @@ export function LecturasShop({
                     onClick={() => {
                       providerRef.current = "paypal";
                     }}
+                    data-cta={`lectura-pagar:${service.key}`}
                     className={`${PAYPAL_BUTTON_CLASS} py-4`}
                   >
                     <BrandLabel brand="paypal">
