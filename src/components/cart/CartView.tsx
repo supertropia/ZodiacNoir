@@ -11,6 +11,8 @@ import type { PaypalVisibility } from "@/lib/paypal-access";
 import { FX_NOTE, formatArsAmount, formatUsdAmount } from "@/lib/pricing";
 import { CART_PAY_METHOD_KEY, type CartLineView, type CartSummaryView } from "@/lib/cart-shared";
 import { readRememberChoice, saveRememberChoice } from "@/lib/remember-device";
+import { TurnstileWidget, turnstileOn } from "@/components/TurnstileWidget";
+import { NewsletterOptinCheckbox } from "@/components/NewsletterOptinCheckbox";
 
 type Method = "mercadopago" | "paypal";
 type AppliedCode = { code: string; pct: number; email: string };
@@ -259,6 +261,7 @@ export function CartView({
                     <p className="mt-1 font-ui text-xs leading-snug text-gold-pale/80">
                       Tu carrito se guarda en tu cuenta y los PDF te llegan a tu correo. Tarda menos de un minuto.
                     </p>
+                    <NewsletterOptinCheckbox className="mt-3" />
                     <div className="mt-3 grid gap-2">
                       <button
                         type="button"
@@ -383,6 +386,8 @@ function CodeBox({
   const [text, setText] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
+  const [turnstileToken, setTurnstileToken] = useState("");
+  const [turnstileReset, setTurnstileReset] = useState(0);
 
   const apply = async (e?: FormEvent) => {
     e?.preventDefault();
@@ -392,15 +397,22 @@ function CodeBox({
       setError("Escribe tu código.");
       return;
     }
+    if (turnstileOn && !turnstileToken) {
+      setError("Un momento: estamos comprobando que eres una persona. Inténtalo de nuevo en unos segundos.");
+      return;
+    }
     setBusy(true);
     setError("");
     try {
       const res = await fetch("/api/codigos/validar", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ code: clean, kind: "product", refId: firstProductId, email: email || undefined }),
+        body: JSON.stringify({ code: clean, kind: "product", refId: firstProductId, email: email || undefined, turnstileToken }),
       });
       const data = await res.json().catch(() => ({}));
+      // El código de verificación sirve una sola vez: se pide uno nuevo para el próximo intento.
+      setTurnstileToken("");
+      setTurnstileReset((n) => n + 1);
       if (!res.ok || !data?.ok) {
         setError(typeof data?.error === "string" ? data.error : "Este código no es válido o ya no está disponible.");
         return;
@@ -472,6 +484,7 @@ function CodeBox({
           {busy ? "Comprobando…" : "Aplicar"}
         </button>
       </div>
+      <TurnstileWidget onToken={setTurnstileToken} resetKey={turnstileReset} />
       <p className="mt-2 font-ui text-[11px] leading-snug text-gold-dim">Vale solo para los PDF descargables de esta tienda, no para compras en Amazon.</p>
       {error && (
         <p role="alert" className="mt-2 font-ui text-xs text-wine-bright">
