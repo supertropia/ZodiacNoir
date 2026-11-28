@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { DEFAULT_RECEPTION_MESSAGE, RECEPTION_MESSAGE_MAX } from "@/lib/reading-terms-shared";
+import { READING_DELIVERY_MAX_BUSINESS_DAYS, READING_DELIVERY_MIN_BUSINESS_DAYS } from "@/lib/lecturas";
 
 // Panel: edita el mensaje de recepción que va en el correo de «pago confirmado» de las lecturas.
 export function ReadingReceptionMessageForm({ initial, isDefault }: { initial: string; isDefault: boolean }) {
@@ -67,7 +68,7 @@ export function ReadingReceptionMessageForm({ initial, isDefault }: { initial: s
 
       <p className="mt-3 max-w-2xl rounded-xl border border-gold/20 bg-noir-bg/40 px-4 py-3 font-ui text-xs leading-relaxed text-gold-pale/85">
         No tienes que escribir las fechas: el correo agrega solo, arriba de tu mensaje, el recuadro «Plazo de entrega: entre el
-        (5.º día hábil) y el (7.º día hábil)», calculado desde el día en que se confirma el pago (de lunes a viernes, sin contar
+        ({READING_DELIVERY_MIN_BUSINESS_DAYS}.º día hábil) y el ({READING_DELIVERY_MAX_BUSINESS_DAYS}.º día hábil)», calculado desde el día en que se confirma el pago (de lunes a viernes, sin contar
         feriados).
       </p>
 
