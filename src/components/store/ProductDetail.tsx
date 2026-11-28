@@ -20,6 +20,9 @@ import { BrandLabel, MERCADOPAGO_BUTTON_CLASS } from "@/components/PaymentBrand"
 import { FX_NOTE, formatArsAmount, formatUsdAmount } from "@/lib/pricing";
 import { combineDiscountPct, discountedUsd } from "@/lib/discount-math";
 import { DiscountCodeInput, type AppliedDiscount } from "@/components/DiscountCodeInput";
+import { useCart } from "@/components/cart/CartProvider";
+import { AddToCartButton } from "@/components/cart/AddToCartButton";
+import { PromoBar } from "@/components/cart/PromoBar";
 
 function Carousel({
   itemCount,
@@ -333,6 +336,7 @@ function BuyPanel({
   // wide: al final de la ficha, los botones uno al lado del otro.
   variant?: "side" | "tight" | "wide";
 }) {
+  const cart = useCart();
   const [payLoading, setPayLoading] = useState(false);
   const [payError, setPayError] = useState("");
   // Código de descuento escrito por la persona (ya comprobado por el servidor, que lo vuelve a comprobar al cobrar).
@@ -359,6 +363,9 @@ function BuyPanel({
   // Precio publicado: en dólares. Los productos viejos que solo tienen precio en pesos siguen igual.
   const hasUsdPrice = Boolean(product.priceUsd && product.priceUsd > 0);
   const hasMercadoPago = hasUsdPrice || Boolean(product.priceArs);
+  // Con el carrito abierto, los PDF con precio en dólares se agregan al carrito y el medio de pago se elige allí.
+  // (Los productos viejos con precio solo en pesos siguen con su botón de compra de siempre.)
+  const useCartFlow = cart.enabled && hasUsdPrice && !product.owned;
   const hasPdfOffer = product.owned || hasMercadoPago;
   // Descuentos: el de campaña (Black Friday, Navidad…) y el de miembro se suman. El servidor calcula el precio final
   // (product.finalPriceUsd) con la misma cuenta que usa al cobrar, así que lo que se ve es lo que se paga.
@@ -426,6 +433,9 @@ function BuyPanel({
                                   </span>
                                 </p>
                               )}
+                              {useCartFlow && campaign?.endsAt && (
+                                <PromoBar name={campaign.name} endsAt={campaign.endsAt} className="mb-2" />
+                              )}
                               <p className="font-ui text-xs text-gold-dim">
                                 Precio de lista: <span className="line-through">{formatUsdAmount(product.priceUsd!)}</span>
                               </p>
@@ -482,39 +492,45 @@ function BuyPanel({
                           ARS {product.priceArs?.toLocaleString("es-AR")}
                         </p>
                       )}
-                      {hasUsdPrice && (
-                        <div className="mb-3">
-                          <DiscountCodeInput
-                            kind="product"
-                            refId={product.id}
-                            listUsd={product.priceUsd!}
-                            basePct={hasDiscountNow ? product.appliedPct : 0}
-                            askEmail={!product.loggedIn}
-                            value={code}
-                            onChange={setCode}
-                          />
-                        </div>
+                      {useCartFlow ? (
+                        <AddToCartButton productId={product.id} />
+                      ) : (
+                        <>
+                          {hasUsdPrice && (
+                            <div className="mb-3">
+                              <DiscountCodeInput
+                                kind="product"
+                                refId={product.id}
+                                listUsd={product.priceUsd!}
+                                basePct={hasDiscountNow ? product.appliedPct : 0}
+                                askEmail={!product.loggedIn}
+                                value={code}
+                                onChange={setCode}
+                              />
+                            </div>
+                          )}
+                          <div className={payRow ? "grid gap-2.5 sm:grid-cols-2" : "space-y-2.5"}>
+                            <button
+                              type="button"
+                              disabled={payLoading}
+                              onClick={payWithMercadoPago}
+                              className={MERCADOPAGO_BUTTON_CLASS}
+                            >
+                              <BrandLabel brand="mercadopago">
+                                {payLoading ? "Redirigiendo…" : hasUsdPrice ? "Comprar con Mercado Pago" : "Comprar"}
+                              </BrandLabel>
+                            </button>
+                            {hasUsdPrice && (
+                              <PaypalButton
+                                endpoint="/api/paypal/create-order"
+                                body={{ productId: product.id, code: code?.code, email: code?.email || undefined }}
+                                visibility={product.paypal}
+                                label="Comprar con PayPal"
+                              />
+                            )}
+                          </div>
+                        </>
                       )}
-                      <div className={payRow ? "grid gap-2.5 sm:grid-cols-2" : "space-y-2.5"}>
-                        <button
-                          type="button"
-                          disabled={payLoading}
-                          onClick={payWithMercadoPago}
-                          className={MERCADOPAGO_BUTTON_CLASS}
-                        >
-                          <BrandLabel brand="mercadopago">
-                            {payLoading ? "Redirigiendo…" : hasUsdPrice ? "Comprar con Mercado Pago" : "Comprar"}
-                          </BrandLabel>
-                        </button>
-                        {hasUsdPrice && (
-                          <PaypalButton
-                            endpoint="/api/paypal/create-order"
-                            body={{ productId: product.id, code: code?.code, email: code?.email || undefined }}
-                            visibility={product.paypal}
-                            label="Comprar con PayPal"
-                          />
-                        )}
-                      </div>
                     </>
                   )}
                 </div>
