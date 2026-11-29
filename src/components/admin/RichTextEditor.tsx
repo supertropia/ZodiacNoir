@@ -7,7 +7,35 @@ import { useEffect, useRef, useState } from "react";
 import { repairPastedPlainText } from "@/lib/legacy-content";
 import { FigureImage } from "./FigureImage";
 
-type LinkSearchResult = { type: "articulo" | "producto"; title: string; href: string };
+type LinkType = "pagina" | "signo" | "categoria" | "producto" | "regalo" | "articulo";
+type LinkSearchResult = { type: LinkType; title: string; href: string; note?: string };
+
+// Orden y nombre de cada grupo del desplegable de enlaces internos.
+const LINK_GROUPS: { type: LinkType; label: string }[] = [
+  { type: "pagina", label: "Páginas" },
+  { type: "signo", label: "Signos" },
+  { type: "categoria", label: "Categorías de la tienda" },
+  { type: "producto", label: "Productos" },
+  { type: "regalo", label: "Regalos" },
+  { type: "articulo", label: "Artículos" },
+];
+
+const LINK_TYPE_LABEL: Record<LinkType, string> = {
+  pagina: "Página",
+  signo: "Signo",
+  categoria: "Categoría",
+  producto: "Producto",
+  regalo: "Regalo",
+  articulo: "Artículo",
+};
+
+// Para buscar sin importar mayúsculas ni tildes ("geminis" encuentra "Géminis").
+function normalizeSearch(text: string): string {
+  return text
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .toLowerCase();
+}
 
 function escapeHtml(text: string): string {
   return text
@@ -17,36 +45,46 @@ function escapeHtml(text: string): string {
     .replace(/"/g, "&quot;");
 }
 
-// Panel de "+ Enlace interno": busca artículos/productos existentes por título
-// (vía /api/admin/link-search) e inserta el enlace correcto sin que la
-// editora tenga que recordar ni tipear ninguna URL. También permite pegar una
-// URL externa a mano y quitar un enlace ya aplicado.
+// Panel de "+ Enlace interno": muestra, apenas se abre, TODO lo que se puede enlazar dentro de la web
+// (páginas, signos, categorías y productos de la tienda, regalos y artículos; lista que llega de
+// /api/admin/link-search) y se va filtrando mientras se escribe. Inserta el enlace correcto sin que la
+// editora tenga que recordar ni tipear ninguna URL. También permite pegar una URL externa a mano y
+// quitar un enlace ya aplicado.
 function LinkPanel({ editor, onClose }: { editor: Editor; onClose: () => void }) {
   const [query, setQuery] = useState("");
-  const [results, setResults] = useState<LinkSearchResult[]>([]);
-  const [loading, setLoading] = useState(false);
+  const [allItems, setAllItems] = useState<LinkSearchResult[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [loadFailed, setLoadFailed] = useState(false);
   const [manualUrl, setManualUrl] = useState("");
   const hasSelection = !editor.state.selection.empty;
 
   useEffect(() => {
-    if (query.trim().length < 2) {
-      setResults([]);
-      return;
-    }
-    setLoading(true);
-    const timeout = setTimeout(async () => {
+    let cancelled = false;
+    (async () => {
       try {
-        const res = await fetch(`/api/admin/link-search?q=${encodeURIComponent(query.trim())}`);
+        const res = await fetch("/api/admin/link-search");
+        if (!res.ok) throw new Error("No se pudo cargar la lista");
         const data = await res.json();
-        setResults(data.results || []);
+        if (!cancelled) setAllItems(Array.isArray(data.results) ? data.results : []);
       } catch {
-        setResults([]);
+        if (!cancelled) setLoadFailed(true);
       } finally {
-        setLoading(false);
+        if (!cancelled) setLoading(false);
       }
-    }, 300);
-    return () => clearTimeout(timeout);
-  }, [query]);
+    })();
+    return () => {
+      cancelled = true;
+    };
+  }, []);
+
+  const words = normalizeSearch(query).split(/\s+/).filter(Boolean);
+  const visibleItems =
+    words.length === 0
+      ? allItems
+      : allItems.filter((item) => {
+          const haystack = normalizeSearch(`${item.title} ${LINK_TYPE_LABEL[item.type]}`);
+          return words.every((word) => haystack.includes(word));
+        });
 
   const applyResult = (result: LinkSearchResult) => {
     if (hasSelection) {
@@ -79,38 +117,61 @@ function LinkPanel({ editor, onClose }: { editor: Editor; onClose: () => void })
 
   return (
     <div className="absolute left-0 top-full z-30 mt-2 w-full max-w-md rounded-lg border border-gold/30 bg-noir-bg p-4 shadow-xl shadow-black/50 sm:w-96">
-      <p className="font-ui text-xs uppercase tracking-wide text-gold-dim">Enlazar a un artículo o producto</p>
+      <p className="font-ui text-xs uppercase tracking-wide text-gold-dim">Enlazar a una página de la web</p>
       <input
         autoFocus
         type="text"
         value={query}
         onChange={(e) => setQuery(e.target.value)}
-        placeholder="Escribí parte del título…"
+        placeholder="Filtrar: Aries, Tienda, un artículo…"
         className="mt-2 w-full rounded-lg border border-gold/25 bg-transparent px-3 py-2 font-ui text-sm text-gold-pale placeholder:text-gold-dim/60 focus:border-gold focus:outline-none"
       />
-      {!hasSelection && query.trim().length >= 2 && (
+      {!hasSelection && (
         <p className="mt-1.5 font-ui text-xs text-gold-dim">
           No tenías texto seleccionado: se va a insertar el título como enlace en el punto donde estaba el cursor.
         </p>
       )}
-      <div className="mt-2 max-h-56 overflow-y-auto">
-        {loading && <p className="px-1 py-2 font-ui text-xs text-gold-dim">Buscando…</p>}
-        {!loading && query.trim().length >= 2 && results.length === 0 && (
+      <div className="mt-2 max-h-72 overflow-y-auto">
+        {loading && <p className="px-1 py-2 font-ui text-xs text-gold-dim">Cargando la lista…</p>}
+        {!loading && loadFailed && (
+          <p className="px-1 py-2 font-ui text-xs text-wine-bright">
+            No se pudo cargar la lista. Cierra este panel y vuelve a abrirlo.
+          </p>
+        )}
+        {!loading && !loadFailed && visibleItems.length === 0 && (
           <p className="px-1 py-2 font-ui text-xs text-gold-dim">Sin resultados.</p>
         )}
-        {results.map((r) => (
-          <button
-            key={`${r.type}-${r.href}`}
-            type="button"
-            onClick={() => applyResult(r)}
-            className="focus-ring flex w-full items-center justify-between gap-3 rounded-md px-2 py-2 text-left font-ui text-sm text-gold-pale hover:bg-gold/10"
-          >
-            <span className="truncate">{r.title}</span>
-            <span className="shrink-0 rounded-full border border-gold/30 px-2 py-0.5 text-[10px] uppercase tracking-wide text-gold-dim">
-              {r.type === "articulo" ? "Artículo" : "Producto"}
-            </span>
-          </button>
-        ))}
+        {LINK_GROUPS.map((group) => {
+          const items = visibleItems.filter((item) => item.type === group.type);
+          if (items.length === 0) return null;
+          return (
+            <div key={group.type} className="mb-1">
+              <p className="sticky top-0 bg-noir-bg px-2 py-1 font-ui text-[10px] uppercase tracking-widest2 text-gold-dim">
+                {group.label}
+              </p>
+              {items.map((r) => (
+                <button
+                  key={`${r.type}-${r.href}`}
+                  type="button"
+                  onClick={() => applyResult(r)}
+                  className="focus-ring flex w-full items-center justify-between gap-3 rounded-md px-2 py-2 text-left font-ui text-sm text-gold-pale hover:bg-gold/10"
+                >
+                  <span className="truncate">{r.title}</span>
+                  <span className="flex shrink-0 items-center gap-1.5">
+                    {r.note && (
+                      <span className="rounded-full border border-wine-bright/40 px-2 py-0.5 text-[10px] uppercase tracking-wide text-wine-bright">
+                        {r.note}
+                      </span>
+                    )}
+                    <span className="rounded-full border border-gold/30 px-2 py-0.5 text-[10px] uppercase tracking-wide text-gold-dim">
+                      {LINK_TYPE_LABEL[r.type]}
+                    </span>
+                  </span>
+                </button>
+              ))}
+            </div>
+          );
+        })}
       </div>
 
       <div className="mt-3 border-t border-gold/15 pt-3">
