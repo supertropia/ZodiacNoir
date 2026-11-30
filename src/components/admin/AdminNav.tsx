@@ -34,6 +34,7 @@ const GROUPS: Group[] = [
     title: "Tienda y ofertas",
     items: [
       { href: "/admin/productos", label: "Productos", icon: "🛍️", desc: "Tus PDF y libros: precios, fotos, muestra gratis y el descuento que lleva cada uno.", kw: "pdf ebook libro precio descargable" },
+      { href: "/admin/precios", label: "Precios", icon: "💲", desc: "Todos los precios en una sola tabla (e-books, imprimibles, lecturas y membresías): cámbialos, mira cómo quedan con descuento, promo y gift card, y descarga un Excel.", kw: "precio precios tabla maestra cambiar excel exportar dolares gift card" },
       { href: "/admin/categorias", label: "Categorías", icon: "🗂️", desc: "Ordena la tienda en categorías y subcategorías, y decide cuáles se ven.", kw: "ordenar tienda" },
       { href: "/admin/calendario", label: "Calendario de campañas", icon: "📅", desc: "Marca una casilla una semana antes de Black Friday, San Valentín, Navidad… y se encienden solos el diseño, el banner y los descuentos por categoría. Puedes detenerlos cuando quieras.", kw: "evento automatico black friday navidad san valentin descuento categoria vista previa detener" },
       { href: "/admin/campanas", label: "Campañas", icon: "🎉", desc: "Black Friday, Navidad y más: la plantilla de diseño de la tienda, el banner de arriba y los descuentos por porcentaje.", kw: "oferta descuento banner plantilla black friday navidad san valentin pascuas" },
