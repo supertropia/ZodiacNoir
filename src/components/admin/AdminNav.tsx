@@ -69,6 +69,43 @@ const GROUPS: Group[] = [
   },
 ];
 
+/** Cada bloque del menú tiene su color, para reconocerlo de un vistazo. */
+const GROUP_COLORS: Record<string, string> = {
+  "Contenido del sitio": "#7c5cd6",
+  "Tienda y ofertas": "#e07b1f",
+  "Ventas y lecturas": "#1f9d68",
+  "Audiencia y difusión": "#2a82c8",
+  "Ajustes del sitio": "#6b7385",
+};
+
+/** Frase corta que se ve siempre debajo del nombre de cada botón. */
+const SHORT: Record<string, string> = {
+  "/admin": "Blog y notas",
+  "/admin/signos": "Los 12 signos",
+  "/admin/paginas": "Google y SEO",
+  "/admin/novedad": "Aviso en portada",
+  "/admin/siguiente-paso": "Producto sugerido",
+  "/admin/guia-muestra": "Guía 2027 gratis",
+  "/admin/importar": "Subir en masa",
+  "/admin/productos": "PDF y libros",
+  "/admin/precios": "Todos los precios",
+  "/admin/categorias": "Ordenar la tienda",
+  "/admin/calendario": "Eventos automáticos",
+  "/admin/campanas": "Banner y descuentos",
+  "/admin/codigos": "Cupones",
+  "/admin/planes": "Planes y precios",
+  "/admin/lecturas": "Pedidos y servicios",
+  "/admin/ventas": "Todas las compras",
+  "/admin/pagos": "Mercado Pago y PayPal",
+  "/admin/newsletter": "Correos y suscriptores",
+  "/admin/regalos": "Captar correos",
+  "/admin/enlaces": "Links con seguimiento",
+  "/admin/comunidad": "Temas y comentarios",
+  "/admin/estadisticas": "Visitas",
+  "/admin/visibilidad": "Mostrar u ocultar",
+  "/": "Tu web pública",
+};
+
 const norm = (s: string) => s.toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g, "");
 
 function isActive(pathname: string, href: string): boolean {
@@ -82,7 +119,7 @@ function Badge({ n }: { n: number }) {
   return <span className="ml-1.5 rounded-full bg-gold px-2 py-0.5 text-xs font-medium text-noir-bg">{n}</span>;
 }
 
-function NavButton({ item, active, pending }: { item: Item; active: boolean; pending: number }) {
+function NavButton({ item, active, pending, color }: { item: Item; active: boolean; pending: number; color: string }) {
   const ref = useRef<HTMLAnchorElement>(null);
   const [side, setSide] = useState<"center" | "left" | "right">("center");
   const tipId = `tip-${item.href.replace(/[^a-z0-9]/gi, "-")}`;
@@ -107,15 +144,30 @@ function NavButton({ item, active, pending }: { item: Item; active: boolean; pen
         href={item.href}
         aria-describedby={tipId}
         aria-current={active ? "page" : undefined}
-        className={`focus-ring inline-flex items-center gap-2 rounded-xl border px-3.5 py-2 font-ui text-sm transition duration-200 hover:-translate-y-0.5 hover:shadow-lg ${
-          active
-            ? "border-gold bg-gold text-noir-bg"
-            : "border-gold/30 bg-noir-surface2/60 text-gold-pale hover:border-gold hover:bg-gold/15"
+        style={{
+          borderColor: color,
+          backgroundColor: active ? color : `${color}14`,
+        }}
+        className={`focus-ring flex h-full items-center gap-3 rounded-2xl border-2 px-3 py-3 transition duration-200 hover:-translate-y-0.5 hover:shadow-lg ${
+          active ? "text-white" : "text-gold-pale"
         }`}
       >
-        <span aria-hidden="true" className="text-base leading-none">{item.icon}</span>
-        <span>{item.label}</span>
-        {item.badge === "lecturas" && <Badge n={pending} />}
+        <span
+          aria-hidden="true"
+          style={{ backgroundColor: active ? "rgba(255,255,255,0.25)" : `${color}2e` }}
+          className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl text-2xl leading-none"
+        >
+          {item.icon}
+        </span>
+        <span className="min-w-0">
+          <span className="block font-ui text-[15px] font-semibold leading-tight">
+            {item.label}
+            {item.badge === "lecturas" && <Badge n={pending} />}
+          </span>
+          <span className={`mt-0.5 block font-ui text-xs leading-tight ${active ? "text-white/85" : "text-gold-dim"}`}>
+            {SHORT[item.href] ?? ""}
+          </span>
+        </span>
       </Link>
       <span
         id={tipId}
@@ -200,7 +252,12 @@ export function AdminNav({ pendingReadings }: { pendingReadings: number }) {
         <div className="grid gap-5 rounded-2xl border border-gold/30 bg-noir-surface2/40 p-5 sm:grid-cols-2">
           {GROUPS.map((g) => (
             <section key={g.title} aria-label={g.title}>
-              <h2 className="font-ui text-xs uppercase tracking-widest2 text-gold-dim">{g.title}</h2>
+              <h2
+                style={{ backgroundColor: GROUP_COLORS[g.title] ?? "#6b7385" }}
+                className="inline-block rounded-full px-3 py-0.5 font-ui text-xs font-semibold uppercase tracking-widest2 text-white"
+              >
+                {g.title}
+              </h2>
               <ul className="mt-2 space-y-2">
                 {g.items.map((i) => (
                   <li key={i.href}>
@@ -218,17 +275,25 @@ export function AdminNav({ pendingReadings }: { pendingReadings: number }) {
           ))}
         </div>
       ) : (
-        <nav aria-label="Secciones del panel" className="grid gap-x-8 gap-y-4 sm:grid-cols-1">
-          {GROUPS.map((g) => (
-            <div key={g.title}>
-              <p className="mb-1.5 font-ui text-[11px] uppercase tracking-widest2 text-gold-dim">{g.title}</p>
-              <div className="flex flex-wrap gap-2">
-                {g.items.map((i) => (
-                  <NavButton key={i.href} item={i} active={isActive(pathname, i.href)} pending={pendingReadings} />
-                ))}
+        <nav aria-label="Secciones del panel" className="space-y-5">
+          {GROUPS.map((g) => {
+            const color = GROUP_COLORS[g.title] ?? "#6b7385";
+            return (
+              <div key={g.title}>
+                <p
+                  style={{ backgroundColor: color }}
+                  className="mb-2.5 inline-block rounded-full px-4 py-1 font-ui text-xs font-semibold uppercase tracking-widest2 text-white"
+                >
+                  {g.title}
+                </p>
+                <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2 lg:grid-cols-3">
+                  {g.items.map((i) => (
+                    <NavButton key={i.href} item={i} active={isActive(pathname, i.href)} pending={pendingReadings} color={color} />
+                  ))}
+                </div>
               </div>
-            </div>
-          ))}
+            );
+          })}
         </nav>
       )}
     </div>
