@@ -1,7 +1,15 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useState, type ChangeEvent, type FormEvent } from "react";
-import { HEAVY_IMAGE_BYTES, cleanFolderName, type NewsletterImage } from "@/lib/newsletter-images";
+import {
+  HEAVY_IMAGE_BYTES,
+  buildFolderName,
+  buildImageName,
+  folderDate,
+  isIsoDate,
+  nextImageNumber,
+  type NewsletterImage,
+} from "@/lib/newsletter-images";
 
 const inputClass =
   "w-full rounded-lg border border-gold/25 bg-transparent px-4 py-2.5 font-ui text-sm text-gold-pale placeholder:text-gold-dim/60 focus:border-gold focus:outline-none";
@@ -45,7 +53,10 @@ type Group = { folder: string; images: NewsletterImage[]; latest: string };
 export function NewsletterImagesManager({ siteUrl }: { siteUrl: string }) {
   const [images, setImages] = useState<NewsletterImage[]>([]);
   const [loading, setLoading] = useState(true);
-  const [folder, setFolder] = useState("");
+  // "__new" = crear una carpeta nueva con la fecha; si no, el nombre de una carpeta que ya existe.
+  const [target, setTarget] = useState("__new");
+  const [date, setDate] = useState(() => new Date().toLocaleDateString("en-CA"));
+  const [topic, setTopic] = useState("");
   const [files, setFiles] = useState<File[]>([]);
   const [uploading, setUploading] = useState(false);
   const [error, setError] = useState("");
@@ -89,7 +100,13 @@ export function NewsletterImagesManager({ siteUrl }: { siteUrl: string }) {
       .sort((a, b) => (a.latest < b.latest ? 1 : -1));
   }, [images]);
 
-  const cleanedFolder = cleanFolderName(folder);
+  const isNew = target === "__new";
+  const dateOk = isIsoDate(date);
+  const targetFolder = isNew ? (dateOk ? buildFolderName(date, topic) : "") : target;
+  // La fecha que llevan los nombres de las imágenes: la del newsletter, o la de la carpeta si se suma a una existente.
+  const nameDate = isNew ? date : folderDate(target) ?? date;
+  const startNumber = nextImageNumber(images.filter((i) => i.folder === targetFolder).map((i) => i.name));
+  const plan = files.map((file, i) => ({ file, name: dateOk || !isNew ? buildImageName(nameDate, startNumber + i, file.name) : "" }));
 
   const onPick = (e: ChangeEvent<HTMLInputElement>) => {
     setFiles(Array.from(e.target.files ?? []));
@@ -105,8 +122,8 @@ export function NewsletterImagesManager({ siteUrl }: { siteUrl: string }) {
   const onUpload = async (e: FormEvent) => {
     e.preventDefault();
     if (uploading) return;
-    if (!cleanedFolder) {
-      setError("Escribe primero el nombre de la carpeta del newsletter (por ejemplo: 2026-12-15-luna-nueva).");
+    if (!targetFolder) {
+      setError("Elige la fecha del newsletter.");
       return;
     }
     if (files.length === 0) {
@@ -118,10 +135,12 @@ export function NewsletterImagesManager({ siteUrl }: { siteUrl: string }) {
     setNotice("");
     const problems: string[] = [];
     let ok = 0;
-    for (const file of files) {
+    for (const { file, name } of plan) {
       try {
+        if (!name) throw new Error(`«${file.name}»: usa imágenes JPG, PNG o GIF.`);
         const formData = new FormData();
-        formData.append("folder", cleanedFolder);
+        formData.append("folder", targetFolder);
+        formData.append("name", name);
         formData.append("file", file);
         const res = await fetch("/api/admin/newsletter-images", { method: "POST", body: formData });
         const data = await res.json().catch(() => ({}));
@@ -133,8 +152,9 @@ export function NewsletterImagesManager({ siteUrl }: { siteUrl: string }) {
     }
     setUploading(false);
     if (ok > 0) {
-      setNotice(`Listo: ${ok} ${ok === 1 ? "imagen subida" : "imágenes subidas"} a la carpeta «${cleanedFolder}».`);
+      setNotice(`Listo: ${ok} ${ok === 1 ? "imagen subida" : "imágenes subidas"} a la carpeta «${targetFolder}».`);
       setFiles([]);
+      setTarget(targetFolder);
       const input = document.getElementById("newsletter-images-input") as HTMLInputElement | null;
       if (input) input.value = "";
       await load();
@@ -192,34 +212,47 @@ export function NewsletterImagesManager({ siteUrl }: { siteUrl: string }) {
         <h2 className="font-display text-xl text-gold-pale">Subir imágenes</h2>
 
         <div>
-          <label htmlFor="newsletter-folder" className={labelClass}>
-            Carpeta del newsletter
+          <label htmlFor="newsletter-target" className={labelClass}>
+            ¿Dónde se guardan?
           </label>
-          <input
-            id="newsletter-folder"
-            list="newsletter-folders"
-            value={folder}
-            onChange={(e) => setFolder(e.target.value.slice(0, 80))}
-            placeholder="Ej.: 2026-12-15-luna-nueva"
-            autoComplete="off"
-            className={inputClass}
-          />
-          <datalist id="newsletter-folders">
+          <select id="newsletter-target" value={target} onChange={(e) => setTarget(e.target.value)} className={inputClass}>
+            <option value="__new">Un newsletter nuevo (se crea la carpeta sola)</option>
             {groups.map((g) => (
-              <option key={g.folder} value={g.folder} />
+              <option key={g.folder} value={g.folder}>
+                Sumar a la carpeta: {g.folder}
+              </option>
             ))}
-          </datalist>
-          <p className="mt-1.5 font-ui text-xs text-gold-dim">
-            Usa un nombre por newsletter, empezando con la fecha para que queden ordenados. Si la carpeta ya existe, las imágenes se
-            suman a ella.
-            {folder && cleanedFolder !== folder && (
-              <>
-                {" "}
-                Se guardará como: <strong className="text-gold-pale">{cleanedFolder || "(nombre no válido)"}</strong>
-              </>
-            )}
-          </p>
+          </select>
         </div>
+
+        {isNew && (
+          <div className="grid gap-4 sm:grid-cols-2">
+            <div>
+              <label htmlFor="newsletter-date" className={labelClass}>
+                Fecha del newsletter
+              </label>
+              <input id="newsletter-date" type="date" value={date} onChange={(e) => setDate(e.target.value)} className={inputClass} />
+            </div>
+            <div>
+              <label htmlFor="newsletter-topic" className={labelClass}>
+                Tema (opcional)
+              </label>
+              <input
+                id="newsletter-topic"
+                value={topic}
+                onChange={(e) => setTopic(e.target.value.slice(0, 60))}
+                placeholder="Ej.: luna nueva en sagitario"
+                autoComplete="off"
+                className={inputClass}
+              />
+            </div>
+          </div>
+        )}
+
+        <p className="font-ui text-xs text-gold-dim">
+          Carpeta: <strong className="text-gold-pale">{targetFolder || "(elige una fecha)"}</strong>. Tú no escribes ningún nombre: cada
+          imagen se renombra sola con la fecha, un número de orden y el nombre que ya tenía.
+        </p>
 
         <div>
           <label htmlFor="newsletter-images-input" className={labelClass}>
@@ -234,19 +267,23 @@ export function NewsletterImagesManager({ siteUrl }: { siteUrl: string }) {
             className="block w-full font-ui text-sm text-gold-pale file:mr-3 file:cursor-pointer file:rounded-lg file:border file:border-gold/40 file:bg-transparent file:px-3 file:py-2 file:font-ui file:text-xs file:uppercase file:tracking-wide file:text-gold hover:file:bg-gold/10"
           />
           <p className="mt-1.5 font-ui text-xs text-gold-dim">
-            Formatos JPG, PNG o GIF, hasta 5 MB cada una. Lo ideal: unos 600 a 1200 px de ancho y menos de 300 KB. Si quieres que
-            queden en un orden claro, ponles número al nombre antes de subirlas (01-cabecera.jpg, 02-luna.jpg…). Si una imagen con
-            el mismo nombre ya existe en esa carpeta, no se pisa.
+            Formatos JPG, PNG o GIF, hasta 5 MB cada una. Lo ideal: unos 600 a 1200 px de ancho y menos de 300 KB. El número de
+            orden sigue el orden en que aparecen abajo; si quieres otro orden, elígelas en ese orden. Si una imagen se llama «cabecera»
+            o «luna-llena» en tu computadora, ese nombre queda dentro del nuevo.
           </p>
-          {files.length > 0 && (
-            <ul className="mt-2 space-y-0.5 font-ui text-xs text-gold-pale">
-              {files.map((f) => (
-                <li key={f.name + f.size}>
-                  {f.name} · {formatSize(f.size)}
-                  {f.size > HEAVY_IMAGE_BYTES && <span className="text-gold-bright"> — pesada para un correo</span>}
-                </li>
-              ))}
-            </ul>
+          {plan.length > 0 && (
+            <div className="mt-3 rounded-lg border border-gold/20 bg-noir-bg/40 p-3">
+              <p className="mb-1.5 font-ui text-xs uppercase tracking-wide text-gold-dim">Así van a quedar</p>
+              <ul className="space-y-1 font-ui text-xs text-gold-pale">
+                {plan.map(({ file, name }) => (
+                  <li key={file.name + file.size} className="break-all">
+                    <span className="text-gold-dim">{file.name} →</span> <strong>{name || "formato no válido"}</strong>{" "}
+                    <span className="text-gold-dim">({formatSize(file.size)})</span>
+                    {file.size > HEAVY_IMAGE_BYTES && <span className="text-gold-bright"> — pesada para un correo</span>}
+                  </li>
+                ))}
+              </ul>
+            </div>
           )}
         </div>
 
