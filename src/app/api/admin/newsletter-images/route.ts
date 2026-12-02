@@ -75,7 +75,8 @@ export async function POST(req: Request) {
         { status: 400 }
       );
     }
-    const name = cleanFileName(file.name);
+    // El panel manda el nombre ya armado (fecha + número + nombre original); si no viene, se usa el del archivo.
+    const name = cleanFileName(String(formData.get("name") || file.name));
     if (!name) {
       return NextResponse.json({ error: `«${file.name}»: no se pudo usar ese nombre de archivo.` }, { status: 400 });
     }
