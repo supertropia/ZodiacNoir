@@ -840,3 +840,32 @@ model GiftSignup {
   @@index([giftId, createdAt])
   @@index([campaign])
 }
+
+// ---------------------------------------------------------------------------------------------------
+// «El gran ojo del carrito»: recordatorios a quien dejó productos en el carrito (panel: /admin/carritos)
+// ---------------------------------------------------------------------------------------------------
+
+// Una fila por persona (por correo): así a cada persona se le escribe como máximo dos veces en total.
+//  - step1SentAt: recordatorio amable (a las 24 h de dejar el carrito).
+//  - step2SentAt: segundo correo con un código de descuento personal (unos días después).
+//  - step2Skipped: por qué NO se mandó el segundo correo (promoción vigente, carrito chico, compró…).
+//  - optOutToken / optedOutAt: baja de estos recordatorios (no toca el boletín).
+model CartReminder {
+  id           String    @id @default(cuid())
+  email        String    @unique
+  // Lo que había en el carrito al enviar el primer correo (texto corto, para mostrar en el panel).
+  cartSummary  String    @default("")
+  totalUsd     Float     @default(0)
+  step1SentAt  DateTime?
+  step2SentAt  DateTime?
+  step2Skipped String?
+  // Código de descuento creado para esta persona (si se envió el segundo correo).
+  codeId       String?
+  code         String?
+  optOutToken  String    @unique @default(cuid())
+  optedOutAt   DateTime?
+  createdAt    DateTime  @default(now())
+  updatedAt    DateTime  @updatedAt
+
+  @@index([step1SentAt])
+}
