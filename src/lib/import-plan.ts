@@ -7,20 +7,25 @@
 import { CATEGORIES } from "@/lib/categories";
 import { signs } from "@/data/signs";
 import { slugify } from "@/lib/slugify";
+import { parseWorkSheet, type WorkSheet } from "@/lib/import-worksheet";
 import {
   IMAGE_TOKEN,
   applyLinkRules,
   blocksToArticleParts,
   blocksToPlainText,
   decodeEntities,
+  escapeHtml,
   firstLine,
   htmlToText,
+  imageToken,
   insertImageRules,
+  normalizeHref,
   normalizeText,
   parseBool,
   parseDateAR,
   parseFaqText,
   parseHighlights,
+  parseImageMarker,
   parseImageRule,
   parseLinkRule,
   parseList,
@@ -136,6 +141,43 @@ export function resolveFile(rawName: string, dir: string, files: PickedMeta[]): 
   return { ref: { path: f.path, name: f.name }, problem: null };
 }
 
+const STOP_WORDS = new Set(["de", "del", "la", "el", "las", "los", "un", "una", "en", "y", "con"]);
+
+/** Palabras de un nombre o frase, sin acentos ni signos; los números pierden los ceros de adelante («01» = «1»). */
+function nameTokens(text: string): string[] {
+  return normalizeText(text.replace(/\.(?:jpe?g|png|webp|gif)$/i, ""))
+    .replace(/[-_.,;:]+/g, " ")
+    .split(/\s+/)
+    .filter(Boolean)
+    .map((t) => (/^\d+$/.test(t) ? String(parseInt(t, 10)) : t));
+}
+
+/**
+ * Busca la imagen que nombra una frase del texto («tabla 1», «carta natal») entre las imágenes subidas, aunque estén en
+ * carpetas dentro de la carpeta del artículo. «tabla 1» encuentra tabla-1.png, Tabla_01.jpg o «Tabla 1.PNG».
+ */
+export function findImageByPhrase(phrase: string, files: PickedMeta[], dir: string): Resolved {
+  const images = files.filter((f) => IMAGE_EXT.includes(extOf(f.name)));
+  const want = nameTokens(phrase).filter((t) => !STOP_WORDS.has(t));
+  if (want.length === 0) return { ref: null, problem: `No entendí qué imagen pide «${phrase}».` };
+
+  const tiers: ((have: string[]) => boolean)[] = [
+    (have) => have.length === want.length && want.every((t) => have.includes(t)),
+    (have) => want.every((t) => have.includes(t)),
+    (have) => have.length > 0 && have.every((t) => want.includes(t)),
+  ];
+  for (const test of tiers) {
+    const hits = images.filter((f) => test(nameTokens(stem(f.name)).filter((t) => !STOP_WORDS.has(t))));
+    if (hits.length === 0) continue;
+    const near = hits.filter((f) => dir === "" || f.path.startsWith(`${dir}/`));
+    const pool = near.length > 0 ? near : hits;
+    if (pool.length === 1) return { ref: { path: pool[0].path, name: pool[0].name }, problem: null };
+    const names = pool.slice(0, 4).map((f) => `«${f.path}»`).join(", ");
+    return { ref: null, problem: `Para «${phrase}» hay varias imágenes posibles (${names}). Cámbiales el nombre para distinguirlas.` };
+  }
+  return { ref: null, problem: `No encontré ninguna imagen que se llame como «${phrase}» entre lo que subiste.` };
+}
+
 // ---------------------------------------------------------------------------
 // Categorías y signos
 // ---------------------------------------------------------------------------
@@ -167,7 +209,7 @@ function matchStoreCategory(text: string, options: CategoryOption[]): string {
 // Armado
 // ---------------------------------------------------------------------------
 
-type ParsedDoc = { doc: ReadDoc; blocks: Block[]; parse: ReturnType<typeof parseTemplate> };
+type ParsedDoc = { doc: ReadDoc; blocks: Block[]; sheet: WorkSheet | null; parse: ReturnType<typeof parseTemplate> };
 
 function oneLine(text: string | undefined): string {
   return (text ?? "").replace(/\s*\n\s*/g, " ").replace(/\s+/g, " ").trim();
@@ -177,6 +219,66 @@ function countWords(html: string): number {
   return htmlToText(html).split(/\s+/).filter(Boolean).length;
 }
 
+/** Etiqueta de la sección de cada parte del texto: «I», «II»… para los títulos «I. …», o la primera palabra del título («cierre»). */
+function sectionLabels(parts: string[]): string[] {
+  let label = "";
+  return parts.map((p) => {
+    if (/^<h2\b/i.test(p)) {
+      const text = htmlToText(p);
+      const m = text.match(/^([IVXLC]+)\.\s/);
+      label = m ? m[1] : normalizeText(text.split(/\s+/)[0] ?? "");
+    }
+    return label;
+  });
+}
+
+function scopeLabel(scope: string): string {
+  const m = scope.trim().match(/^(?:secci[oó]n\s+)?([IVXLC]+)$/i);
+  return m ? m[1].toUpperCase() : normalizeText(scope.replace(/^secci[oó]n\s+/i, ""));
+}
+
+/** Posición donde termina una sección (justo antes del título siguiente), o -1 si no existe. */
+function sectionEnd(parts: string[], section: string): number {
+  const want = scopeLabel(section);
+  const labels = sectionLabels(parts);
+  const start = labels.findIndex((l, i) => l === want && /^<h2\b/i.test(parts[i]));
+  if (start === -1) return -1;
+  for (let i = start + 1; i < parts.length; i++) if (/^<h2\b/i.test(parts[i])) return i;
+  return parts.length;
+}
+
+/** Enlaza cada frase en la parte del texto que indica su regla; si no está ahí, donde aparezca primero. */
+function applyScopedLinks(parts: string[], rules: LinkRule[]): { notFound: LinkRule[]; fallback: LinkRule[] } {
+  const labels = sectionLabels(parts);
+  const notFound: LinkRule[] = [];
+  const fallback: LinkRule[] = [];
+  for (const rule of rules) {
+    const want = scopeLabel(rule.scope ?? "");
+    let done = false;
+    // Si esa frase ya está enlazada en esa parte del texto (por ejemplo, desde el propio Word), no se vuelve a enlazar otra vez.
+    const wanted = normalizeText(rule.anchor);
+    const alreadyThere = parts.some(
+      (part, i) =>
+        labels[i] === want && Array.from(part.matchAll(/<a\s[^>]*>([\s\S]*?)<\/a>/gi)).some((m) => normalizeText(htmlToText(m[1])).includes(wanted))
+    );
+    if (alreadyThere) continue;
+    for (let pass = 0; pass < 2 && !done; pass++) {
+      for (let i = 0; i < parts.length && !done; i++) {
+        if (pass === 0 && labels[i] !== want) continue;
+        if (/^<h[1-6]\b/i.test(parts[i])) continue;
+        const r = applyLinkRules(parts[i], [rule]);
+        if (r.notFound.length === 0) {
+          parts[i] = r.html;
+          done = true;
+          if (pass === 1) fallback.push(rule);
+        }
+      }
+    }
+    if (!done) notFound.push(rule);
+  }
+  return { notFound, fallback };
+}
+
 export function planImport(
   docs: ReadDoc[],
   files: PickedMeta[],
@@ -184,7 +286,9 @@ export function planImport(
 ): { items: ImportItem[]; notes: string[] } {
   const parsed: ParsedDoc[] = docs.map((doc) => {
     const blocks = splitBlocks(doc.html);
-    return { doc, blocks, parse: parseTemplate(blocks) };
+    // El «documento de trabajo» (ficha SEO en tablas + artículo) se reconoce primero; si no, se busca un Word de instrucciones.
+    const sheet = parseWorkSheet(blocks);
+    return { doc, blocks, sheet, parse: sheet ? sheet.parse : parseTemplate(blocks) };
   });
   const templates = parsed.filter((p) => p.parse.isTemplate);
   const others = parsed.filter((p) => !p.parse.isTemplate);
@@ -196,7 +300,7 @@ export function planImport(
     notes.push(
       docs.length === 0
         ? "No encontré ningún archivo Word (.docx) entre lo que subiste."
-        : "No encontré ningún Word de instrucciones. Debe tener líneas como «Tipo: Artículo» y «Título: …». Usa la plantilla."
+        : "No encontré ningún Word con los datos del artículo. Debe tener al menos dos líneas como «Título SEO: …», «Categoría: …» o «Palabra clave: …». Mira «¿Cómo se prepara el Word?» más arriba."
     );
   }
 
@@ -208,7 +312,13 @@ export function planImport(
     const kind: ImportItem["kind"] = t.parse.kind ?? "articulo";
     if (!t.parse.kind) warnings.push("No encontré el tipo. Agrega la línea «Tipo: Artículo» o «Tipo: Producto».");
 
-    const title = oneLine(f.titulo?.text);
+    // Sin línea «Título:», se usa la primera línea del Word si está arriba de todo y es corta.
+    const headBlocks = [...t.parse.head];
+    let title = oneLine(f.titulo?.text);
+    if (!title && headBlocks.length > 0 && headBlocks[0].index === 0 && headBlocks[0].block.text.length <= 140) {
+      title = oneLine(headBlocks.shift()!.block.text);
+      warnings.push("No había una línea «Título:»: usé la primera línea del Word como título.");
+    }
     const slug = oneLine(f.slug?.text) ? slugify(oneLine(f.slug?.text)) : slugify(title);
 
     const findFile = (name: string, what: string, allowed?: string[]): FileRef | null => {
@@ -224,7 +334,17 @@ export function planImport(
       return r.ref;
     };
 
-    const cover = f.portada ? findFile(firstLine(f.portada), "Portada", IMAGE_EXT) : null;
+    let cover = f.portada ? findFile(firstLine(f.portada), "Portada", IMAGE_EXT) : null;
+    if (!f.portada) {
+      // Sin línea «Portada:», se usa la imagen cuyo nombre diga «portada» dentro de la carpeta del artículo.
+      const guess = files.filter(
+        (x) => IMAGE_EXT.includes(extOf(x.name)) && nameTokens(stem(x.name)).includes("portada") && (dir === "" || x.path.startsWith(`${dir}/`))
+      );
+      if (guess.length === 1) {
+        cover = { path: guess[0].path, name: guess[0].name };
+        warnings.push(`No había una línea «Portada:»: usé la imagen «${guess[0].name}» como portada.`);
+      }
+    }
     const hero = f.imagen_principal ? findFile(firstLine(f.imagen_principal), "Imagen principal", IMAGE_EXT) : null;
     const gallery = parseList(f.galeria?.text)
       .map((n) => findFile(n, "Galería", IMAGE_EXT))
@@ -235,6 +355,10 @@ export function planImport(
     // Texto principal: campo «Contenido»/«Descripción», o el otro Word (citado en «Texto:» o el único de la carpeta).
     const inlineField = kind === "articulo" ? f.contenido : f.descripcion ?? f.contenido;
     let bodyBlocks: Block[] = inlineField && inlineField.blocks.length > 0 ? inlineField.blocks : [];
+    if (t.sheet) {
+      bodyBlocks = t.sheet.body;
+      for (const n of t.sheet.notes) warnings.push(n);
+    }
     let textDocDir = dir;
     if (bodyBlocks.length === 0) {
       let textDoc: ParsedDoc | undefined;
@@ -258,6 +382,16 @@ export function planImport(
         for (const w of textDoc.doc.warnings) warnings.push(`${baseName(textDoc.doc.path)}: ${w}`);
       }
     }
+    // Todo en un solo Word, sin línea «Contenido:»: el texto es lo que queda debajo de los datos (o arriba, si los datos van al final).
+    if (bodyBlocks.length === 0 && !f.texto) {
+      const implicit = t.parse.tail.length > 0 ? t.parse.tail : headBlocks.map((h) => h.block);
+      if (implicit.length > 0) {
+        bodyBlocks = implicit;
+        const problemIdx = fileProblems.findIndex((p) => p.startsWith("Hay varios Word de texto"));
+        if (problemIdx !== -1) fileProblems.splice(problemIdx, 1);
+        warnings.push("No había una línea «Contenido:»: usé como texto lo que está " + (t.parse.tail.length > 0 ? "debajo de los datos." : "fuera de los datos."));
+      }
+    }
 
     const internalLinks: string[] = [];
     const bodyImages: FileRef[] = [];
@@ -265,6 +399,25 @@ export function planImport(
     let stats = { words: 0, images: 0, links: 0, sections: 0, faq: 0 };
 
     if (kind === "articulo") {
+      // «Aquí va tabla 1» / «[carta natal]»: se convierte en el marcador [imagen: archivo.png] de la imagen que se llama así.
+      bodyBlocks = bodyBlocks.map((b) => {
+        if (b.tag !== "p") return b;
+        const marker = parseImageMarker(b.text);
+        if (!marker) return b;
+        // Si la ficha trae su tabla de imágenes, el archivo y el texto alternativo salen de ahí.
+        const entry = t.sheet?.images.find((im) => normalizeText(im.label) === normalizeText(marker.phrase));
+        const found = entry ? resolveFile(entry.file, textDocDir, files) : findImageByPhrase(marker.phrase, files, textDocDir);
+        if (found.ref) {
+          const caption = entry
+            ? [entry.label, entry.name].filter(Boolean).join(" · ")
+            : marker.phrase.charAt(0).toUpperCase() + marker.phrase.slice(1);
+          const html = imageToken(found.ref.name, caption, entry?.alt ?? "");
+          return { html, text: htmlToText(html), tag: "p" };
+        }
+        if (marker.strict) fileProblems.push(`Imagen del texto: ${found.problem ?? `no encontré «${marker.phrase}».`}`);
+        return b;
+      });
+
       const conv = blocksToArticleParts(bodyBlocks);
       if (conv.tables > 0) {
         warnings.push(
@@ -281,7 +434,25 @@ export function planImport(
       for (const r of inserted.atEnd) warnings.push(`La imagen «${r.file}» no dice dónde va: quedó al final del texto.`);
       for (const r of inserted.notFound) warnings.push(`No encontré la frase «${r.phrase}» para colocar la imagen «${r.file}»: quedó al final del texto.`);
 
-      let html = inserted.parts.join("\n");
+      let parts = inserted.parts;
+
+      // Carta astral que la ficha pide después de cierta sección.
+      if (t.sheet?.carta) {
+        const c = t.sheet.carta;
+        const carta = findImageByPhrase("carta astral", files, textDocDir);
+        if (!carta.ref) {
+          fileProblems.push(`Carta astral: ${carta.problem ?? "no encontré la imagen."}`);
+        } else {
+          const token = imageToken(carta.ref.name, "Carta astral", c.alt);
+          const at = sectionEnd(parts, c.section);
+          if (at === -1) {
+            parts = [...parts, token];
+            warnings.push(`No encontré la sección «${c.section}» para colocar la carta astral: quedó al final del texto.`);
+          } else {
+            parts = [...parts.slice(0, at), token, ...parts.slice(at)];
+          }
+        }
+      }
 
       const linkRules: LinkRule[] = [];
       for (const line of t.parse.repeated.enlace) {
@@ -289,11 +460,32 @@ export function planImport(
         if (rule) linkRules.push(rule);
         else warnings.push(`No entendí la línea «Enlace: ${line}». Debe ser: «Enlace: frase del texto -> /destino».`);
       }
-      const linked = applyLinkRules(html, linkRules);
+
+      // Enlaces que piden una parte del texto («Cierre», «Sección I»): se buscan primero ahí.
+      const scopedRules = linkRules.filter((r) => r.scope);
+      const scoped = applyScopedLinks(parts, scopedRules);
+      for (const r of scoped.fallback) warnings.push(`La frase «${r.anchor}» no estaba en «${r.scope}»: la enlacé donde aparece primero.`);
+
+      let html = parts.join("\n");
+      const plainRules = linkRules.filter((r) => !r.scope);
+      const linked = applyLinkRules(html, plainRules);
       html = linked.html;
-      for (const nf of linked.notFound) warnings.push(`No encontré la frase «${nf.anchor}» en el texto, así que no se agregó ese enlace.`);
+      // Los enlaces que ya estaban escritos en el Word (hipervínculos) se dejan, con la dirección del propio sitio en su forma corta
+      // (/blog/…): así también se comprueba que apunten a algo que existe.
+      html = html.replace(/<a\s+href="([^"]*)"/gi, (m, raw: string) => {
+        const href = normalizeHref(decodeEntities(raw));
+        if (!href) return m;
+        if (href.startsWith("/")) internalLinks.push(href);
+        return `<a href="${escapeHtml(href)}"`;
+      });
+      const alreadyLinked = (anchor: string) => {
+        const wanted = normalizeText(anchor);
+        return Array.from(html.matchAll(/<a\s[^>]*>([\s\S]*?)<\/a>/gi)).some((m) => normalizeText(htmlToText(m[1])).includes(wanted));
+      };
+      const missing = [...linked.notFound, ...scoped.notFound].filter((r) => !alreadyLinked(r.anchor));
+      for (const nf of missing) warnings.push(`No encontré la frase «${nf.anchor}» en el texto, así que no se agregó ese enlace.`);
       for (const r of linkRules) {
-        if (r.href.startsWith("/") && !linked.notFound.includes(r)) internalLinks.push(r.href);
+        if (r.href.startsWith("/") && !missing.includes(r)) internalLinks.push(r.href);
       }
 
       const seeAlso = parseSeeAlso(f.ver_tambien?.text);
@@ -338,6 +530,10 @@ export function planImport(
     stats.faq = faq.length;
     if (f.faq?.text?.trim() && faq.length === 0) warnings.push("No pude leer las preguntas frecuentes. Escríbelas como «P: …» y «R: …».");
 
+    if (t.sheet && f.producto_destacado?.text) {
+      warnings.push(`La ficha menciona el producto del cierre «${oneLine(f.producto_destacado.text)}»: elígelo como producto destacado en el borrador.`);
+    }
+
     const publishText = oneLine(f.fecha?.text);
     const publishAt = parseDateAR(publishText) ?? "";
     if (publishText && !publishAt) warnings.push(`No entendí la fecha «${publishText}». Usa 2026-11-10 08:00 o 10/11/2026 08:00.`);
@@ -371,6 +567,15 @@ export function planImport(
     if (kind === "articulo" && !oneLine(f.descripcion_seo?.text)) warnings.push("Sin descripción SEO: Google usará el copete.");
     if (kind === "producto" && !pdf && !f.pdf) warnings.push("Sin PDF: el producto se crea, pero nadie podrá descargarlo hasta que lo cargues.");
 
+    if (t.sheet) {
+      const used = new Set([...bodyImages.map((r) => r.path), ...(cover ? [cover.path] : [])]);
+      for (const x of files) {
+        if (!IMAGE_EXT.includes(extOf(x.name)) || used.has(x.path)) continue;
+        if (dir !== "" && !x.path.startsWith(`${dir}/`)) continue;
+        warnings.push(`La imagen «${x.name}» está en la carpeta pero no se usó en el texto.`);
+      }
+    }
+
     items.push({
       key: t.doc.path,
       sourcePath: t.doc.path,
@@ -384,7 +589,7 @@ export function planImport(
       body,
       priceUsd: parsePriceText(firstLine(f.precio)),
       isPremium: parseBool(firstLine(f.premium)),
-      featuredProductSlug: slugify(oneLine(f.producto_destacado?.text)),
+      featuredProductSlug: t.sheet ? "" : slugify(oneLine(f.producto_destacado?.text)),
       publishAt,
       metaTitle: oneLine(f.titulo_seo?.text),
       metaDescription: oneLine(f.descripcion_seo?.text),
