@@ -21,7 +21,7 @@ import {
   type ImportItem,
   type ReadDoc,
 } from "@/lib/import-plan";
-import { IMAGE_TOKEN, decodeEntities, escapeHtml, htmlToText, normalizeText } from "@/lib/import-template";
+import { IMAGE_TOKEN, decodeEntities, figureHtml, htmlToText, normalizeText } from "@/lib/import-template";
 
 type PickedFile = { path: string; name: string; file: File };
 type Stage = "pick" | "reading" | "review" | "creating" | "done";
@@ -317,8 +317,7 @@ export function ImportWizard({ storeCategories }: { storeCategories: CategoryOpt
         html = html.replace(IMAGE_TOKEN, (_m, rawName: string, rawCaption?: string) => {
           const url = named.get(normalizeText(decodeEntities(rawName)));
           if (!url) return "";
-          const caption = decodeEntities(rawCaption ?? "").trim();
-          return `<figure><img src="${url}" alt="${escapeHtml(caption)}" />${caption ? `<figcaption>${escapeHtml(caption)}</figcaption>` : ""}</figure>`;
+          return figureHtml(url, rawCaption);
         });
 
         // Imágenes incrustadas dentro del Word (tablas, carta natal…): se suben y se reemplazan por su dirección.
