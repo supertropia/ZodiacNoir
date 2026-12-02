@@ -43,6 +43,53 @@ export function cleanFileName(input: string): string {
   return `${base}.${ext === "jpeg" ? "jpg" : ext}`;
 }
 
+/** ¿Es una fecha con formato AAAA-MM-DD? */
+export function isIsoDate(input: string): boolean {
+  return /^\d{4}-\d{2}-\d{2}$/.test(input) && !Number.isNaN(Date.parse(input));
+}
+
+/** Nombre automático de la carpeta de un newsletter: la fecha, y el tema si se escribe (2026-12-15-luna-nueva). */
+export function buildFolderName(date: string, topic: string): string {
+  const t = slugify(topic);
+  return cleanFolderName(t ? `${date}-${t}` : date);
+}
+
+/** Si la carpeta empieza con una fecha (AAAA-MM-DD), la devuelve; si no, null. */
+export function folderDate(folder: string): string | null {
+  const m = folder.match(/^(\d{4}-\d{2}-\d{2})(?:-|$)/);
+  return m ? m[1] : null;
+}
+
+/** Siguiente número de orden libre en una carpeta, mirando los nombres que ya tiene (…-01-…, …-02-…). */
+export function nextImageNumber(existingNames: string[]): number {
+  let max = 0;
+  for (const n of existingNames) {
+    const m = n.match(/^\d{4}-\d{2}-\d{2}-(\d{2,3})-/);
+    if (m) max = Math.max(max, parseInt(m[1], 10));
+  }
+  return max + 1;
+}
+
+/**
+ * Nombre automático de cada imagen: fecha + número de orden + el nombre que ya tenía.
+ * Ejemplo: "Luna llena.JPG" como imagen 2 del 15/12/2026 queda "2026-12-15-02-luna-llena.jpg".
+ * Si el nombre original ya empezaba con una fecha o con un número, se los saca para no repetirlos.
+ * Devuelve "" si el formato no sirve.
+ */
+export function buildImageName(date: string, number: number, original: string): string {
+  const dot = original.lastIndexOf(".");
+  if (dot <= 0) return "";
+  const ext = original.slice(dot + 1).toLowerCase().trim();
+  if (!ALLOWED_EXTENSIONS.includes(ext)) return "";
+  let base = slugify(original.slice(0, dot))
+    .replace(/^\d{4}-\d{2}-\d{2}-?/, "")
+    .replace(/^\d{1,3}-/, "")
+    .replace(/-+$/, "");
+  if (!base) base = "imagen";
+  const nn = String(number).padStart(2, "0");
+  return cleanFileName(`${date}-${nn}-${base}.${ext}`);
+}
+
 /** ¿Es un trozo de dirección válido (carpeta o archivo ya limpios)? Se usa para no dejar pasar rutas raras. */
 export function isSafePart(part: string): boolean {
   return /^[a-z0-9][a-z0-9.-]{0,80}$/.test(part) && !part.includes("..");
