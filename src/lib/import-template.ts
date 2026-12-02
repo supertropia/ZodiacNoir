@@ -24,7 +24,7 @@ const LABELS: Record<FieldKey, string[]> = {
   signo: ["signo"],
   copete: ["copete", "resumen", "extracto"],
   texto: ["texto", "archivo de texto", "word del texto", "documento del texto"],
-  contenido: ["contenido", "cuerpo", "cuerpo del articulo"],
+  contenido: ["contenido", "cuerpo", "cuerpo del articulo", "texto del articulo", "texto principal", "texto completo", "cuerpo del texto"],
   portada: ["portada", "imagen de portada"],
   alt_portada: ["alt portada", "alt de la portada", "texto alternativo portada", "texto alternativo de la portada"],
   imagen_principal: ["imagen principal", "imagen hero", "hero"],
@@ -55,6 +55,12 @@ for (const [key, names] of Object.entries(LABELS) as [FieldKey, string[]][]) {
 
 /** Campos que se pueden repetir en varias líneas (cada línea es una regla). */
 const REPEATABLE: FieldKey[] = ["enlace", "imagen"];
+
+/** Campos largos: los párrafos que siguen al nombre del campo siguen siendo parte de él, aunque la primera línea ya traiga texto. */
+const MULTILINE: FieldKey[] = ["contenido", "descripcion", "faq", "ver_tambien", "que_incluye", "para_quien", "galeria"];
+
+/** Campos que se reconocen aunque el título de la sección esté solo, sin dos puntos («Texto del artículo»). */
+const BARE_OK: FieldKey[] = ["contenido", "faq", "ver_tambien", "que_incluye", "para_quien", "galeria", "copete"];
 
 // ---------------------------------------------------------------------------
 // Utilidades de texto y HTML
@@ -120,14 +126,24 @@ export type TemplateParse = {
   /** Líneas de los campos repetibles («Enlace», «Imagen»), una por línea. */
   repeated: { enlace: string[]; imagen: string[] };
   warnings: string[];
+  /** Párrafos sueltos antes del primer campo (con su posición en el documento): suele ser el título y el texto, si los datos van al final. */
+  head: { block: Block; index: number }[];
+  /** Párrafos sueltos después del último campo: el texto del artículo cuando los datos van arriba y el texto debajo. */
+  tail: Block[];
 };
 
 function detectLabel(text: string): { key: FieldKey; rest: string } | null {
   const m = text.match(/^\s*([^:：\n]{2,40}?)\s*[:：]\s*([\s\S]*)$/);
-  if (!m) return null;
-  const key = LABEL_LOOKUP.get(normalizeText(m[1]));
-  if (!key) return null;
-  return { key, rest: m[2].trim() };
+  if (m) {
+    const key = LABEL_LOOKUP.get(normalizeText(m[1]));
+    if (key) return { key, rest: m[2].trim() };
+  }
+  // Un título de sección solo en su línea, sin dos puntos (por ejemplo «Texto del artículo»).
+  if (text.length <= 50 && !text.includes("\n")) {
+    const key = LABEL_LOOKUP.get(normalizeText(text.replace(/[:：]\s*$/, "")));
+    if (key && BARE_OK.includes(key)) return { key, rest: "" };
+  }
+  return null;
 }
 
 export function parseTemplate(blocks: Block[]): TemplateParse {
@@ -136,11 +152,17 @@ export function parseTemplate(blocks: Block[]): TemplateParse {
   const warnings: string[] = [];
   let current: FieldKey | null = null;
   let recognized = 0;
+  let firstLabel = -1;
+  let lastLabel = -1;
+  const loose: { block: Block; index: number }[] = [];
 
-  for (const block of blocks) {
+  for (let i = 0; i < blocks.length; i++) {
+    const block = blocks[i];
     const found = block.tag === "table" ? null : detectLabel(block.text);
     if (found) {
       recognized += 1;
+      if (firstLabel < 0) firstLabel = i;
+      lastLabel = i;
       current = found.key;
       if (REPEATABLE.includes(found.key)) {
         if (found.rest) (repeated as Record<string, string[]>)[found.key].push(found.rest);
@@ -156,29 +178,34 @@ export function parseTemplate(blocks: Block[]): TemplateParse {
       }
       const first: Block[] = found.rest ? [{ html: `<p>${escapeHtml(found.rest)}</p>`, text: found.rest, tag: "p" }] : [];
       fields[found.key] = { text: found.rest, blocks: first };
+      // Un dato de una sola línea (título SEO, categoría, palabra clave…) termina en su línea: lo que sigue ya no es suyo.
+      if (found.rest && !MULTILINE.includes(found.key)) current = null;
       continue;
     }
     if (current && fields[current]) {
       const f = fields[current]!;
       f.blocks.push(block);
       f.text = f.text ? `${f.text}\n${block.text}` : block.text;
+      continue;
     }
-    // Lo que está antes del primer campo (indicaciones de la plantilla) se ignora.
+    loose.push({ block, index: i });
   }
+
+  const head = firstLabel >= 0 ? loose.filter((l) => l.index < firstLabel) : [];
+  const tail = lastLabel >= 0 ? loose.filter((l) => l.index > lastLabel).map((l) => l.block) : [];
 
   const tipoText = normalizeText(fields.tipo?.text ?? "");
   let kind: TemplateParse["kind"] = null;
   if (/^(articulo|blog|nota|entrada)/.test(tipoText)) kind = "articulo";
   else if (/^(producto|pdf|ebook|e-book|libro|imprimible)/.test(tipoText)) kind = "producto";
   else if (!tipoText) {
-    if (fields.precio || fields.pdf || fields.que_incluye) kind = "producto";
-    else if (fields.copete || fields.texto || fields.contenido || fields.signo) kind = "articulo";
+    kind = fields.precio || fields.pdf || fields.que_incluye ? "producto" : "articulo";
   } else {
     warnings.push(`No entendí el tipo «${fields.tipo?.text}». Escribe «Artículo» o «Producto».`);
   }
 
-  const isTemplate = recognized >= 2 && Boolean(fields.titulo || fields.tipo);
-  return { isTemplate, kind, fields, repeated, warnings };
+  const isTemplate = recognized >= 2;
+  return { isTemplate, kind, fields, repeated, warnings, head, tail };
 }
 
 // ---------------------------------------------------------------------------
@@ -205,9 +232,20 @@ export function parseBool(text: string | undefined): boolean {
  * Acepta «2026-11-10», «2026-11-10 08:00», «10/11/2026» o «10/11/2026 08:00» (siempre día/mes/año, hora de Argentina).
  * Devuelve «AAAA-MM-DDTHH:MM» o null si no se entiende. Sin hora, usa las 08:00.
  */
+const MONTHS_ES = ["enero", "febrero", "marzo", "abril", "mayo", "junio", "julio", "agosto", "septiembre", "octubre", "noviembre", "diciembre"];
+
 export function parseDateAR(text: string | undefined): string | null {
   const raw = (text ?? "").trim();
   if (!raw) return null;
+  // «Martes 8 de diciembre de 2026» o «8 de diciembre de 2026, 10:30»: el día de la semana no se tiene en cuenta.
+  const long = normalizeText(raw).match(/(\d{1,2})\s+de\s+([a-z]+)\s+de\s+(\d{4})(?:[ ,T]+(\d{1,2}):(\d{2}))?/);
+  if (long) {
+    const month = MONTHS_ES.indexOf(long[2]) + 1;
+    if (month > 0) {
+      const rebuilt = `${long[1]}/${month}/${long[3]}${long[4] !== undefined ? ` ${long[4]}:${long[5]}` : ""}`;
+      return parseDateAR(rebuilt);
+    }
+  }
   let y: number, mo: number, d: number;
   let m = raw.match(/^(\d{4})-(\d{1,2})-(\d{1,2})(?:[ T]+(\d{1,2}):(\d{2}))?/);
   let hh = 8, mm = 0;
@@ -265,7 +303,8 @@ export function parseFaqText(text: string | undefined): FaqPair[] {
   return pairs;
 }
 
-export type LinkRule = { anchor: string; href: string };
+/** «scope»: dónde buscar la frase («Cierre», «Sección I»…). Vacío = en todo el texto. */
+export type LinkRule = { anchor: string; href: string; scope?: string };
 
 const ARROW = /\s*(?:->|→|=>|➜|➔|⇒)\s*/;
 
@@ -275,6 +314,8 @@ export function normalizeHref(raw: string): string | null {
   if (!href) return null;
   const own = href.match(/^https?:\/\/(?:www\.)?zodiacnoirweb\.com(\/.*)?$/i);
   if (own) href = own[1] || "/";
+  // La sección «Artículos» ahora se llama «Blog» (/articulos/lo-que-sea pasa a /blog/lo-que-sea).
+  href = href.replace(/^\/articulos(?=\/|$)/, "/blog");
   if (href.startsWith("/") && !href.startsWith("//")) return href;
   if (/^https?:\/\/[^\s]+\.[^\s]+/i.test(href)) return href;
   return null;
@@ -282,12 +323,16 @@ export function normalizeHref(raw: string): string | null {
 
 /** «frase del texto -> destino» (también acepta flecha →). */
 export function parseLinkRule(line: string): LinkRule | null {
-  const parts = line.split(ARROW);
+  // Opcional al final: «| en: Cierre» (o «| en: Sección II») para buscar la frase solo en esa parte del texto.
+  const [main, ...options] = line.split("|");
+  const parts = main.split(ARROW);
   if (parts.length < 2) return null;
   const anchor = stripQuotes(parts[0]);
   const href = normalizeHref(parts.slice(1).join("->"));
   if (!anchor || !href) return null;
-  return { anchor, href };
+  const scopeOpt = options.map((o) => o.match(/^\s*(?:en|donde|dónde)\s*[:：]\s*(.+)$/i)).find(Boolean);
+  const scope = scopeOpt ? scopeOpt[1].trim() : undefined;
+  return scope ? { anchor, href, scope } : { anchor, href };
 }
 
 export type ImageRule = { file: string; caption: string; mode: "after" | "before" | null; phrase: string };
@@ -384,7 +429,8 @@ export function blocksToArticleParts(blocks: Block[]): BodyResult {
       continue;
     }
     if (inner.replace(/<[^>]*>|&nbsp;|\s/g, "") === "" && !/<img\b/i.test(inner)) continue;
-    out.push(`<p>${inner}</p>`);
+    // Palabras entre asteriscos (*senex*) pasan a cursiva.
+    out.push(`<p>${inner.replace(/\*([^\s*][^*\n<>]*?[^\s*]|[^\s*])\*/g, "<em>$1</em>")}</p>`);
   }
   return { parts: out, tables };
 }
@@ -439,10 +485,57 @@ export function applyLinkRules(html: string, rules: LinkRule[]): { html: string;
   return { html: result, notFound };
 }
 
+/**
+ * Frases del texto que piden una imagen sin usar el formato del importador: «Aquí va tabla 1», «Acá va la carta natal»,
+ * «Insertar tabla 2», «[tabla 3]». Devuelve la frase que nombra la imagen («tabla 1») y si estaba pedida de forma explícita
+ * (strict) o solo entre corchetes. Los marcadores «[imagen: archivo.jpg]» no cuentan: ya los entiende el importador.
+ */
+export function parseImageMarker(text: string): { phrase: string; strict: boolean } | null {
+  const raw = text.trim();
+  if (!raw || raw.length > 100 || raw.includes("\n")) return null;
+  if (/^[\[(]?\s*imagen\s*:/i.test(raw)) return null;
+  const n = normalizeText(raw);
+  const art = "(?:(?:las|los|una|un|la|el)\\s+)?";
+  const trig = n.match(
+    new RegExp(`^[\\[({]?\\s*(?:aqui|aca|ahi)\\s+(?:va|van|iria|iran|ira|ponemos|se pone|se coloca|colocar|poner|insertar)\\s*:?\\s*${art}(.+?)\\s*[\\])}]?\\s*\\.?$`)
+  );
+  if (trig && trig[1]) return { phrase: trig[1].trim(), strict: true };
+  const verb = n.match(new RegExp(`^(?:insertar|colocar|poner)\\s*:?\\s*${art}(.+?)\\s*\\.?$`));
+  if (verb && verb[1]) return { phrase: verb[1].trim(), strict: true };
+  // «[TABLA 1 — ver imagen adjunta: nombre]»: lo que cuenta es «tabla 1».
+  const numbered = n.match(/^[\[({]\s*((?:tabla|carta|figura|grafico|imagen|foto)\s*\d+)\b[^\])}]*[\])}]$/);
+  if (numbered) return { phrase: numbered[1].trim(), strict: true };
+  const br = n.match(/^[\[({]\s*(.+?)\s*[\])}]$/);
+  if (br && br[1]) return { phrase: br[1].trim(), strict: false };
+  return null;
+}
+
 export const IMAGE_TOKEN = /<p>\s*\[imagen:\s*([^\]|]+?)\s*(?:\|\s*([^\]]*?))?\s*\]\s*<\/p>/gi;
 
-export function imageToken(file: string, caption: string): string {
-  return `<p>[imagen: ${escapeHtml(file)}${caption ? ` | ${escapeHtml(caption)}` : ""}]</p>`;
+/**
+ * Figura HTML de una imagen del texto, a partir de lo que va después del nombre en su marcador:
+ * «pie de foto | alt: texto alternativo». Si no hay alt, el pie hace de texto alternativo.
+ */
+export function figureHtml(url: string, rawCaption: string | undefined): string {
+  const parts = decodeEntities(rawCaption ?? "")
+    .split("|")
+    .map((p) => p.trim())
+    .filter(Boolean);
+  let alt = "";
+  const captions: string[] = [];
+  for (const part of parts) {
+    const m = part.match(/^alt\s*:\s*(.+)$/i);
+    if (m) alt = m[1].trim();
+    else captions.push(part);
+  }
+  const caption = captions.join(" | ");
+  return `<figure><img src="${url}" alt="${escapeHtml(alt || caption)}" />${caption ? `<figcaption>${escapeHtml(caption)}</figcaption>` : ""}</figure>`;
+}
+
+/** Marcador de imagen: «[imagen: archivo.png | pie de foto | alt: texto alternativo]». El pie y el alt son opcionales. */
+export function imageToken(file: string, caption: string, alt = ""): string {
+  const altPart = alt ? ` | alt: ${escapeHtml(alt.replace(/[\]|]/g, " ").trim())}` : "";
+  return `<p>[imagen: ${escapeHtml(file)}${caption ? ` | ${escapeHtml(caption.replace(/[\]|]/g, " ").trim())}` : ""}${altPart}]</p>`;
 }
 
 /**
