@@ -55,6 +55,7 @@ const GROUPS: Group[] = [
     items: [
       { href: "/admin/newsletter", label: "Newsletter", icon: "✉️", desc: "Escribe y envía el newsletter, y mira a tus suscriptores: de dónde vienen y quiénes llegaron por una muestra o un regalo.", kw: "correos suscriptores boletin muestra captados" },
       { href: "/admin/newsletter/imagenes", label: "Imágenes del newsletter", icon: "🖼️", desc: "Sube las imágenes de cada newsletter en su carpeta y copia los enlaces (o la lista completa) para quien arma el correo.", kw: "fotos imagenes correo carpeta enlaces hosting" },
+      { href: "/admin/carritos", label: "El gran ojo del carrito", icon: "👀", desc: "Mira quién dejó productos en el carrito y qué correos recibió: un recordatorio amable a las 24 horas y, unos días después, un código personal de descuento.", kw: "carrito abandonado recordatorio correo seguimiento descuento" },
       { href: "/admin/regalos", label: "Regalos gratis", icon: "🎁", desc: "Páginas de regalo (guías gratis) para captar correos desde redes, con seguimiento por campaña.", kw: "guia gratis captar correos luna llena" },
       { href: "/admin/enlaces", label: "Enlaces", icon: "🔗", desc: "Copia el enlace de cualquier página con la etiqueta de la red donde lo vas a compartir (Instagram, YouTube, TikTok…).", kw: "compartir redes utm seguimiento" },
       { href: "/admin/comunidad", label: "Comunidad", icon: "💬", desc: "Crea los temas del mes y modera lo que escribe la gente.", kw: "comentarios moderar foro" },
@@ -101,6 +102,7 @@ const SHORT: Record<string, string> = {
   "/admin/newsletter": "Correos y suscriptores",
   "/admin/newsletter/imagenes": "Fotos para el correo",
   "/admin/regalos": "Captar correos",
+  "/admin/carritos": "Carritos y recordatorios",
   "/admin/enlaces": "Links con seguimiento",
   "/admin/comunidad": "Temas y comentarios",
   "/admin/estadisticas": "Visitas",
