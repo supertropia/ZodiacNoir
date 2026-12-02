@@ -73,17 +73,29 @@ async function expandZip(file: File): Promise<PickedFile[]> {
   return out;
 }
 
-async function readEntry(entry: FileSystemEntry, prefix: string, out: PickedFile[]): Promise<void> {
+const CLOUD_HINT =
+  "Suele pasar con archivos que OneDrive (u otra nube) tiene «solo en línea»: haz clic derecho en la carpeta → «Mantener siempre en este dispositivo», espera la tilde verde y vuelve a soltarla. O copia la carpeta al Escritorio y suéltala desde ahí.";
+
+/** Lee un archivo o carpeta soltada. Si un archivo no se puede leer, lo anota en «failed» y sigue con los demás. */
+async function readEntry(entry: FileSystemEntry, prefix: string, out: PickedFile[], failed: string[]): Promise<void> {
   if (entry.isFile) {
-    const file = await new Promise<File>((resolve, reject) => (entry as FileSystemFileEntry).file(resolve, reject));
-    out.push({ path: `${prefix}${entry.name}`, name: entry.name, file });
+    try {
+      const file = await new Promise<File>((resolve, reject) => (entry as FileSystemFileEntry).file(resolve, reject));
+      out.push({ path: `${prefix}${entry.name}`, name: entry.name, file });
+    } catch {
+      failed.push(`${prefix}${entry.name}`);
+    }
   } else if (entry.isDirectory) {
-    const reader = (entry as FileSystemDirectoryEntry).createReader();
-    let batch: FileSystemEntry[];
-    do {
-      batch = await new Promise<FileSystemEntry[]>((resolve, reject) => reader.readEntries(resolve, reject));
-      for (const child of batch) await readEntry(child, `${prefix}${entry.name}/`, out);
-    } while (batch.length > 0);
+    try {
+      const reader = (entry as FileSystemDirectoryEntry).createReader();
+      let batch: FileSystemEntry[];
+      do {
+        batch = await new Promise<FileSystemEntry[]>((resolve, reject) => reader.readEntries(resolve, reject));
+        for (const child of batch) await readEntry(child, `${prefix}${entry.name}/`, out, failed);
+      } while (batch.length > 0);
+    } catch {
+      failed.push(`${prefix}${entry.name}/ (carpeta)`);
+    }
   }
 }
 
@@ -173,6 +185,10 @@ export function ImportWizard({ storeCategories }: { storeCategories: CategoryOpt
   const onFolderChange = async (e: ChangeEvent<HTMLInputElement>) => {
     const list = Array.from(e.target.files ?? []);
     e.target.value = "";
+    if (list.length === 0) {
+      setError(`La carpeta llegó vacía (0 archivos). ${CLOUD_HINT}`);
+      return;
+    }
     await addPicked(
       list.map((file) => ({ path: (file as File & { webkitRelativePath?: string }).webkitRelativePath || file.name, name: file.name, file }))
     );
@@ -193,17 +209,25 @@ export function ImportWizard({ storeCategories }: { storeCategories: CategoryOpt
       if (entry) entries.push(entry);
     }
     const collected: PickedFile[] = [];
-    try {
-      if (entries.length > 0) {
-        for (const entry of entries) await readEntry(entry, "", collected);
-      } else {
-        for (const file of Array.from(e.dataTransfer.files)) collected.push({ path: file.name, name: file.name, file });
-      }
-    } catch {
-      setError("No pude leer lo que soltaste. Prueba con los botones «Elegir carpeta» o «Elegir archivos».");
+    const failed: string[] = [];
+    if (entries.length > 0) {
+      for (const entry of entries) await readEntry(entry, "", collected, failed);
+    } else {
+      for (const file of Array.from(e.dataTransfer.files)) collected.push({ path: file.name, name: file.name, file });
+    }
+    if (collected.length === 0) {
+      setError(
+        failed.length > 0
+          ? `No pude leer ningún archivo de lo que soltaste. ${CLOUD_HINT}`
+          : "No encontré archivos en lo que soltaste. Prueba con los botones «Elegir carpeta» o «Elegir archivos»."
+      );
       return;
     }
     await addPicked(collected);
+    if (failed.length > 0) {
+      const shown = failed.slice(0, 5).join(" · ");
+      setError(`No pude leer ${failed.length} archivo(s): ${shown}${failed.length > 5 ? " …" : ""}. ${CLOUD_HINT}`);
+    }
   };
 
   // ------------------------------------------------------------------ Leer los Word
