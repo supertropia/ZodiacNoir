@@ -25,6 +25,7 @@ type Status = "idle" | "loading" | "success" | "error";
 
 /** Lógica compartida de suscripción para el popup y la tarjeta del final del artículo. */
 function useSubscribe(onSuccess?: () => void) {
+  const [name, setName] = useState("");
   const [email, setEmail] = useState("");
   const [status, setStatus] = useState<Status>("idle");
   const [message, setMessage] = useState("");
@@ -37,12 +38,13 @@ function useSubscribe(onSuccess?: () => void) {
       const res = await fetch("/api/newsletter/subscribe", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ email }),
+        body: JSON.stringify({ name, email }),
       });
       const data = await res.json().catch(() => ({}));
-      if (!res.ok) throw new Error(data.error || "No pudimos suscribirte. Intentá de nuevo.");
+      if (!res.ok) throw new Error(data.error || "No pude suscribirte. Inténtalo de nuevo.");
       setStatus("success");
-      setMessage("¡Listo! Ya sos parte del boletín. Revisá tu correo: te escribimos la bienvenida.");
+      setMessage("¡Listo! Ya eres parte del newsletter. Revisa tu correo: te escribí la bienvenida.");
+      setName("");
       setEmail("");
       writeStorage("local", SUBSCRIBED_KEY, "1");
       onSuccess?.();
@@ -52,13 +54,13 @@ function useSubscribe(onSuccess?: () => void) {
     }
   };
 
-  return { email, setEmail, status, message, submit };
+  return { name, setName, email, setEmail, status, message, submit };
 }
 
 /** Ventana pequeña y cerrable que invita a suscribirse al leer un artículo. */
 export function NewsletterPopup() {
   const [open, setOpen] = useState(false);
-  const { email, setEmail, status, message, submit } = useSubscribe();
+  const { name, setName, email, setEmail, status, message, submit } = useSubscribe();
 
   const close = useCallback(() => {
     setOpen(false);
@@ -108,7 +110,7 @@ export function NewsletterPopup() {
   return (
     <div
       role="dialog"
-      aria-label="Suscripción al boletín de Zodiac Noir"
+      aria-label="Suscripción al newsletter de Zodiac Noir"
       className="fixed inset-x-0 bottom-0 z-50 sm:inset-x-auto sm:bottom-6 sm:right-6 sm:w-[24rem]"
     >
       <div className="relative rounded-t-3xl border border-gold/40 bg-noir-surface px-6 pb-7 pt-6 shadow-2xl shadow-black/40 sm:rounded-3xl">
@@ -133,10 +135,25 @@ export function NewsletterPopup() {
         ) : (
           <>
             <p className="mt-2 font-body text-base leading-relaxed text-gold-pale/80">
-              Recibí en tu correo los tránsitos y las lunaciones que importan, sin costo. Podés darte de baja cuando
+              Recibe en tu correo los tránsitos y las lunaciones que importan, sin costo. Puedes darte de baja cuando
               quieras.
             </p>
             <form onSubmit={submit} className="mt-4">
+              <label htmlFor="popup-newsletter-name" className="sr-only">
+                Tu nombre
+              </label>
+              <input
+                id="popup-newsletter-name"
+                type="text"
+                required
+                minLength={2}
+                maxLength={60}
+                autoComplete="given-name"
+                value={name}
+                onChange={(e) => setName(e.target.value)}
+                placeholder="Tu nombre"
+                className="focus-ring mb-3 w-full rounded-full border border-gold/40 bg-transparent px-5 py-3 font-ui text-sm text-current placeholder:text-gold-dim focus:border-gold"
+              />
               <label htmlFor="popup-newsletter-email" className="sr-only">
                 Correo electrónico
               </label>
@@ -181,7 +198,7 @@ export function NewsletterPopup() {
 
 /** Tarjeta de suscripción al final de cada artículo. */
 export function ArticleNewsletterCard() {
-  const { email, setEmail, status, message, submit } = useSubscribe();
+  const { name, setName, email, setEmail, status, message, submit } = useSubscribe();
 
   return (
     <section
@@ -190,10 +207,10 @@ export function ArticleNewsletterCard() {
     >
       <p className="font-ui text-xs uppercase tracking-widest2 text-gold-dim">Gratis · Cada Viernes</p>
       <h2 id="article-newsletter-title" className="mt-2 font-display text-2xl text-gold-pale">
-        Recibí el cielo en tu correo
+        Recibe el cielo en tu correo
       </h2>
       <p className="mx-auto mt-3 max-w-md font-body text-lg leading-relaxed text-gold-pale/80">
-        Suscribite al boletín de Zodiac Noir. Es gratis y podés darte de baja cuando quieras.
+        Suscríbete al newsletter de Zodiac Noir. Es gratis y puedes darte de baja cuando quieras.
       </p>
 
       {status === "success" ? (
@@ -202,6 +219,21 @@ export function ArticleNewsletterCard() {
         </p>
       ) : (
         <form onSubmit={submit} className="mx-auto mt-6 max-w-md">
+          <label htmlFor="article-newsletter-name" className="sr-only">
+            Tu nombre
+          </label>
+          <input
+            id="article-newsletter-name"
+            type="text"
+            required
+            minLength={2}
+            maxLength={60}
+            autoComplete="given-name"
+            value={name}
+            onChange={(e) => setName(e.target.value)}
+            placeholder="Tu nombre"
+            className="focus-ring mb-3 w-full rounded-full border border-gold/40 bg-transparent px-5 py-3 font-ui text-sm text-current placeholder:text-gold-dim focus:border-gold"
+          />
           <div className="flex flex-col gap-3 sm:flex-row">
             <label htmlFor="article-newsletter-email" className="sr-only">
               Correo electrónico
