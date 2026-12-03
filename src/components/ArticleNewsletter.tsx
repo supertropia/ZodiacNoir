@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useState, type FormEvent } from "react";
+import { createPortal } from "react-dom";
 
 const DISMISSED_KEY = "zn-nl-dismissed"; // sessionStorage: cerrado en esta visita
 const SUBSCRIBED_KEY = "zn-nl-subscribed"; // localStorage: ya se suscribió, no volver a mostrar
@@ -107,38 +108,41 @@ export function NewsletterPopup() {
 
   if (!open) return null;
 
-  return (
+  // Se dibuja directamente en <body> para que ningún contenedor de la página pueda ensancharla o recortarla.
+  return createPortal(
     <div
       role="dialog"
       aria-label="Suscripción al newsletter de Zodiac Noir"
-      className="fixed inset-x-0 bottom-0 z-50 sm:inset-x-auto sm:bottom-6 sm:right-6 sm:w-[24rem]"
+      className="fixed inset-x-3 bottom-3 z-50 box-border max-w-[calc(100vw-1.5rem)] sm:inset-x-auto sm:bottom-6 sm:right-6 sm:w-[24rem]"
     >
-      <div className="relative rounded-t-3xl border border-gold/40 bg-noir-surface px-6 pb-7 pt-6 shadow-2xl shadow-black/40 sm:rounded-3xl">
+      <div className="relative box-border max-h-[80vh] w-full min-w-0 overflow-y-auto overflow-x-hidden rounded-3xl border border-gold/40 bg-noir-surface px-5 pb-5 pt-5 shadow-2xl shadow-black/40">
         <button
           type="button"
           onClick={close}
           aria-label="Cerrar"
-          className="focus-ring absolute right-3 top-3 flex h-8 w-8 items-center justify-center rounded-full text-gold-dim transition hover:bg-gold/10 hover:text-gold"
+          className="focus-ring absolute right-2 top-2 flex h-11 w-11 items-center justify-center rounded-full text-gold-dim transition hover:bg-gold/10 hover:text-gold"
         >
-          <span aria-hidden="true" className="text-lg leading-none">
+          <span aria-hidden="true" className="text-2xl leading-none">
             ×
           </span>
         </button>
 
-        <p className="font-ui text-xs uppercase tracking-widest2 text-gold-dim">Gratis · Cada Viernes</p>
-        <h2 className="mt-2 pr-6 font-display text-xl leading-snug text-gold-pale">El Newsletter semanal de Zodiac Noir</h2>
+        <p className="pr-10 font-ui text-[11px] uppercase tracking-widest2 text-gold-dim">Gratis · Cada Viernes</p>
+        <h2 className="mt-1.5 break-words pr-10 font-display text-lg leading-snug text-gold-pale">
+          El Newsletter semanal de Zodiac Noir
+        </h2>
 
         {status === "success" ? (
-          <p role="status" aria-live="polite" className="mt-3 font-body text-base leading-relaxed text-gold">
+          <p role="status" aria-live="polite" className="mt-3 break-words font-body text-base leading-relaxed text-gold">
             {message}
           </p>
         ) : (
           <>
-            <p className="mt-2 font-body text-base leading-relaxed text-gold-pale/80">
+            <p className="mt-2 break-words font-body text-sm leading-relaxed text-gold-pale/80">
               Recibe en tu correo los tránsitos y las lunaciones que importan, sin costo. Puedes darte de baja cuando
               quieras.
             </p>
-            <form onSubmit={submit} className="mt-4">
+            <form onSubmit={submit} className="mt-3 min-w-0">
               <label htmlFor="popup-newsletter-name" className="sr-only">
                 Tu nombre
               </label>
@@ -152,7 +156,7 @@ export function NewsletterPopup() {
                 value={name}
                 onChange={(e) => setName(e.target.value)}
                 placeholder="Tu nombre"
-                className="focus-ring mb-3 w-full rounded-full border border-gold/40 bg-transparent px-5 py-3 font-ui text-sm text-current placeholder:text-gold-dim focus:border-gold"
+                className="focus-ring mb-2 box-border block w-full min-w-0 rounded-full border border-gold/40 bg-transparent px-4 py-2.5 font-ui text-base text-current placeholder:text-gold-dim focus:border-gold sm:text-sm"
               />
               <label htmlFor="popup-newsletter-email" className="sr-only">
                 Correo electrónico
@@ -165,18 +169,18 @@ export function NewsletterPopup() {
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
                 placeholder="tu@email.com"
-                className="focus-ring w-full rounded-full border border-gold/40 bg-transparent px-5 py-3 font-ui text-sm text-current placeholder:text-gold-dim focus:border-gold"
+                className="focus-ring box-border block w-full min-w-0 rounded-full border border-gold/40 bg-transparent px-4 py-2.5 font-ui text-base text-current placeholder:text-gold-dim focus:border-gold sm:text-sm"
               />
               <button
                 type="submit"
                 disabled={status === "loading"}
-                className="focus-ring mt-3 w-full rounded-full bg-gold px-6 py-3 font-ui text-sm font-medium uppercase tracking-wide text-noir-bg transition hover:bg-gold-bright disabled:opacity-60"
+                className="focus-ring mt-2 box-border block w-full rounded-full bg-gold px-4 py-2.5 font-ui text-sm font-medium uppercase tracking-wide text-noir-bg transition hover:bg-gold-bright disabled:opacity-60"
               >
                 {status === "loading" ? "Enviando…" : "Quiero suscribirme"}
               </button>
               <div aria-live="polite">
                 {message && (
-                  <p className={`mt-3 font-ui text-sm ${status === "error" ? "text-wine-bright" : "text-gold"}`}>
+                  <p className={`mt-2 break-words font-ui text-sm ${status === "error" ? "text-wine-bright" : "text-gold"}`}>
                     {message}
                   </p>
                 )}
@@ -185,14 +189,15 @@ export function NewsletterPopup() {
             <button
               type="button"
               onClick={close}
-              className="focus-ring mt-3 block w-full text-center font-ui text-xs text-gold-dim transition hover:text-gold"
+              className="focus-ring mt-1 block w-full py-2 text-center font-ui text-sm text-gold-dim transition hover:text-gold"
             >
               Ahora no
             </button>
           </>
         )}
       </div>
-    </div>
+    </div>,
+    document.body,
   );
 }
 
