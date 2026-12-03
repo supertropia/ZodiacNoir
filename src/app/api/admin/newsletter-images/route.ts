@@ -1,9 +1,12 @@
 import { NextResponse } from "next/server";
+import { handleUpload, type HandleUploadBody } from "@vercel/blob/client";
 import { requireAdminSession } from "@/lib/require-admin";
 import {
   ALLOWED_IMAGE_TYPES,
   MAX_NEWSLETTER_IMAGE_BYTES,
+  MAX_NEWSLETTER_PDF_BYTES,
   NEWSLETTER_BLOB_PREFIX,
+  PDF_TYPE,
   cleanFileName,
   cleanFolderName,
   isSafePart,
@@ -18,7 +21,7 @@ const NOT_CONFIGURED = {
     "El almacenamiento de archivos todavía no está activado en Vercel (Storage → Blob). Cuando lo conectes, esta sección funcionará sola.",
 };
 
-/** Lista todas las imágenes de newsletters, ordenadas por carpeta. */
+/** Lista todas las imágenes y PDF de newsletters, ordenados por carpeta. */
 export async function GET() {
   const session = await requireAdminSession();
   if (!session) return NextResponse.json({ error: "No autorizado" }, { status: 403 });
@@ -52,8 +55,53 @@ export async function GET() {
   }
 }
 
+/**
+ * Entrega el permiso para subir un PDF directo desde el navegador a Vercel Blob (los PDF pesan más de lo que
+ * admite una ruta normal de Vercel). Solo la administración, solo PDF, solo dentro de "newsletter/<carpeta>/",
+ * y nunca sobre un archivo que ya existe.
+ */
+async function handlePdfUpload(req: Request) {
+  const body = (await req.json().catch(() => null)) as HandleUploadBody | null;
+  if (!body) return NextResponse.json({ error: "Solicitud inválida." }, { status: 400 });
+
+  try {
+    const result = await handleUpload({
+      body,
+      request: req,
+      onBeforeGenerateToken: async (pathname) => {
+        const session = await requireAdminSession();
+        if (!session) throw new Error("No autorizado.");
+        if (!pathname.startsWith(NEWSLETTER_BLOB_PREFIX)) throw new Error("Ruta de subida no permitida.");
+        const parts = pathname.slice(NEWSLETTER_BLOB_PREFIX.length).split("/");
+        if (parts.length !== 2 || !parts.every(isSafePart) || !parts[1].endsWith(".pdf")) {
+          throw new Error("Nombre de archivo no permitido.");
+        }
+        const { list } = await import("@vercel/blob");
+        const existing = await list({ prefix: pathname, limit: 5 });
+        if (existing.blobs.some((b) => b.pathname === pathname)) {
+          throw new Error(`«${parts[1]}» ya existe en la carpeta «${parts[0]}». Cámbiale el nombre al archivo y vuelve a subirlo.`);
+        }
+        return {
+          allowedContentTypes: [PDF_TYPE],
+          maximumSizeInBytes: MAX_NEWSLETTER_PDF_BYTES,
+          addRandomSuffix: false,
+        };
+      },
+      onUploadCompleted: async () => {},
+    });
+    return NextResponse.json(result);
+  } catch (error) {
+    console.error("Error preparando la subida de PDF de newsletter:", error);
+    const message = error instanceof Error ? error.message : "No se pudo preparar la subida del PDF.";
+    return NextResponse.json({ error: message }, { status: message === "No autorizado." ? 403 : 400 });
+  }
+}
+
 /** Sube una imagen a la carpeta de un newsletter. Nunca pisa una imagen que ya existe. */
 export async function POST(req: Request) {
+  // Los PDF llegan como una solicitud JSON (el permiso de subida directa); las imágenes, como formulario.
+  if ((req.headers.get("content-type") || "").includes("application/json")) return handlePdfUpload(req);
+
   const session = await requireAdminSession();
   if (!session) return NextResponse.json({ error: "No autorizado" }, { status: 403 });
   if (!process.env.BLOB_READ_WRITE_TOKEN) return NextResponse.json(NOT_CONFIGURED, { status: 501 });
@@ -71,7 +119,7 @@ export async function POST(req: Request) {
     }
     if (!ALLOWED_IMAGE_TYPES.includes(file.type)) {
       return NextResponse.json(
-        { error: `«${file.name}»: usa imágenes JPG, PNG o GIF (WebP y otros formatos no se ven bien en todos los correos).` },
+        { error: `«${file.name}»: usa imágenes JPG, PNG o GIF (WebP y otros formatos no se ven bien en todos los correos). Los PDF se suben aparte, sin pasar por aquí.` },
         { status: 400 }
       );
     }
@@ -104,7 +152,7 @@ export async function POST(req: Request) {
   }
 }
 
-/** Borra una imagen. Si el correo ya se envió con esa imagen, dejará de verse. */
+/** Borra una imagen o PDF. Si el correo ya se envió con ese archivo, dejará de verse o de abrirse. */
 export async function DELETE(req: Request) {
   const session = await requireAdminSession();
   if (!session) return NextResponse.json({ error: "No autorizado" }, { status: 403 });
@@ -115,19 +163,19 @@ export async function DELETE(req: Request) {
     const folder = String(body.folder ?? "");
     const name = String(body.name ?? "");
     if (!isSafePart(folder) || !isSafePart(name)) {
-      return NextResponse.json({ error: "Imagen no válida." }, { status: 400 });
+      return NextResponse.json({ error: "Archivo no válido." }, { status: 400 });
     }
 
     const pathname = `${NEWSLETTER_BLOB_PREFIX}${folder}/${name}`;
     const { list, del } = await import("@vercel/blob");
     const res = await list({ prefix: pathname, limit: 5 });
     const blob = res.blobs.find((b) => b.pathname === pathname);
-    if (!blob) return NextResponse.json({ error: "No encontré esa imagen." }, { status: 404 });
+    if (!blob) return NextResponse.json({ error: "No encontré ese archivo." }, { status: 404 });
 
     await del(blob.url);
     return NextResponse.json({ ok: true });
   } catch (error) {
     console.error("Error borrando imagen de newsletter:", error);
-    return NextResponse.json({ error: "No se pudo borrar la imagen." }, { status: 500 });
+    return NextResponse.json({ error: "No se pudo borrar el archivo." }, { status: 500 });
   }
 }
