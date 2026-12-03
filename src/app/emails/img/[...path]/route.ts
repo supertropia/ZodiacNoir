@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import { NEWSLETTER_BLOB_PREFIX, isSafePart } from "@/lib/newsletter-images";
 
-// Dirección pública de las imágenes de los newsletters:
+// Dirección pública de las imágenes y los PDF de los newsletters:
 //   https://zodiacnoirweb.com/emails/img/<carpeta>/<archivo>
 // Las imágenes se guardan en Vercel Blob; aquí se leen y se entregan bajo el dominio del sitio,
 // para que en los correos siempre aparezca zodiacnoirweb.com. Vercel las guarda en su caché,
@@ -14,6 +14,7 @@ const CONTENT_TYPES: Record<string, string> = {
   jpeg: "image/jpeg",
   png: "image/png",
   gif: "image/gif",
+  pdf: "application/pdf",
 };
 
 function notFound() {
