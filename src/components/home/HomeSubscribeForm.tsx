@@ -22,6 +22,7 @@ export function HomeSubscribeForm({
   variant?: "dark" | "light";
   signs?: { slug: string; name: string }[];
 }) {
+  const [name, setName] = useState("");
   const [email, setEmail] = useState("");
   const [sign, setSign] = useState("");
   const [state, setState] = useState<"idle" | "loading" | "success" | "error">("idle");
@@ -39,6 +40,7 @@ export function HomeSubscribeForm({
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
+          name,
           email,
           utm: attr?.utm ?? "",
           ref: attr?.ref ?? "",
@@ -46,13 +48,14 @@ export function HomeSubscribeForm({
         }),
       });
       const data = await res.json();
-      if (!res.ok) throw new Error(data.error || "No pudimos suscribirte.");
+      if (!res.ok) throw new Error(data.error || "No pude suscribirte.");
       setState("success");
       setMessage(
         data.gift
-          ? "Listo: ya estás en el newsletter. Revisa tu correo, ahí te enviamos tu adelanto."
+          ? "Listo: ya estás en el newsletter. Revisa tu correo, ahí te envié tu adelanto."
           : "Listo: ya estás en el newsletter. Revisa tu correo."
       );
+      setName("");
       setEmail("");
     } catch (err) {
       setState("error");
@@ -72,6 +75,21 @@ export function HomeSubscribeForm({
 
   return (
     <form onSubmit={onSubmit} className="w-full">
+      <label htmlFor={`${id}-nombre`} className="sr-only">
+        Tu nombre
+      </label>
+      <input
+        id={`${id}-nombre`}
+        type="text"
+        required
+        minLength={2}
+        maxLength={60}
+        autoComplete="given-name"
+        value={name}
+        onChange={(e) => setName(e.target.value)}
+        placeholder="tu nombre"
+        className={`focus-ring mb-3 w-full min-w-0 rounded-full px-5 py-3.5 font-ui text-[15px] ${inputClass}`}
+      />
       <div className="flex flex-col gap-3 sm:flex-row">
         {withSign && (
           <>
