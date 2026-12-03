@@ -1,4 +1,4 @@
-// Imágenes de los newsletters: reglas compartidas entre el panel, la API y la dirección pública.
+// Imágenes y PDF de los newsletters: reglas compartidas entre el panel, la API y la dirección pública.
 //
 // Dónde viven: en Vercel Blob, dentro de la carpeta "newsletter/<carpeta-del-newsletter>/<archivo>".
 // Cómo se ven desde afuera: https://zodiacnoirweb.com/emails/img/<carpeta-del-newsletter>/<archivo>
@@ -13,7 +13,16 @@ export const HEAVY_IMAGE_BYTES = 400 * 1024;
 
 /** Solo estos formatos: son los que todas las apps de correo muestran bien (nada de WebP ni SVG). */
 export const ALLOWED_IMAGE_TYPES = ["image/jpeg", "image/png", "image/gif"];
-export const ALLOWED_EXTENSIONS = ["jpg", "jpeg", "png", "gif"];
+export const ALLOWED_EXTENSIONS = ["jpg", "jpeg", "png", "gif", "pdf"];
+
+/** Los PDF (guías, regalos, material para descargar) también se guardan en la carpeta del newsletter. */
+export const PDF_TYPE = "application/pdf";
+/** Los PDF se suben directo desde el navegador a Vercel Blob, así que admiten más peso que las imágenes. */
+export const MAX_NEWSLETTER_PDF_BYTES = 50 * 1024 * 1024; // 50 MB
+
+export function isPdfName(name: string): boolean {
+  return name.toLowerCase().endsWith(".pdf");
+}
 
 /** Convierte cualquier texto en un nombre seguro: minúsculas, sin tildes, sin espacios ni símbolos. */
 export function slugify(input: string): string {
@@ -72,7 +81,7 @@ export function nextImageNumber(existingNames: string[]): number {
 
 /**
  * Nombre automático de cada imagen: fecha + número de orden + el nombre que ya tenía.
- * Ejemplo: "Luna llena.JPG" como imagen 2 del 15/12/2026 queda "2026-12-15-02-luna-llena.jpg".
+ * Ejemplo: "Luna llena.JPG" como archivo 2 del 15/12/2026 queda "2026-12-15-02-luna-llena.jpg".
  * Si el nombre original ya empezaba con una fecha o con un número, se los saca para no repetirlos.
  * Devuelve "" si el formato no sirve.
  */
@@ -85,7 +94,7 @@ export function buildImageName(date: string, number: number, original: string): 
     .replace(/^\d{4}-\d{2}-\d{2}-?/, "")
     .replace(/^\d{1,3}-/, "")
     .replace(/-+$/, "");
-  if (!base) base = "imagen";
+  if (!base) base = ext === "pdf" ? "archivo" : "imagen";
   const nn = String(number).padStart(2, "0");
   return cleanFileName(`${date}-${nn}-${base}.${ext}`);
 }
