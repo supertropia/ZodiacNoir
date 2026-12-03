@@ -1,12 +1,18 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useState, type ChangeEvent, type FormEvent } from "react";
+import { upload } from "@vercel/blob/client";
 import {
   HEAVY_IMAGE_BYTES,
+  MAX_NEWSLETTER_IMAGE_BYTES,
+  MAX_NEWSLETTER_PDF_BYTES,
+  NEWSLETTER_BLOB_PREFIX,
+  PDF_TYPE,
   buildFolderName,
   buildImageName,
   folderDate,
   isIsoDate,
+  isPdfName,
   nextImageNumber,
   type NewsletterImage,
 } from "@/lib/newsletter-images";
@@ -46,8 +52,8 @@ async function copyText(text: string): Promise<boolean> {
 type Group = { folder: string; images: NewsletterImage[]; latest: string };
 
 /**
- * Administrador de imágenes de los newsletters: cada newsletter tiene su carpeta, se suben varias imágenes juntas
- * y cada una muestra su enlace listo para copiar. Cada carpeta tiene un botón que copia la lista completa
+ * Administrador de imágenes y PDF de los newsletters: cada newsletter tiene su carpeta, se suben varios archivos juntos
+ * y cada uno muestra su enlace listo para copiar. Las imágenes pasan por la API; los PDF (más pesados) se suben directo a Vercel Blob. Cada carpeta tiene un botón que copia la lista completa
  * (nombre + enlace, en orden) para pasársela a quien arma el correo.
  */
 export function NewsletterImagesManager({ siteUrl }: { siteUrl: string }) {
@@ -127,7 +133,7 @@ export function NewsletterImagesManager({ siteUrl }: { siteUrl: string }) {
       return;
     }
     if (files.length === 0) {
-      setError("Elige al menos una imagen.");
+      setError("Elige al menos un archivo.");
       return;
     }
     setUploading(true);
@@ -137,14 +143,24 @@ export function NewsletterImagesManager({ siteUrl }: { siteUrl: string }) {
     let ok = 0;
     for (const { file, name } of plan) {
       try {
-        if (!name) throw new Error(`«${file.name}»: usa imágenes JPG, PNG o GIF.`);
-        const formData = new FormData();
-        formData.append("folder", targetFolder);
-        formData.append("name", name);
-        formData.append("file", file);
-        const res = await fetch("/api/admin/newsletter-images", { method: "POST", body: formData });
-        const data = await res.json().catch(() => ({}));
-        if (!res.ok) throw new Error(data?.error || `No se pudo subir «${file.name}».`);
+        if (!name) throw new Error(`«${file.name}»: usa imágenes JPG, PNG o GIF, o archivos PDF.`);
+        if (isPdfName(name)) {
+          if (file.size > MAX_NEWSLETTER_PDF_BYTES) throw new Error(`«${file.name}» supera los 50 MB.`);
+          await upload(`${NEWSLETTER_BLOB_PREFIX}${targetFolder}/${name}`, file, {
+            access: "public",
+            handleUploadUrl: "/api/admin/newsletter-images",
+            contentType: PDF_TYPE,
+          });
+        } else {
+          if (file.size > MAX_NEWSLETTER_IMAGE_BYTES) throw new Error(`«${file.name}» supera los 5 MB.`);
+          const formData = new FormData();
+          formData.append("folder", targetFolder);
+          formData.append("name", name);
+          formData.append("file", file);
+          const res = await fetch("/api/admin/newsletter-images", { method: "POST", body: formData });
+          const data = await res.json().catch(() => ({}));
+          if (!res.ok) throw new Error(data?.error || `No se pudo subir «${file.name}».`);
+        }
         ok += 1;
       } catch (err) {
         problems.push(err instanceof Error ? err.message : `No se pudo subir «${file.name}».`);
@@ -152,7 +168,7 @@ export function NewsletterImagesManager({ siteUrl }: { siteUrl: string }) {
     }
     setUploading(false);
     if (ok > 0) {
-      setNotice(`Listo: ${ok} ${ok === 1 ? "imagen subida" : "imágenes subidas"} a la carpeta «${targetFolder}».`);
+      setNotice(`Listo: ${ok} ${ok === 1 ? "archivo subido" : "archivos subidos"} a la carpeta «${targetFolder}».`);
       setFiles([]);
       setTarget(targetFolder);
       const input = document.getElementById("newsletter-images-input") as HTMLInputElement | null;
@@ -170,7 +186,7 @@ export function NewsletterImagesManager({ siteUrl }: { siteUrl: string }) {
 
   const onCopyList = async (g: Group) => {
     const lines = [
-      `Imágenes del newsletter «${g.folder}»`,
+      `Archivos del newsletter «${g.folder}» (imágenes y PDF)`,
       "Usa estos enlaces tal cual, sin cambiarles nada. Van en orden:",
       "",
       ...g.images.flatMap((img, i) => [`${i + 1}. ${img.name}`, fullUrl(img), ""]),
@@ -184,7 +200,7 @@ export function NewsletterImagesManager({ siteUrl }: { siteUrl: string }) {
     const key = `${img.folder}/${img.name}`;
     if (deleting) return;
     const sure = window.confirm(
-      `¿Borrar «${img.name}»?\n\nSi ese newsletter ya se envió, la imagen dejará de verse en los correos que ya llegaron.`
+      `¿Borrar «${img.name}»?\n\nSi ese newsletter ya se envió, el archivo dejará de verse o de abrirse en los correos que ya llegaron.`
     );
     if (!sure) return;
     setDeleting(key);
@@ -209,7 +225,7 @@ export function NewsletterImagesManager({ siteUrl }: { siteUrl: string }) {
   return (
     <div className="space-y-8">
       <form onSubmit={onUpload} className="space-y-4 rounded-xl border border-gold/25 bg-noir-surface/40 p-5">
-        <h2 className="font-display text-xl text-gold-pale">Subir imágenes</h2>
+        <h2 className="font-display text-xl text-gold-pale">Subir imágenes y PDF</h2>
 
         <div>
           <label htmlFor="newsletter-target" className={labelClass}>
@@ -251,25 +267,25 @@ export function NewsletterImagesManager({ siteUrl }: { siteUrl: string }) {
 
         <p className="font-ui text-xs text-gold-dim">
           Carpeta: <strong className="text-gold-pale">{targetFolder || "(elige una fecha)"}</strong>. Tú no escribes ningún nombre: cada
-          imagen se renombra sola con la fecha, un número de orden y el nombre que ya tenía.
+          archivo se renombra solo con la fecha, un número de orden y el nombre que ya tenía.
         </p>
 
         <div>
           <label htmlFor="newsletter-images-input" className={labelClass}>
-            Imágenes (puedes elegir varias a la vez)
+            Imágenes y PDF (puedes elegir varios a la vez)
           </label>
           <input
             id="newsletter-images-input"
             type="file"
             multiple
-            accept="image/jpeg,image/png,image/gif"
+            accept="image/jpeg,image/png,image/gif,application/pdf,.pdf"
             onChange={onPick}
             className="block w-full font-ui text-sm text-gold-pale file:mr-3 file:cursor-pointer file:rounded-lg file:border file:border-gold/40 file:bg-transparent file:px-3 file:py-2 file:font-ui file:text-xs file:uppercase file:tracking-wide file:text-gold hover:file:bg-gold/10"
           />
           <p className="mt-1.5 font-ui text-xs text-gold-dim">
-            Formatos JPG, PNG o GIF, hasta 5 MB cada una. Lo ideal: unos 600 a 1200 px de ancho y menos de 300 KB. El número de
-            orden sigue el orden en que aparecen abajo; si quieres otro orden, elígelas en ese orden. Si una imagen se llama «cabecera»
-            o «luna-llena» en tu computadora, ese nombre queda dentro del nuevo.
+            Imágenes JPG, PNG o GIF, hasta 5 MB cada una (lo ideal: unos 600 a 1200 px de ancho y menos de 300 KB). También PDF,
+            hasta 50 MB cada uno. El número de orden sigue el orden en que aparecen abajo; si quieres otro orden, elígelos en ese
+            orden. Si un archivo se llama «cabecera» o «guia-luna-llena» en tu computadora, ese nombre queda dentro del nuevo.
           </p>
           {plan.length > 0 && (
             <div className="mt-3 rounded-lg border border-gold/20 bg-noir-bg/40 p-3">
@@ -279,7 +295,7 @@ export function NewsletterImagesManager({ siteUrl }: { siteUrl: string }) {
                   <li key={file.name + file.size} className="break-all">
                     <span className="text-gold-dim">{file.name} →</span> <strong>{name || "formato no válido"}</strong>{" "}
                     <span className="text-gold-dim">({formatSize(file.size)})</span>
-                    {file.size > HEAVY_IMAGE_BYTES && <span className="text-gold-bright"> — pesada para un correo</span>}
+                    {!isPdfName(name) && file.size > HEAVY_IMAGE_BYTES && <span className="text-gold-bright"> — pesada para un correo</span>}
                   </li>
                 ))}
               </ul>
@@ -292,7 +308,7 @@ export function NewsletterImagesManager({ siteUrl }: { siteUrl: string }) {
           disabled={uploading}
           className="focus-ring rounded-full bg-gold px-6 py-2.5 font-ui text-xs font-medium uppercase tracking-wide text-noir-bg transition hover:bg-gold-bright disabled:opacity-50"
         >
-          {uploading ? "Subiendo…" : "Subir imágenes"}
+          {uploading ? "Subiendo…" : "Subir archivos"}
         </button>
       </form>
 
@@ -312,7 +328,7 @@ export function NewsletterImagesManager({ siteUrl }: { siteUrl: string }) {
         {loading ? (
           <p className="font-ui text-sm text-gold-dim">Cargando…</p>
         ) : groups.length === 0 ? (
-          <p className="font-ui text-sm text-gold-dim">Todavía no subiste imágenes. Cuando subas la primera, aparecerá aquí.</p>
+          <p className="font-ui text-sm text-gold-dim">Todavía no subiste archivos. Cuando subas el primero, aparecerá aquí.</p>
         ) : (
           groups.map((g) => (
             <section key={g.folder} aria-label={`Carpeta ${g.folder}`} className="rounded-xl border border-gold/25 bg-noir-surface/40 p-5">
@@ -320,7 +336,7 @@ export function NewsletterImagesManager({ siteUrl }: { siteUrl: string }) {
                 <div>
                   <h3 className="font-display text-lg text-gold-pale">📁 {g.folder}</h3>
                   <p className="font-ui text-xs text-gold-dim">
-                    {g.images.length} {g.images.length === 1 ? "imagen" : "imágenes"}
+                    {g.images.length} {g.images.length === 1 ? "archivo" : "archivos"}
                   </p>
                 </div>
                 <button type="button" onClick={() => onCopyList(g)} className={smallBtn}>
@@ -337,11 +353,18 @@ export function NewsletterImagesManager({ siteUrl }: { siteUrl: string }) {
                         href={img.path}
                         target="_blank"
                         rel="noopener noreferrer"
-                        className="h-20 w-20 shrink-0 overflow-hidden rounded-md border border-gold/20 bg-noir-surface"
+                        className="flex h-20 w-20 shrink-0 items-center justify-center overflow-hidden rounded-md border border-gold/20 bg-noir-surface"
                         aria-label={`Abrir ${img.name} en una pestaña nueva`}
                       >
-                        {/* eslint-disable-next-line @next/next/no-img-element */}
-                        <img src={img.path} alt={img.name} loading="lazy" className="h-full w-full object-cover" />
+                        {isPdfName(img.name) ? (
+                          <span className="text-center font-ui text-xs font-medium uppercase tracking-wide text-gold">
+                            <span aria-hidden="true" className="block text-2xl">📄</span>
+                            PDF
+                          </span>
+                        ) : (
+                          // eslint-disable-next-line @next/next/no-img-element
+                          <img src={img.path} alt={img.name} loading="lazy" className="h-full w-full object-cover" />
+                        )}
                       </a>
                       <div className="min-w-0 flex-1">
                         <p className="truncate font-ui text-sm font-medium text-gold-pale" title={img.name}>
@@ -349,7 +372,7 @@ export function NewsletterImagesManager({ siteUrl }: { siteUrl: string }) {
                         </p>
                         <p className="font-ui text-xs text-gold-dim">
                           {formatSize(img.size)}
-                          {img.size > HEAVY_IMAGE_BYTES && <span className="text-gold-bright"> · pesada</span>}
+                          {!isPdfName(img.name) && img.size > HEAVY_IMAGE_BYTES && <span className="text-gold-bright"> · pesada</span>}
                         </p>
                         <div className="mt-2 flex flex-wrap gap-2">
                           <button type="button" onClick={() => onCopyLink(img)} className={smallBtn}>
