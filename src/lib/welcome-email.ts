@@ -50,11 +50,13 @@ export function buildWelcomeEmail(opts: {
   const name = opts.name ? opts.name.trim() : "";
   const gift = opts.gift ?? null;
   const baja = unsubscribeUrl(opts.token);
+  // Banner: se sube desde el panel (Newsletter → Imágenes y PDF), carpeta 2026-12-03-bienvenida.
+  const bannerUrl = `${site}/emails/img/2026-12-03-bienvenida/2026-12-03-01-banner-bienvenida.jpg`;
 
   const subject = gift ? `Tu adelanto de ${gift.signName} y tu bienvenida a Zodiac Noir` : "Qué bueno tenerte aquí";
 
   const greeting = name ? `Bienvenida, ${escapeHtml(name)} ` : "Bienvenida ";
-  const heart = `<span style="color:#D9694A">&#9829;</span>`;
+  const heart = `<span style="color:#D9694A;font-size:20px;vertical-align:middle">&#9829;</span>`;
 
   const giftBlock = gift
     ? `
@@ -101,6 +103,10 @@ export function buildWelcomeEmail(opts: {
         <tr><td style="background:#1B2A4A;padding:30px 24px 26px;text-align:center">
           <a href="${site}" style="font-family:Arial,Helvetica,sans-serif;font-size:22px;font-weight:bold;letter-spacing:7px;color:#F6EFE4;text-decoration:none">ZODIAC <span style="color:#E5A93C">NOIR</span></a>
           <div style="font-family:Arial,Helvetica,sans-serif;font-size:11px;letter-spacing:3px;color:#E5A93C;margin-top:10px">EL CIELO COMO ESPEJO</div>
+        </td></tr>
+
+        <tr><td style="padding:0;line-height:0;font-size:0;background:#1B2A4A">
+          <img src="${bannerUrl}" width="600" alt="Una secuencia de eclipse solar sobre las montañas al atardecer" style="display:block;width:100%;max-width:600px;height:auto;border:0">
         </td></tr>
 
         <tr><td style="padding:44px 32px 8px;font-family:Arial,Helvetica,sans-serif;text-align:center">
@@ -181,13 +187,13 @@ ${giftBlock}
         </td></tr>
 
         <tr><td style="padding:46px 32px 6px;font-family:Arial,Helvetica,sans-serif">
-          <h2 style="margin:0 0 26px;font-size:24px;line-height:1.3;color:#1B2A4A;text-align:center">Quiero conocerte</h2>
-          <p style="margin:0 0 24px;font-size:17px;line-height:1.85;color:#1B2A4A">Quiero que este sea un lugar donde te sientas en casa y parte de algo, y no solo alguien que mira desde afuera.</p>
-          <p style="margin:0 0 24px;font-size:17px;line-height:1.85;color:#1B2A4A">Si algún día te nace escribirme, me encantaría saber de ti: qué te acercó a la astrología, cómo llegaste a Zodiac Noir, qué signo te acompaña o qué te gustaría que explore en los próximos correos.</p>
-          <p style="margin:0 0 28px;font-size:17px;line-height:1.85;color:#1B2A4A">También puedes escribirme solo para saludar. Cada mensaje lo leo yo, con mucho cariño.</p>
+          <h2 style="margin:0 0 26px;font-size:24px;line-height:1.3;color:#1B2A4A;text-align:center">Cuéntame de ti</h2>
+          <p style="margin:0 0 24px;font-size:17px;line-height:1.85;color:#1B2A4A">Me gustaría que este fuera un lugar donde te sientas en casa, y no solo alguien que mira desde afuera.</p>
+          <p style="margin:0 0 24px;font-size:17px;line-height:1.85;color:#1B2A4A">Cuando quieras, y solo si te nace, cuéntame un poco de ti: qué te acercó a la astrología, cómo llegaste a Zodiac Noir o qué te gustaría que exploremos en los próximos correos. Y si prefieres, escríbeme solo para saludar.</p>
+          <p style="margin:0 0 28px;font-size:17px;line-height:1.85;color:#1B2A4A">No hay respuestas correctas ni apuro. Cada mensaje lo leo yo, con mucho cariño.</p>
           <table role="presentation" cellpadding="0" cellspacing="0" align="center"><tr>
             <td align="center" style="background:#D9694A;border-radius:999px">
-              <a href="mailto:${CONTACT_EMAIL}?subject=Hola%20desde%20el%20newsletter" style="display:inline-block;padding:15px 32px;font-family:Arial,Helvetica,sans-serif;font-size:14px;font-weight:bold;letter-spacing:1px;color:#101A33;text-decoration:none;text-transform:uppercase">Escríbeme cuando quieras</a>
+              <a href="mailto:${CONTACT_EMAIL}?subject=Hola%20desde%20el%20newsletter" style="display:inline-block;padding:15px 32px;font-family:Arial,Helvetica,sans-serif;font-size:14px;font-weight:bold;letter-spacing:1px;color:#101A33;text-decoration:none;text-transform:uppercase">Cuéntame de ti</a>
             </td>
           </tr></table>
         </td></tr>
@@ -241,10 +247,10 @@ Si te hace ilusión recibirla, cuéntame tu fecha, tu hora y tu ciudad de nacimi
 Y si lo que buscas es una interpretación profunda y personalizada, con mucho gusto la hago. Puedes pedir tu carta natal o tu revolución solar desde el formulario: ${site}/lecturas
 Te invito a pasar por el canal y acompañarme en cada tránsito: ${YOUTUBE_URL}
 
-QUIERO CONOCERTE
-Quiero que este sea un lugar donde te sientas en casa y parte de algo, y no solo alguien que mira desde afuera.
-Si algún día te nace escribirme, me encantaría saber de ti: qué te acercó a la astrología, cómo llegaste a Zodiac Noir, qué signo te acompaña o qué te gustaría que explore en los próximos correos.
-También puedes escribirme solo para saludar. Cada mensaje lo leo yo, con mucho cariño: ${CONTACT_EMAIL}
+CUÉNTAME DE TI
+Me gustaría que este fuera un lugar donde te sientas en casa, y no solo alguien que mira desde afuera.
+Cuando quieras, y solo si te nace, cuéntame un poco de ti: qué te acercó a la astrología, cómo llegaste a Zodiac Noir o qué te gustaría que exploremos en los próximos correos. Y si prefieres, escríbeme solo para saludar.
+No hay respuestas correctas ni apuro. Cada mensaje lo leo yo, con mucho cariño: ${CONTACT_EMAIL}
 
 Gracias por estar aquí.
 Un abrazo grande,
