@@ -11,14 +11,9 @@ import { isResendConfigured, syncContactToResend } from "@/lib/resend-contacts";
 import { classifyTraffic } from "@/lib/traffic-sources";
 import { guiaMuestraUrl } from "@/lib/guia-muestra";
 import { getSign } from "@/data/signs";
+import { buildWelcomeEmail, cleanSubscriberName } from "@/lib/welcome-email";
 
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-
-const WELCOME_TEXT = `Gracias por sumarte al boletín de Zodiac Noir.
-
-Vas a recibir las próximas lunaciones, eclipses y aspectos planetarios antes que nadie.
-
-Puedes darte de baja cuando quieras desde el enlace que aparece al final de cada correo.`;
 
 /**
  * Averigua de dónde viene la suscripción. Primero mira la fuente de la visita que envía el formulario
@@ -52,7 +47,8 @@ function detectSource(req: Request, body: { utm?: unknown; ref?: unknown }): str
 export async function POST(req: Request) {
   try {
     const body = await req.json();
-    const { email } = body as { email?: unknown };
+    const { email, name: rawName } = body as { email?: unknown; name?: unknown };
+    const name = cleanSubscriberName(rawName);
 
     if (typeof email !== "string" || !EMAIL_RE.test(email)) {
       return NextResponse.json({ error: "Ingresa un email válido." }, { status: 400 });
@@ -64,8 +60,8 @@ export async function POST(req: Request) {
     // Si alguien que se había dado de baja vuelve a suscribirse, se reactiva (unsubscribedAt vuelve a vacío).
     const subscriber = await prisma.subscriber.upsert({
       where: { email },
-      update: { unsubscribedAt: null },
-      create: { email, source: detectSource(req, body) },
+      update: { unsubscribedAt: null, ...(name ? { name } : {}) },
+      create: { email, name, source: detectSource(req, body) },
     });
 
     // El contacto también queda en Resend (para los envíos desde su panel). Si falla, la suscripción igual se guarda.
@@ -79,21 +75,40 @@ export async function POST(req: Request) {
     const sampleUrl = sign ? await guiaMuestraUrl(sign.slug) : null;
     const giftText =
       sign && sampleUrl
-        ? `Aquí tienes el adelanto de ${sign.name} de la Guía Astrológica 2027, como te prometimos:\n\n${sampleUrl}\n\nEs una muestra de las primeras páginas. Si te gusta, la guía completa tiene 311 páginas con el año explicado signo por signo y mes a mes: https://zodiacnoirweb.com/tienda`
+        ? `Aquí tienes el adelanto de ${sign.name} de la Guía Astrológica 2027, como te prometí:\n\n${sampleUrl}\n\nEs una muestra de las primeras páginas. Si te gusta, la guía completa tiene 311 páginas con el año explicado signo por signo y mes a mes: https://zodiacnoirweb.com/tienda`
         : null;
 
-    // Correo de bienvenida para suscripciones nuevas o reactivadas, y el adelanto para quien lo pidió (requiere RESEND_API_KEY).
+    // Correo de bienvenida para suscripciones nuevas o reactivadas (con el adelanto adentro si lo pidió) y, para quien
+    // ya estaba suscrito y pide el adelanto, un correo corto solo con el regalo (requiere RESEND_API_KEY).
     if (process.env.RESEND_API_KEY && (!wasActive || giftText)) {
       try {
-        const text = giftText ? (wasActive ? giftText : `${WELCOME_TEXT}\n\n${giftText}`) : WELCOME_TEXT;
+        const token = subscriber.unsubscribeToken;
+        let subject: string;
+        let html: string;
+        let text: string;
+        if (!wasActive) {
+          const welcome = buildWelcomeEmail({
+            name: subscriber.name,
+            token,
+            gift: sign && sampleUrl ? { signName: sign.name, url: sampleUrl } : null,
+          });
+          subject = welcome.subject;
+          html = welcome.html;
+          text = welcome.text;
+        } else {
+          const giftOnly = giftText ?? "";
+          subject = `Tu adelanto de ${sign?.name ?? ""} · Guía Astrológica 2027`;
+          html = buildNewsletterHtml(textToEmailHtml(giftOnly), token);
+          text = textToPlain(giftOnly, token);
+        }
         const { Resend } = await import("resend");
         const resend = new Resend(process.env.RESEND_API_KEY);
         await resend.emails.send({
           from: process.env.NEWSLETTER_FROM || "Zodiac Noir <onboarding@resend.dev>",
           to: email,
-          subject: giftText && sign ? `Tu adelanto de ${sign.name} · Guía Astrológica 2027` : "Bienvenido/a a Zodiac Noir",
-          html: buildNewsletterHtml(textToEmailHtml(text), subscriber.unsubscribeToken),
-          text: textToPlain(text, subscriber.unsubscribeToken),
+          subject,
+          html,
+          text,
           headers: {
             "List-Unsubscribe": `<${oneClickUnsubscribeUrl(subscriber.unsubscribeToken)}>, <${unsubscribeUrl(subscriber.unsubscribeToken)}>`,
             "List-Unsubscribe-Post": "List-Unsubscribe=One-Click",
@@ -108,6 +123,6 @@ export async function POST(req: Request) {
     return NextResponse.json({ ok: true, gift: Boolean(giftText), subscriber: { email: subscriber.email } });
   } catch (error) {
     console.error("Error en /api/newsletter/subscribe:", error);
-    return NextResponse.json({ error: "No pudimos procesar la suscripción." }, { status: 500 });
+    return NextResponse.json({ error: "No pude procesar tu suscripción. Inténtalo de nuevo." }, { status: 500 });
   }
 }
