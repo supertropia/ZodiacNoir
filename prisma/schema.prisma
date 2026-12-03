@@ -65,6 +65,8 @@ model VerificationToken {
 model Subscriber {
   id               String    @id @default(cuid())
   email            String    @unique
+  // Nombre que escribió al suscribirse (para el saludo del correo de bienvenida). Vacío en los suscriptores anteriores.
+  name             String?
   confirmed        Boolean   @default(false)
   unsubscribeToken String    @unique @default(cuid())
   createdAt        DateTime  @default(now())
