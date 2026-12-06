@@ -10,7 +10,7 @@ import { htmlToPlain, looksLikeHtml } from "@/lib/html-text";
 import { StoreViewTracker } from "@/components/store/StoreViewTracker";
 import { DescriptionCards } from "@/components/store/DescriptionCards";
 import { RelatedProducts } from "@/components/store/RelatedProducts";
-import { VideoThumb } from "@/components/store/VideoThumb";
+import { MediaGallery, type GallerySlide } from "@/components/store/MediaGallery";
 import { splitDescription } from "@/lib/description-cards";
 import type { RelatedItem } from "@/lib/related-products";
 import type { ProductViewModel } from "@/lib/store-products";
@@ -210,32 +210,36 @@ function DescriptionSection({
   );
 }
 
-/** Portada y, si el producto tiene video, su miniatura al lado (en el celular queda debajo de la portada). */
+/**
+ * Galería de la ficha: la portada, el video de presentación (si hay) y las capturas de adentro, todo en un mismo carrusel
+ * con miniaturas. Se vuelve a armar (y vuelve a la primera imagen) cuando cambia la portada o el video, por ejemplo al elegir otro diseño.
+ */
 function MediaColumn({
   cover,
+  alt,
+  gallery,
   videoUrl,
   videoTitle,
-  videoHeading,
+  onCoverLoad,
 }: {
-  cover: ReactNode;
+  cover: string | null | undefined;
+  alt: string;
+  gallery: string[];
   videoUrl: string | null;
   videoTitle: string;
-  videoHeading: string;
+  onCoverLoad?: () => void;
 }) {
-  return (
-    <div className="grid items-start gap-5">
-      {cover}
-      {videoUrl && (
-        <VideoThumb
-          key={videoUrl}
-          src={videoUrl}
-          title={videoTitle}
-          heading={videoHeading}
-          className="mx-auto max-w-sm lg:mx-0"
-        />
-      )}
-    </div>
-  );
+  const slides = useMemo<GallerySlide[]>(() => {
+    const list: GallerySlide[] = [];
+    if (cover) list.push({ type: "image", src: cover, alt });
+    if (videoUrl) list.push({ type: "video", src: videoUrl, title: videoTitle });
+    gallery
+      .filter((src) => src !== cover)
+      .forEach((src, i) => list.push({ type: "image", src, alt: `${videoTitle}: imagen ${i + 1}` }));
+    return list;
+  }, [cover, alt, gallery, videoUrl, videoTitle]);
+
+  return <MediaGallery key={`${cover ?? ""}|${videoUrl ?? ""}`} slides={slides} onFirstImageLoad={onCoverLoad} />;
 }
 
 // Precio corto de un diseño para su tarjeta de selección.
@@ -456,9 +460,20 @@ function BuyPanel({
                           ) : (
                             <p className="font-ui text-lg font-medium text-gold-pale">{formatUsdAmount(product.priceUsd!)}</p>
                           )}
-                          <p className="mt-0.5 font-ui text-[11px] leading-snug text-gold-dim">
-                            {shownArs ? `≈ ${formatArsAmount(shownArs)} con Mercado Pago. ${FX_NOTE}` : FX_NOTE}
-                          </p>
+                          {shownArs && (
+                            <p className="mt-0.5 font-ui text-[11px] leading-snug text-gold-dim">
+                              ≈ {formatArsAmount(shownArs)} con Mercado Pago
+                            </p>
+                          )}
+                          <details className="mt-1.5 font-ui text-[11px] leading-snug text-gold-dim">
+                            <summary className="cursor-pointer">Cómo se calcula el precio</summary>
+                            <p className="mt-1">{FX_NOTE}</p>
+                            {(memberPct > 0 || campaignPct > 0) && (
+                              <p className="mt-1">
+                                Los descuentos valen solo para el PDF descargable de esta tienda (no para Amazon) y se calculan sobre el precio de lista; en pesos, al dólar del día.
+                              </p>
+                            )}
+                          </details>
                           {showMemberHint && (
                             <p className="mt-2 rounded-lg border border-sky-400/30 bg-sky-500/10 px-2.5 py-2 font-ui text-[11px] leading-snug text-sky-300">
                               Miembros pagan {formatUsdAmount(memberUsd!)} ({combineDiscountPct(campaignPct, memberPct)}% de descuento en total).{" "}
@@ -479,11 +494,6 @@ function BuyPanel({
                                   para ver tu descuento.
                                 </>
                               )}
-                            </p>
-                          )}
-                          {(memberPct > 0 || campaignPct > 0) && (
-                            <p className="mt-1.5 font-ui text-[10px] leading-snug text-gold-dim">
-                              Los descuentos valen solo para el PDF descargable de esta tienda (no para Amazon) y se calculan sobre el precio de lista; en pesos, al dólar del día.
                             </p>
                           )}
                         </div>
@@ -616,168 +626,6 @@ function BuyPanel({
             )}
           </div>
     </>
-  );
-}
-
-/**
- * «Un vistazo por dentro»: capturas en carrusel y visor ampliado. Cada uso tiene su propio visor,
- * así cada diseño muestra sus capturas por separado.
- */
-function GallerySection({
-  images,
-  title,
-  Heading,
-  heading = "Un vistazo por dentro",
-  compact = false,
-}: {
-  images: string[];
-  title: string;
-  Heading: "h2" | "h3" | "h4";
-  heading?: string;
-  // compact: versión para la columna derecha de la ficha (más angosta, dos imágenes a la vista).
-  compact?: boolean;
-}) {
-  const [lightboxIndex, setLightboxIndex] = useState<number | null>(null);
-  const touchStartRef = useRef<{ x: number; y: number } | null>(null);
-  const gallery = images;
-  const galleryCount = images.length;
-
-  const closeLightbox = useCallback(() => setLightboxIndex(null), []);
-  const showPrev = useCallback(
-    () => setLightboxIndex((i) => (i === null || galleryCount === 0 ? null : (i - 1 + galleryCount) % galleryCount)),
-    [galleryCount]
-  );
-  const showNext = useCallback(
-    () => setLightboxIndex((i) => (i === null || galleryCount === 0 ? null : (i + 1) % galleryCount)),
-    [galleryCount]
-  );
-
-  // Visor abierto: flechas del teclado y Escape, y la página de atrás no se desplaza.
-  const lightboxOpen = lightboxIndex !== null;
-  useEffect(() => {
-    if (!lightboxOpen) return;
-    const onKeyDown = (e: KeyboardEvent) => {
-      if (e.key === "Escape") closeLightbox();
-      if (e.key === "ArrowLeft") showPrev();
-      if (e.key === "ArrowRight") showNext();
-    };
-    window.addEventListener("keydown", onKeyDown);
-    const previousOverflow = document.body.style.overflow;
-    document.body.style.overflow = "hidden";
-    return () => {
-      window.removeEventListener("keydown", onKeyDown);
-      document.body.style.overflow = previousOverflow;
-    };
-  }, [lightboxOpen, closeLightbox, showPrev, showNext]);
-
-  // Deslizar con el dedo: solo cuenta si el movimiento es claramente horizontal
-  // (así no se confunde con bajar o subir la página ni con un toque suelto).
-  const onTouchStart = (e: React.TouchEvent) => {
-    const t = e.touches[0];
-    touchStartRef.current = { x: t.clientX, y: t.clientY };
-  };
-  const onTouchEnd = (e: React.TouchEvent) => {
-    const start = touchStartRef.current;
-    touchStartRef.current = null;
-    if (!start || galleryCount < 2) return;
-    const t = e.changedTouches[0];
-    const dx = t.clientX - start.x;
-    const dy = t.clientY - start.y;
-    if (Math.abs(dx) > 45 && Math.abs(dx) > Math.abs(dy) * 1.3) {
-      if (dx > 0) showPrev();
-      else showNext();
-    }
-  };
-
-  if (galleryCount === 0) return null;
-
-  return (
-    <section className={compact ? "mt-7 border-t border-gold/20 pt-6" : SECTION_CLASS}>
-      <Heading className={compact ? "mb-4 font-display text-lg text-gold-pale" : SECTION_TITLE_CLASS}>{heading}</Heading>
-      <Carousel
-        itemCount={galleryCount}
-        itemClassName={compact ? "w-[48%]" : "w-[55%] sm:w-1/3 lg:w-1/4"}
-        renderItem={(i) => (
-          <button
-            type="button"
-            onClick={() => setLightboxIndex(i)}
-            className="focus-ring block aspect-[3/4] w-full overflow-hidden rounded-lg border border-gold/25 transition hover:scale-[1.03]"
-            aria-label={`Ampliar la página ${i + 1} de ${galleryCount}`}
-          >
-            <img
-              src={gallery[i]}
-              alt={`Imagen ${i + 1} de ${title}`}
-              loading="lazy"
-              className="h-full w-full object-cover"
-            />
-          </button>
-        )}
-      />
-      {/* Visor de las capturas del interior: flechas pegadas a la imagen y deslizar con el dedo */}
-      {lightboxIndex !== null && galleryCount > 0 && (
-        <div
-          role="dialog"
-          aria-modal="true"
-          aria-label="Imagen ampliada"
-          className="fixed inset-0 z-50 flex items-center justify-center bg-noir-bg/95 p-3 pb-16 sm:p-16"
-          style={{ touchAction: "pan-y" }}
-          onClick={closeLightbox}
-          onTouchStart={onTouchStart}
-          onTouchEnd={onTouchEnd}
-        >
-          <button
-            type="button"
-            onClick={closeLightbox}
-            aria-label="Cerrar"
-            className="focus-ring absolute right-3 top-3 z-10 flex h-11 w-11 items-center justify-center rounded-full border border-gold bg-noir-bg text-xl text-gold-pale shadow hover:bg-gold hover:text-noir-bg sm:right-6 sm:top-6"
-          >
-            ✕
-          </button>
-
-          <div
-            className="relative flex max-h-full max-w-full items-center justify-center"
-            onClick={(e) => e.stopPropagation()}
-          >
-            <img
-              src={gallery[lightboxIndex]}
-              alt={`Imagen ${lightboxIndex + 1} de ${title}`}
-              draggable={false}
-              className="max-h-[78vh] max-w-full select-none rounded-lg object-contain shadow-[0_0_60px_rgba(0,0,0,0.45)]"
-            />
-
-            {galleryCount > 1 && (
-              <>
-                <button
-                  type="button"
-                  onClick={showPrev}
-                  aria-label="Página anterior"
-                  className="focus-ring absolute left-2 top-1/2 flex h-11 w-11 -translate-y-1/2 items-center justify-center rounded-full bg-gold text-2xl leading-none text-noir-bg shadow-lg transition hover:bg-gold-bright sm:-left-14 sm:h-12 sm:w-12"
-                >
-                  ‹
-                </button>
-                <button
-                  type="button"
-                  onClick={showNext}
-                  aria-label="Página siguiente"
-                  className="focus-ring absolute right-2 top-1/2 flex h-11 w-11 -translate-y-1/2 items-center justify-center rounded-full bg-gold text-2xl leading-none text-noir-bg shadow-lg transition hover:bg-gold-bright sm:-right-14 sm:h-12 sm:w-12"
-                >
-                  ›
-                </button>
-              </>
-            )}
-          </div>
-
-          {galleryCount > 1 && (
-            <div className="pointer-events-none absolute bottom-4 left-1/2 flex -translate-x-1/2 flex-col items-center gap-1.5">
-              <span className="rounded-full border border-gold/50 bg-noir-bg px-3 py-1 font-ui text-xs text-gold-pale">
-                {lightboxIndex + 1} / {galleryCount}
-              </span>
-              <span className="font-ui text-[11px] text-gold-dim sm:hidden">Desliza para ver más páginas</span>
-            </div>
-          )}
-        </div>
-      )}
-    </section>
   );
 }
 
@@ -1035,30 +883,26 @@ function SingleProduct({ product, titleAs = "h2", shareUrl, pageHref, onClose, o
 
       <div className={`grid gap-8 sm:gap-10 lg:grid-cols-[1.25fr_1fr]`}>
         <MediaColumn
+          cover={heroSrc}
+          alt={coverAlt}
+          gallery={product.galleryImages}
           videoUrl={product.videoUrl}
           videoTitle={product.title}
-          videoHeading="Mira la presentación"
-          cover={
-            <div className="mx-auto w-full max-w-sm self-start overflow-hidden rounded-xl border border-gold/20 bg-noir-surface2 shadow-[0_18px_40px_-20px_rgba(38,24,63,0.45)] sm:max-w-md lg:max-w-none">
-              {heroSrc ? (
-                <img src={heroSrc} alt={coverAlt} onLoad={onHeroLoad} className="block h-auto w-full" />
-              ) : (
-                <div className="flex aspect-[4/5] items-center justify-center font-display text-6xl text-gold/50" aria-hidden="true" />
-              )}
-            </div>
-          }
+          onCoverLoad={onHeroLoad}
         />
 
         <div ref={detailRef} className="scroll-mt-36 sm:scroll-mt-24">
           <Title className="font-display text-2xl leading-tight text-gold-pale sm:text-3xl">{product.title}</Title>
 
+          <BuyPanel product={product} variant="tight" />
+
+          {product.hasSample && (
+            <div id="muestra" className="scroll-mt-28">
+              <SampleRequestForm slug={product.slug} title={product.title} />
+            </div>
+          )}
+
           <DescriptionIntro description={product.description} parts={parts} />
-
-          <BuyPanel product={product} />
-
-          {product.hasSample && <SampleRequestForm slug={product.slug} title={product.title} />}
-
-          <GallerySection images={product.galleryImages} title={product.title} Heading={SectionTag} compact />
           {product.contentHighlights.length > 0 && <ReceiveButton />}
         </div>
       </div>
@@ -1108,7 +952,6 @@ function DesignCard({
   onBack: () => void;
 }) {
   const CardTitle = cardHeading;
-  const SubTag = cardHeading === "h2" ? "h3" : "h4";
   // Para comprar: el diseño con los datos de la colección (el id del pago es el del diseño).
   const buyProduct = mergeDesign(collection, design);
   const heroSrc = design.heroImage ?? design.coverImage;
@@ -1134,22 +977,17 @@ function DesignCard({
 
       <div className={`grid gap-8 sm:gap-10 lg:grid-cols-[1.25fr_1fr]`}>
         <MediaColumn
+          cover={heroSrc}
+          alt={coverAlt}
+          gallery={design.galleryImages}
           videoUrl={design.videoUrl}
           videoTitle={`${collection.title} — ${name}`}
-          videoHeading="Mira este diseño"
-          cover={
-            <div className="mx-auto w-full max-w-sm self-start overflow-hidden rounded-xl border border-gold/20 bg-noir-surface2 shadow-[0_18px_40px_-20px_rgba(38,24,63,0.45)] sm:max-w-md lg:max-w-none">
-              {heroSrc ? (
-                <img src={heroSrc} alt={coverAlt} loading="lazy" className="block h-auto w-full" />
-              ) : (
-                <div className="flex aspect-[4/5] items-center justify-center font-display text-6xl text-gold/50" aria-hidden="true" />
-              )}
-            </div>
-          }
         />
 
         <div>
           <CardTitle className="font-display text-2xl leading-tight text-gold-pale">{name}</CardTitle>
+
+          <BuyPanel product={buyProduct} showReview={false} variant="tight" />
 
           {particularity && (
             <div className="mt-4 rounded-xl border border-gold/20 bg-gold/5 p-4">
@@ -1158,9 +996,6 @@ function DesignCard({
             </div>
           )}
 
-          <BuyPanel product={buyProduct} showReview={false} />
-
-          <GallerySection images={design.galleryImages} title={`${collection.title} — ${name}`} Heading={SubTag} compact />
           {collection.contentHighlights.length > 0 && <ReceiveButton />}
         </div>
       </div>
@@ -1268,24 +1103,16 @@ function CollectionProduct({
 
       <div className={`grid gap-8 sm:gap-10 lg:grid-cols-[1.25fr_1fr]`}>
         <MediaColumn
+          cover={heroSrc}
+          alt={coverAlt}
+          gallery={shown.galleryImages}
           videoUrl={shown.videoUrl}
           videoTitle={buyName ? `${product.title} — ${buyName}` : product.title}
-          videoHeading={buyName ? "Mira este diseño" : "Mira la presentación"}
-          cover={
-            <div className="mx-auto w-full max-w-sm self-start overflow-hidden rounded-xl border border-gold/20 bg-noir-surface2 shadow-[0_18px_40px_-20px_rgba(38,24,63,0.45)] sm:max-w-md lg:max-w-none">
-              {heroSrc ? (
-                <img key={heroSrc} src={heroSrc} alt={coverAlt} onLoad={onCoverLoad} className="block h-auto w-full" />
-              ) : (
-                <div className="flex aspect-[4/5] items-center justify-center font-display text-6xl text-gold/50" aria-hidden="true" />
-              )}
-            </div>
-          }
+          onCoverLoad={onCoverLoad}
         />
 
         <div ref={detailRef} className="scroll-mt-36 sm:scroll-mt-24">
           <Title className="font-display text-2xl leading-tight text-gold-pale sm:text-3xl">{product.title}</Title>
-
-          <DescriptionIntro description={product.description} parts={parts} />
 
           {buyProduct && (
             <div className="mt-6">
@@ -1318,10 +1145,14 @@ function CollectionProduct({
               )}
               <BuyPanel product={buyProduct} showReview={false} variant="tight" />
               {buyProduct.hasSample && (
-                <SampleRequestForm slug={buyDesign ? buyDesign.slug : product.slug} title={product.title} />
+                <div id="muestra" className="scroll-mt-28">
+                  <SampleRequestForm slug={buyDesign ? buyDesign.slug : product.slug} title={product.title} />
+                </div>
               )}
             </div>
           )}
+
+          <DescriptionIntro description={product.description} parts={parts} />
         </div>
       </div>
 
