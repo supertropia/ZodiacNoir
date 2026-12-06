@@ -333,7 +333,7 @@ function CartLine({ line, now, onRemove }: { line: CartLineView; now: () => numb
               )}
               <p className="font-ui text-lg font-medium text-gold-pale">{formatUsdAmount(line.unitUsd)}</p>
               {line.memberPct > 0 && (
-                <p className="font-ui text-[11px] text-sky-400">Incluye tu descuento de miembro: {line.memberPct}%</p>
+                <p className="font-ui text-xs font-semibold text-[#6B4300]">Incluye tu descuento de miembro: {line.memberPct}%</p>
               )}
               {line.codePct > 0 && <p className="font-ui text-[11px] text-green-300">Incluye tu código: −{line.codePct}%</p>}
             </div>
