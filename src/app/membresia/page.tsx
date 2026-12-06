@@ -87,7 +87,7 @@ export default async function MembresiaPage() {
                 {benefits.map((b) => (
                   <li key={b} className="flex gap-2">
                     <svg
-                      className="mr-1 inline-block h-[1.05em] w-[1.05em] shrink-0 align-[-0.15em] text-sky-500"
+                      className="mr-1 inline-block h-[1.05em] w-[1.05em] shrink-0 align-[-0.15em] text-emerald-600"
                       viewBox="0 0 20 20"
                       fill="currentColor"
                       aria-hidden="true"
