@@ -5,6 +5,7 @@ import { Header } from "@/components/Header";
 import { Footer } from "@/components/Footer";
 import { CopyProtection } from "@/components/CopyProtection";
 import { SiteTracker } from "@/components/SiteTracker";
+import { ClarityScript } from "@/components/ClarityScript";
 import { BuyClickTracker } from "@/components/BuyClickTracker";
 import { SessionGuard } from "@/components/SessionGuard";
 import { CartProvider } from "@/components/cart/CartProvider";
@@ -61,6 +62,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
       </head>
       <body className="bg-velvet min-h-screen font-body">
         <CopyProtection allowCopy={allowCopy} />
+        <ClarityScript skip={allowCopy} />
         <Providers>
           <CartProvider visibility={cartVisibility} loggedIn={Boolean(session?.user?.email)} serverNow={Date.now()}>
             <SiteTracker />
