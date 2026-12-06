@@ -1,5 +1,6 @@
 "use client";
 
+import { BTN_PRIMARY, BTN_SECONDARY, NOTE_BOX } from "@/lib/ui-buttons";
 import Link from "next/link";
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import { PAYPAL_BUTTON_CLASS, PreviewTag } from "@/components/PaypalButton";
@@ -259,7 +260,7 @@ export function LecturasShop({
                     </p>
                     <p className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
                       <span className="font-display text-4xl text-gold">{formatUsd(s.memberPriceUsd)}</span>
-                      <span className="rounded-full bg-sky-500/15 px-2.5 py-0.5 font-ui text-xs font-medium text-sky-400">
+                      <span className="rounded-full border border-[#E5A93C]/70 bg-[#FBF1DB] px-3 py-1 font-ui text-xs font-bold text-[#6B4300]">
                         Tu descuento de miembro: {discountPct}%
                       </span>
                     </p>
@@ -276,24 +277,24 @@ export function LecturasShop({
                   </p>
                 )}
                 {discountPct > 0 && !discountApplies && s.memberPriceUsd ? (
-                  <p className="mt-3 rounded-xl border border-sky-400/30 bg-sky-500/10 px-3 py-2 font-ui text-xs leading-relaxed text-sky-300">
-                    Miembros pagan {formatUsd(s.memberPriceUsd)} ({discountPct}% de descuento).{" "}
+                  <p className={`mt-3 ${NOTE_BOX}`}>
+                    <strong>Miembros pagan {formatUsd(s.memberPriceUsd)}</strong> ({discountPct}% de descuento).{" "}
                     {memberDiscount.loggedIn ? (
                       <>
                         Todavía no tienes una membresía activa.{" "}
-                        <Link href="/membresia" className="underline underline-offset-2">Conoce Zodiac Noir Plus</Link>.
+                        <Link href="/membresia" className="font-bold underline underline-offset-2">Conoce Zodiac Noir Plus</Link>.
                       </>
                     ) : (
                       <>
                         Si ya eres miembro,{" "}
-                        <Link href="/ingresar?volver=%2Flecturas" className="underline underline-offset-2">inicia sesión</Link>{" "}
+                        <Link href="/ingresar?volver=%2Flecturas" className="font-bold underline underline-offset-2">inicia sesión</Link>{" "}
                         para ver tu descuento.
                       </>
                     )}
                   </p>
                 ) : null}
                 {discountPct > 0 ? (
-                  <p className="mt-2 font-ui text-[11px] leading-snug text-gold-dim">
+                  <p className="mt-2 font-ui text-xs leading-snug text-gold-pale/75">
                     El descuento de miembro se calcula sobre el precio de lista; en pesos, al dólar del día.
                   </p>
                 ) : null}
@@ -302,72 +303,95 @@ export function LecturasShop({
               <p className="mt-4 font-body text-lg leading-relaxed text-gold-pale/90">{s.summary}</p>
               <p className="mt-3 font-body text-base italic leading-relaxed text-gold-pale/75">{s.idealFor}</p>
 
-              {samplePdfOf(s.samplePages) ? (
-                <>
-                  <button
-                    type="button"
-                    onClick={() => setPdfViewer({ title: `Ejemplo de ${s.name}`, url: samplePdfOf(s.samplePages) as string })}
-                    data-cta={`lectura-ejemplo:${s.key}`}
-                    className="focus-ring mt-5 block w-full rounded-full border border-gold/60 px-5 py-3 text-center font-ui text-xs font-medium uppercase tracking-wide text-gold transition hover:bg-gold/10"
-                  >
-                    Ver informe de ejemplo (PDF)*
-                  </button>
-                  <p className="mt-2 text-center font-ui text-[11px] leading-snug text-gold-dim">
-                    Se abre aquí mismo, a pantalla completa, para leerlo con calma.
+              {/* El pedido va primero: es lo principal. Debajo, los ejemplos para mirar antes de decidir. */}
+              <div className="mt-6">
+                <button
+                  type="button"
+                  onClick={() => choose(s.key)}
+                  data-cta={`lectura-pedir:${s.key}`}
+                  aria-pressed={active}
+                  className={BTN_PRIMARY}
+                >
+                  {active ? "Elegida · completa tus datos ↓" : s.cta}
+                </button>
+                <p className="mt-2.5 text-center font-ui text-xs leading-snug text-gold-pale/80">
+                  Entrega por correo en un plazo de {READING_DELIVERY_WINDOW} desde la confirmación del pago
+                </p>
+              </div>
+
+              {samplePdfOf(s.samplePages) || s.samplePages.length > 0 || s.chartPdf ? (
+                <div className="mt-5 space-y-2.5 rounded-2xl border border-gold/25 bg-gold/5 p-4">
+                  <p className="text-center font-ui text-xs font-bold uppercase tracking-[0.12em] text-gold-pale">¿Quieres ver cómo es antes de pedirla?</p>
+                  {samplePdfOf(s.samplePages) ? (
+                    <button
+                      type="button"
+                      onClick={() => setPdfViewer({ title: `Ejemplo de ${s.name}`, url: samplePdfOf(s.samplePages) as string })}
+                      data-cta={`lectura-ejemplo:${s.key}`}
+                      className={BTN_SECONDARY}
+                    >
+                      <EyeIcon />
+                      Ver informe de ejemplo (PDF)*
+                    </button>
+                  ) : s.samplePages.length > 0 ? (
+                    <button
+                      type="button"
+                      onClick={() => setViewer({ title: `Ejemplo de ${s.name}`, images: s.samplePages, fadeLast: true })}
+                      data-cta={`lectura-ejemplo:${s.key}`}
+                      className={BTN_SECONDARY}
+                    >
+                      <EyeIcon />
+                      Ver informe de ejemplo*
+                    </button>
+                  ) : null}
+                  {s.chartPdf ? (
+                    <button
+                      type="button"
+                      onClick={() =>
+                        setPdfViewer({
+                          title: `Ejemplo de la carta · ${s.name}`,
+                          url: s.chartPdf as string,
+                          note: "Este es un ejemplo con una persona ficticia. Tu carta se elabora para ti, a partir de tus datos de nacimiento.",
+                        })
+                      }
+                      data-cta={`lectura-carta:${s.key}`}
+                      className={BTN_SECONDARY}
+                    >
+                      <EyeIcon />
+                      Ver ejemplo de la carta (PDF)*
+                    </button>
+                  ) : null}
+                  <p className="text-center font-ui text-xs leading-snug text-gold-pale/80">Se abre aquí mismo, a pantalla completa, para leerlo con calma.</p>
+                  <p className="text-center font-ui text-xs leading-snug text-gold-pale/75">
+                    * Nombres no reales. Zodiac Noir jamás revelará datos personales y trabaja bajo total confidencialidad.
                   </p>
-                </>
-              ) : s.samplePages.length > 0 ? (
-                <button
-                  type="button"
-                  onClick={() => setViewer({ title: `Ejemplo de ${s.name}`, images: s.samplePages, fadeLast: true })}
-                  data-cta={`lectura-ejemplo:${s.key}`}
-                  className="focus-ring mt-5 w-full rounded-full border border-gold/60 px-5 py-3 font-ui text-xs font-medium uppercase tracking-wide text-gold transition hover:bg-gold/10"
-                >
-                  Ver informe de ejemplo*
-                </button>
+                </div>
               ) : null}
 
-              {s.chartPdf ? (
-                <button
-                  type="button"
-                  onClick={() =>
-                    setPdfViewer({
-                      title: `Ejemplo de la carta · ${s.name}`,
-                      url: s.chartPdf as string,
-                      note: "Este es un ejemplo con una persona ficticia. Tu carta se elabora para ti, a partir de tus datos de nacimiento.",
-                    })
-                  }
-                  data-cta={`lectura-carta:${s.key}`}
-                  className="focus-ring mt-3 block w-full rounded-full border border-gold/60 px-5 py-3 text-center font-ui text-xs font-medium uppercase tracking-wide text-gold transition hover:bg-gold/10"
-                >
-                  Ver ejemplo de la carta (PDF)*
-                </button>
-              ) : null}
-
-              <p className="mt-3 whitespace-pre-line text-center font-ui text-xs leading-snug text-gold-pale/80">
+              <p className="mt-4 whitespace-pre-line text-center font-ui text-xs leading-snug text-gold-pale/80">
                 {s.pdfNote?.trim() || READING_PDF_NOTE_DEFAULT}
               </p>
-              {samplePdfOf(s.samplePages) || s.samplePages.length > 0 || s.chartPdf ? (
-                <p className="mt-2 text-center font-ui text-[11px] leading-snug text-gold-dim">
-                  * Nombres no reales. Zodiac Noir jamás revelará datos personales y trabaja bajo total confidencialidad.
-                </p>
-              ) : null}
 
               {s.sampleImages.length > 0 && (
-                <ul className="mt-4 flex gap-2 overflow-x-auto pb-1" aria-label={`Imágenes de muestra de ${s.name}`}>
-                  {s.sampleImages.map((src, i) => (
-                    <li key={src + i} className="shrink-0">
-                      <button
-                        type="button"
-                        onClick={() => setViewer({ title: s.name, images: s.sampleImages.slice(i).concat(s.sampleImages.slice(0, i)), fadeLast: false })}
-                        className="focus-ring block overflow-hidden rounded-lg border border-gold/25"
-                        aria-label={`Ampliar imagen ${i + 1} de ${s.name}`}
-                      >
-                        {/* eslint-disable-next-line @next/next/no-img-element */}
-                        <img src={src} alt="" loading="lazy" className="h-24 w-auto object-cover" />
-                      </button>
-                    </li>
-                  ))}
+                <ul className="mt-4 grid grid-cols-4 gap-2.5" aria-label={`Imágenes de muestra de ${s.name}`}>
+                  {s.sampleImages.slice(0, 4).map((src, i) => {
+                    const extra = i === 3 ? s.sampleImages.length - 4 : 0;
+                    return (
+                      <li key={src + i}>
+                        <button
+                          type="button"
+                          onClick={() => setViewer({ title: s.name, images: s.sampleImages.slice(i).concat(s.sampleImages.slice(0, i)), fadeLast: false })}
+                          className="focus-ring relative block aspect-[3/4] w-full overflow-hidden rounded-xl border border-gold/30 bg-white"
+                          aria-label={`Ampliar imagen ${i + 1} de ${s.name}`}
+                        >
+                          {/* eslint-disable-next-line @next/next/no-img-element */}
+                          <img src={src} alt="" loading="lazy" className="h-full w-full object-cover object-top" />
+                          {extra > 0 && (
+                            <span className="absolute inset-0 flex items-center justify-center bg-[#1B2A4A]/80 font-ui text-base font-bold text-white">+{extra}</span>
+                          )}
+                        </button>
+                      </li>
+                    );
+                  })}
                 </ul>
               )}
 
@@ -418,13 +442,10 @@ export function LecturasShop({
                   onClick={() => choose(s.key)}
                   data-cta={`lectura-pedir:${s.key}`}
                   aria-pressed={active}
-                  className="focus-ring w-full rounded-full bg-gold px-6 py-3 text-center font-ui text-sm font-medium uppercase tracking-wide text-noir-bg transition hover:bg-gold-bright"
+                  className={BTN_PRIMARY}
                 >
                   {active ? "Elegida · completa tus datos ↓" : s.cta}
                 </button>
-                <p className="mt-3 text-center font-ui text-xs text-gold-dim">
-                  Entrega por correo en un plazo de {READING_DELIVERY_WINDOW} desde la confirmación del pago
-                </p>
               </div>
             </article>
           );
@@ -974,6 +995,15 @@ export function LecturasShop({
 }
 
 /** Segmento desplegable: al tocar el «+» se ve su contenido. */
+function EyeIcon() {
+  return (
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" className="h-5 w-5 shrink-0" aria-hidden="true">
+      <path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z" />
+      <circle cx="12" cy="12" r="3" />
+    </svg>
+  );
+}
+
 function Segment({ title, children, small = false }: { title: string; children: React.ReactNode; small?: boolean }) {
   return (
     <details className="group rounded-xl border border-gold/20 bg-noir-bg/30">
