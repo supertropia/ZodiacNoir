@@ -18,6 +18,7 @@ import { getUsdArsQuote } from "@/lib/exchange-rate";
 import { getMemberDiscounts, storeDiscountView } from "@/lib/member-discount";
 import { loadLiveDiscounts } from "@/lib/campaign-discount";
 import { getPaypalVisibility } from "@/lib/paypal-access";
+import { signsConMuestra } from "@/lib/guia-muestra";
 
 export const dynamic = "force-dynamic";
 
@@ -182,6 +183,16 @@ export default async function ProductPage({
   const lowPrice = product.isCollection ? (designPrices.length > 0 ? Math.min(...designPrices) : null) : product.priceUsd;
   const firstDesign = designs[0];
 
+  // La Guía Astrológica 2027 da su adelanto gratis por signo: se muestra el selector de signo junto al botón de compra.
+  let giftSigns: { slug: string; name: string }[] = [];
+  if (/gu[ií]a/i.test(product.title) && /2027/.test(product.title)) {
+    try {
+      giftSigns = await signsConMuestra();
+    } catch {
+      giftSigns = [];
+    }
+  }
+
   const url = `${SITE_URL}/tienda/${product.slug}`;
   const jsonLd = buildProductJsonLd({
     siteUrl: SITE_URL,
@@ -224,7 +235,7 @@ export default async function ProductPage({
       </nav>
 
       <article className="mt-6 rounded-2xl border border-gold/25 bg-noir-surface p-6 sm:p-10">
-        <ProductDetail product={view} titleAs="h1" shareUrl={url} initialDesignSlug={searchParams?.diseno ?? null} related={related} />
+        <ProductDetail product={view} titleAs="h1" shareUrl={url} initialDesignSlug={searchParams?.diseno ?? null} related={related} giftSigns={giftSigns} />
       </article>
 
       {othersCards.length > 0 && (
