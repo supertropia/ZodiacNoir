@@ -11,6 +11,9 @@ import { StoreViewTracker } from "@/components/store/StoreViewTracker";
 import { DescriptionCards } from "@/components/store/DescriptionCards";
 import { RelatedProducts } from "@/components/store/RelatedProducts";
 import { MediaGallery, type GallerySlide } from "@/components/store/MediaGallery";
+import { tileIndexFor } from "@/components/store/CoverTile";
+import { GuiaAdelanto } from "@/components/home/GuiaAdelanto";
+import { BTN_PRIMARY, BTN_SECONDARY, NOTE_BOX } from "@/lib/ui-buttons";
 import { splitDescription } from "@/lib/description-cards";
 import type { RelatedItem } from "@/lib/related-products";
 import type { ProductViewModel } from "@/lib/store-products";
@@ -221,7 +224,9 @@ function MediaColumn({
   videoUrl,
   videoTitle,
   onCoverLoad,
+  tileSeed,
 }: {
+  tileSeed: string;
   cover: string | null | undefined;
   alt: string;
   gallery: string[];
@@ -231,13 +236,13 @@ function MediaColumn({
 }) {
   const slides = useMemo<GallerySlide[]>(() => {
     const list: GallerySlide[] = [];
-    if (cover) list.push({ type: "image", src: cover, alt });
+    if (cover) list.push({ type: "tile", src: cover, alt, colorIndex: tileIndexFor(tileSeed) });
     if (videoUrl) list.push({ type: "video", src: videoUrl, title: videoTitle });
     gallery
       .filter((src) => src !== cover)
       .forEach((src, i) => list.push({ type: "image", src, alt: `${videoTitle}: imagen ${i + 1}` }));
     return list;
-  }, [cover, alt, gallery, videoUrl, videoTitle]);
+  }, [cover, alt, gallery, videoUrl, videoTitle, tileSeed]);
 
   return <MediaGallery key={`${cover ?? ""}|${videoUrl ?? ""}`} slides={slides} onFirstImageLoad={onCoverLoad} />;
 }
@@ -389,242 +394,214 @@ function BuyPanel({
   const bothOffers = hasPdfOffer && hasAmazon;
   const payRow = wide && hasUsdPrice && product.paypal !== "hidden";
   const amazonRow = wide && Boolean(product.amazonKindleUrl && product.amazonPaperbackUrl);
-  const outerClass = wide
-    ? `grid items-stretch gap-3 ${bothOffers ? "sm:grid-cols-2" : "mx-auto w-full max-w-2xl"}`
-    : `${variant === "tight" ? "mt-4" : "mt-7"} grid items-stretch gap-3`;
+  const pdfBlock = hasPdfOffer ? (
+    <div className="flex h-full flex-col">
+      <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1">
+        <p className="font-ui text-sm font-bold uppercase tracking-[0.08em] text-gold-pale">PDF digital · descarga inmediata</p>
+        <p className="flex items-center gap-1.5 font-ui text-xs font-semibold text-gold-pale">
+          <svg viewBox="0 0 20 20" fill="currentColor" className="h-4 w-4 shrink-0 text-emerald-600" aria-hidden="true">
+            <path
+              fillRule="evenodd"
+              d="M10 18a8 8 0 100-16 8 8 0 000 16zm3.857-9.809a.75.75 0 00-1.214-.882l-3.483 4.79-1.88-1.88a.75.75 0 10-1.06 1.061l2.5 2.5a.75.75 0 001.137-.089l4-5.5z"
+              clipRule="evenodd"
+            />
+          </svg>
+          Compra segura
+        </p>
+      </div>
+      <p className="mt-1 font-ui text-xs text-gold-pale/75">
+        {product.paypal !== "hidden" && hasUsdPrice
+          ? "Mercado Pago (Latinoamérica) o PayPal (todo el mundo)"
+          : "Mercado Pago · válido para LATAM"}
+      </p>
+
+      <div className="mt-4">
+        {product.owned && product.fileUrl ? (
+          <a href={product.fileUrl} className={BTN_PRIMARY}>
+            Descargar PDF
+          </a>
+        ) : (
+          <>
+            {hasUsdPrice ? (
+              <div className="mb-4">
+                {hasDiscountNow ? (
+                  <>
+                    {campaign && (
+                      <p className="mb-2">
+                        <span className="inline-block rounded-full bg-[#E5A93C] px-3 py-1 font-ui text-xs font-bold uppercase tracking-wide text-[#1B2A4A]">
+                          {campaign.name} · −{campaignPct}%
+                        </span>
+                      </p>
+                    )}
+                    {useCartFlow && campaign?.endsAt && <PromoBar name={campaign.name} endsAt={campaign.endsAt} className="mb-2" />}
+                    <p className="font-ui text-sm text-gold-pale/75">
+                      Precio de lista: <span className="line-through">{formatUsdAmount(product.priceUsd!)}</span>
+                    </p>
+                    <p className="flex flex-wrap items-center gap-x-3 gap-y-1 font-display text-4xl text-gold-pale">
+                      {formatUsdAmount(finalUsd!)}
+                      {isMember && memberPct > 0 && (
+                        <span className="rounded-full border border-[#E5A93C]/70 bg-[#FBF1DB] px-3 py-1 font-ui text-xs font-bold text-[#6B4300]">
+                          {campaign ? "Incluye" : "Tu"} descuento de miembro: {memberPct}%
+                        </span>
+                      )}
+                    </p>
+                    {campaign && (
+                      <p className="mt-1 font-ui text-xs text-gold-pale/75">
+                        {offerValidityText(campaign.startsAt, campaign.endsAt)} (hora de Argentina). Vale para este PDF, no para compras en Amazon.
+                      </p>
+                    )}
+                  </>
+                ) : (
+                  <p className="font-display text-4xl text-gold-pale">{formatUsdAmount(product.priceUsd!)}</p>
+                )}
+                {shownArs && (
+                  <p className="mt-1 font-ui text-sm text-gold-pale/85">≈ {formatArsAmount(shownArs)} con Mercado Pago</p>
+                )}
+                <details className="mt-1.5 font-ui text-xs leading-snug text-gold-pale/75">
+                  <summary className="cursor-pointer underline underline-offset-2">Cómo se calcula el precio</summary>
+                  <p className="mt-1">{FX_NOTE}</p>
+                  {(memberPct > 0 || campaignPct > 0) && (
+                    <p className="mt-1">
+                      Los descuentos valen solo para el PDF descargable de esta tienda (no para Amazon) y se calculan sobre el precio de lista; en pesos, al dólar del día.
+                    </p>
+                  )}
+                </details>
+                {showMemberHint && (
+                  <p className={`mt-3 ${NOTE_BOX}`}>
+                    <strong>Miembros pagan {formatUsdAmount(memberUsd!)}</strong> ({combineDiscountPct(campaignPct, memberPct)}% de descuento en total).{" "}
+                    {discount?.loggedIn ? (
+                      <>
+                        Todavía no tienes una membresía activa.{" "}
+                        <Link href="/membresia" className="font-bold underline underline-offset-2">Conoce Zodiac Noir Plus</Link>.
+                      </>
+                    ) : (
+                      <>
+                        Si ya eres miembro,{" "}
+                        <Link
+                          href={`/ingresar?volver=${encodeURIComponent(`/tienda/${product.slug}`)}`}
+                          className="font-bold underline underline-offset-2"
+                        >
+                          inicia sesión
+                        </Link>{" "}
+                        para ver tu descuento.
+                      </>
+                    )}
+                  </p>
+                )}
+              </div>
+            ) : (
+              <p className="mb-3 font-display text-4xl text-gold-pale">ARS {product.priceArs?.toLocaleString("es-AR")}</p>
+            )}
+            {useCartFlow ? (
+              <AddToCartButton productId={product.id} />
+            ) : (
+              <>
+                {hasUsdPrice && (
+                  <div className="mb-3">
+                    <DiscountCodeInput
+                      kind="product"
+                      refId={product.id}
+                      listUsd={product.priceUsd!}
+                      basePct={hasDiscountNow ? product.appliedPct : 0}
+                      askEmail={!product.loggedIn}
+                      value={code}
+                      onChange={setCode}
+                    />
+                  </div>
+                )}
+                <div className={payRow ? "grid gap-2.5 sm:grid-cols-2" : "space-y-2.5"}>
+                  <button type="button" disabled={payLoading} onClick={payWithMercadoPago} className={MERCADOPAGO_BUTTON_CLASS}>
+                    <BrandLabel brand="mercadopago">
+                      {payLoading ? "Redirigiendo…" : hasUsdPrice ? "Comprar con Mercado Pago" : "Comprar"}
+                    </BrandLabel>
+                  </button>
+                  {hasUsdPrice && (
+                    <PaypalButton
+                      endpoint="/api/paypal/create-order"
+                      body={{ productId: product.id, code: code?.code, email: code?.email || undefined }}
+                      visibility={product.paypal}
+                      label="Comprar con PayPal"
+                    />
+                  )}
+                </div>
+              </>
+            )}
+          </>
+        )}
+      </div>
+    </div>
+  ) : null;
+
+  const amazonBlock = hasAmazon ? (
+    <div className="flex h-full flex-col">
+      <p className="font-ui text-sm font-bold uppercase tracking-[0.08em] text-gold-pale">También en Amazon</p>
+      {product.amazonKindleUrl && (
+        <p className="mt-1 font-ui text-xs text-gold-pale/75">Kindle (digital) · disponible en Kindle Unlimited</p>
+      )}
+      <div className={`mt-3 ${amazonRow ? "grid gap-2.5 sm:grid-cols-2" : "space-y-2.5"}`}>
+        {product.amazonKindleUrl && (
+          <a target="_blank" rel="noreferrer" href={product.amazonKindleUrl} className={`${BTN_SECONDARY} !justify-between`}>
+            <span>Kindle</span>
+            {product.amazonKindlePrice && <AmazonPrice value={product.amazonKindlePrice} />}
+          </a>
+        )}
+        {product.amazonPaperbackUrl && (
+          <a target="_blank" rel="noreferrer" href={product.amazonPaperbackUrl} className={`${BTN_SECONDARY} !justify-between`}>
+            <span>Libro físico</span>
+            {product.amazonPaperbackPrice && <AmazonPrice value={product.amazonPaperbackPrice} />}
+          </a>
+        )}
+      </div>
+      <p className="mt-3 font-ui text-xs leading-relaxed text-gold-pale/75">
+        El envío y la entrega los gestiona Amazon según tu ubicación. Los descuentos y códigos de esta tienda no aplican a compras en Amazon.
+      </p>
+    </div>
+  ) : null;
+
+  const cardClass = "rounded-3xl border border-gold/25 bg-noir-bg p-5 shadow-[0_14px_34px_-18px_rgba(27,42,74,0.35)] sm:p-6";
 
   return (
     <>
-          {payError && <p className="mt-4 font-ui text-sm text-wine-bright">{payError}</p>}
+      {payError && <p className="mt-4 font-ui text-sm font-semibold text-wine-bright">{payError}</p>}
 
-          <div className={outerClass}>
-            {hasPdfOffer && (
-              <div className="flex h-full flex-col rounded-xl border border-gold/25 bg-noir-surface2/50 p-4">
-                <p className="font-ui text-xs uppercase tracking-wide text-gold-pale">PDF digital · descarga inmediata</p>
-                <p className="mt-0.5 font-ui text-[11px] text-gold-dim">
-                  {product.paypal !== "hidden" && hasUsdPrice
-                    ? "Mercado Pago (Latinoamérica) o PayPal (todo el mundo)"
-                    : "Mercado Pago · válido para LATAM"}
-                </p>
-                <p className="mt-1 flex items-center gap-1 font-ui text-[11px] text-sky-400">
-                  <svg viewBox="0 0 20 20" fill="currentColor" className="h-3.5 w-3.5 shrink-0" aria-hidden="true">
-                    <path
-                      fillRule="evenodd"
-                      d="M10 18a8 8 0 100-16 8 8 0 000 16zm3.857-9.809a.75.75 0 00-1.214-.882l-3.483 4.79-1.88-1.88a.75.75 0 10-1.06 1.061l2.5 2.5a.75.75 0 001.137-.089l4-5.5z"
-                      clipRule="evenodd"
-                    />
-                  </svg>
-                  Compra segura
-                </p>
-
-                <div className="mt-auto pt-3">
-                  {product.owned && product.fileUrl ? (
-                    <a href={product.fileUrl}
-                      className="focus-ring block w-full rounded-full bg-gold px-5 py-2.5 text-center font-ui text-sm font-medium uppercase tracking-wide text-noir-bg hover:bg-gold-bright"
-                    >
-                      Descargar PDF
-                    </a>
-                  ) : (
-                    <>
-                      {hasUsdPrice ? (
-                        <div className="mb-3">
-                          {hasDiscountNow ? (
-                            <>
-                              {campaign && (
-                                <p className="mb-1.5">
-                                  <span className="inline-block rounded-full bg-gold px-2.5 py-0.5 font-ui text-[11px] font-medium uppercase tracking-wide text-noir-bg">
-                                    {campaign.name} · −{campaignPct}%
-                                  </span>
-                                </p>
-                              )}
-                              {useCartFlow && campaign?.endsAt && (
-                                <PromoBar name={campaign.name} endsAt={campaign.endsAt} className="mb-2" />
-                              )}
-                              <p className="font-ui text-xs text-gold-dim">
-                                Precio de lista: <span className="line-through">{formatUsdAmount(product.priceUsd!)}</span>
-                              </p>
-                              <p className="flex flex-wrap items-center gap-2 font-ui text-lg font-medium text-gold-pale">
-                                {formatUsdAmount(finalUsd!)}
-                                {isMember && memberPct > 0 && (
-                                  <span className="rounded-full bg-sky-500/15 px-2 py-0.5 text-[11px] font-medium text-sky-400">
-                                    {campaign ? "Incluye" : "Tu"} descuento de miembro: {memberPct}%
-                                  </span>
-                                )}
-                              </p>
-                              {campaign && (
-                                <p className="mt-0.5 font-ui text-[11px] text-gold-dim">
-                                  {offerValidityText(campaign.startsAt, campaign.endsAt)} (hora de Argentina). Vale para este PDF, no para compras en Amazon.
-                                </p>
-                              )}
-                            </>
-                          ) : (
-                            <p className="font-ui text-lg font-medium text-gold-pale">{formatUsdAmount(product.priceUsd!)}</p>
-                          )}
-                          {shownArs && (
-                            <p className="mt-0.5 font-ui text-[11px] leading-snug text-gold-dim">
-                              ≈ {formatArsAmount(shownArs)} con Mercado Pago
-                            </p>
-                          )}
-                          <details className="mt-1.5 font-ui text-[11px] leading-snug text-gold-dim">
-                            <summary className="cursor-pointer">Cómo se calcula el precio</summary>
-                            <p className="mt-1">{FX_NOTE}</p>
-                            {(memberPct > 0 || campaignPct > 0) && (
-                              <p className="mt-1">
-                                Los descuentos valen solo para el PDF descargable de esta tienda (no para Amazon) y se calculan sobre el precio de lista; en pesos, al dólar del día.
-                              </p>
-                            )}
-                          </details>
-                          {showMemberHint && (
-                            <p className="mt-2 rounded-lg border border-sky-400/30 bg-sky-500/10 px-2.5 py-2 font-ui text-[11px] leading-snug text-sky-300">
-                              Miembros pagan {formatUsdAmount(memberUsd!)} ({combineDiscountPct(campaignPct, memberPct)}% de descuento en total).{" "}
-                              {discount?.loggedIn ? (
-                                <>
-                                  Todavía no tienes una membresía activa.{" "}
-                                  <Link href="/membresia" className="underline underline-offset-2">Conoce Zodiac Noir Plus</Link>.
-                                </>
-                              ) : (
-                                <>
-                                  Si ya eres miembro,{" "}
-                                  <Link
-                                    href={`/ingresar?volver=${encodeURIComponent(`/tienda/${product.slug}`)}`}
-                                    className="underline underline-offset-2"
-                                  >
-                                    inicia sesión
-                                  </Link>{" "}
-                                  para ver tu descuento.
-                                </>
-                              )}
-                            </p>
-                          )}
-                        </div>
-                      ) : (
-                        <p className="mb-2 font-ui text-lg font-medium text-gold-pale">
-                          ARS {product.priceArs?.toLocaleString("es-AR")}
-                        </p>
-                      )}
-                      {useCartFlow ? (
-                        <AddToCartButton productId={product.id} />
-                      ) : (
-                        <>
-                          {hasUsdPrice && (
-                            <div className="mb-3">
-                              <DiscountCodeInput
-                                kind="product"
-                                refId={product.id}
-                                listUsd={product.priceUsd!}
-                                basePct={hasDiscountNow ? product.appliedPct : 0}
-                                askEmail={!product.loggedIn}
-                                value={code}
-                                onChange={setCode}
-                              />
-                            </div>
-                          )}
-                          <div className={payRow ? "grid gap-2.5 sm:grid-cols-2" : "space-y-2.5"}>
-                            <button
-                              type="button"
-                              disabled={payLoading}
-                              onClick={payWithMercadoPago}
-                              className={MERCADOPAGO_BUTTON_CLASS}
-                            >
-                              <BrandLabel brand="mercadopago">
-                                {payLoading ? "Redirigiendo…" : hasUsdPrice ? "Comprar con Mercado Pago" : "Comprar"}
-                              </BrandLabel>
-                            </button>
-                            {hasUsdPrice && (
-                              <PaypalButton
-                                endpoint="/api/paypal/create-order"
-                                body={{ productId: product.id, code: code?.code, email: code?.email || undefined }}
-                                visibility={product.paypal}
-                                label="Comprar con PayPal"
-                              />
-                            )}
-                          </div>
-                        </>
-                      )}
-                    </>
-                  )}
-                </div>
-              </div>
-            )}
-
-            {hasAmazon && (
-              <div className="flex h-full flex-col rounded-xl border border-gold/25 bg-noir-surface2/50 p-4">
-                <p className="font-ui text-xs uppercase tracking-wide text-gold-pale">Adquirir en Amazon</p>
-                <p className="mt-0.5 font-ui text-[11px] text-gold-dim">
-                  Envío y entrega dependen exclusivamente de Amazon según tu ubicación.
-                </p>
-                <p className="mt-0.5 font-ui text-[11px] text-gold-dim">
-                  Los descuentos y códigos de esta tienda no aplican a compras en Amazon.
-                </p>
-                <p className="mt-1 flex items-center gap-1 font-ui text-[11px] text-sky-400">
-                  <svg viewBox="0 0 20 20" fill="currentColor" className="h-3.5 w-3.5 shrink-0" aria-hidden="true">
-                    <path
-                      fillRule="evenodd"
-                      d="M10 18a8 8 0 100-16 8 8 0 000 16zm3.857-9.809a.75.75 0 00-1.214-.882l-3.483 4.79-1.88-1.88a.75.75 0 10-1.06 1.061l2.5 2.5a.75.75 0 001.137-.089l4-5.5z"
-                      clipRule="evenodd"
-                    />
-                  </svg>
-                  Compra segura
-                </p>
-                {product.amazonKindleUrl && (
-                  <p className="mt-1.5 font-ui text-[11px] text-gold-dim">
-                    Kindle (digital) · disponible en <span className="text-gold-pale">Kindle Unlimited</span>
-                  </p>
-                )}
-                <div className={`mt-auto pt-3 ${amazonRow ? "grid gap-2.5 sm:grid-cols-2" : "space-y-2.5"}`}>
-                  {product.amazonKindleUrl && (
-                    <a target="_blank"
-                      rel="noreferrer"
-                      href={product.amazonKindleUrl}
-                      className="focus-ring flex min-h-[3.75rem] items-center justify-between gap-3 rounded-full bg-gold px-5 py-2.5 font-ui text-sm font-medium uppercase tracking-wide text-noir-bg hover:bg-gold-bright"
-                    >
-                      <span>Kindle</span>
-                      {product.amazonKindlePrice && <AmazonPrice value={product.amazonKindlePrice} />}
-                    </a>
-                  )}
-                  {product.amazonPaperbackUrl && (
-                    <a target="_blank"
-                      rel="noreferrer"
-                      href={product.amazonPaperbackUrl}
-                      className="focus-ring flex min-h-[3.75rem] items-center justify-between gap-3 rounded-full bg-gold px-5 py-2.5 font-ui text-sm font-medium uppercase tracking-wide text-noir-bg hover:bg-gold-bright"
-                    >
-                      <span>Libro físico</span>
-                      {product.amazonPaperbackPrice && <AmazonPrice value={product.amazonPaperbackPrice} />}
-                    </a>
-                  )}
-                </div>
-              </div>
-            )}
-
-            {!hasPdfOffer && !hasAmazon && (
-              <p className="font-ui text-xs text-gold-dim sm:col-span-2">
-                Este producto todavía no tiene una forma de pago configurada.
-              </p>
-            )}
-
-            {!wide && typeof product.salesCount === "number" && product.salesCount > 0 && (
-              <div className="rounded-xl border border-gold/25 bg-gold/5 px-4 py-3 text-center sm:col-span-2">
-                <span className="font-ui text-sm uppercase tracking-wide text-gold-pale">
-                  {product.salesCount.toLocaleString("es-AR")}{" "}
-                  {product.salesCount === 1 ? "persona ya lo compró" : "personas ya lo compraron"}
-                </span>
-              </div>
-            )}
-
-            {showReview && !wide && (
-            <div className="rounded-xl border border-gold/25 bg-gold/5 px-4 py-3 text-center sm:col-span-2">
-              <p className="font-ui text-sm uppercase tracking-wide text-gold-pale">
-                ¿Ya adquiriste este producto? ¡Envíanos tu reseña!
-              </p>
-              <Link
-                href="/contacto"
-                className="focus-ring mt-2 inline-block rounded-full border border-gold/50 px-4 py-1.5 font-ui text-xs uppercase tracking-wide text-gold-pale transition hover:bg-gold/10"
-              >
-                Enviar reseña por correo
-              </Link>
-            </div>
-            )}
+      <div className={`${wide ? "" : variant === "tight" ? "mt-5" : "mt-7"} space-y-3`}>
+        {wide ? (
+          <div className={`grid items-stretch gap-4 ${bothOffers ? "sm:grid-cols-2" : "mx-auto w-full max-w-2xl"}`}>
+            {pdfBlock && <div className={cardClass}>{pdfBlock}</div>}
+            {amazonBlock && <div className={cardClass}>{amazonBlock}</div>}
           </div>
+        ) : (
+          (pdfBlock || amazonBlock) && (
+            <div className={cardClass}>
+              {pdfBlock}
+              {amazonBlock && (
+                <div className={pdfBlock ? "mt-5 border-t border-gold/25 pt-5" : ""}>{amazonBlock}</div>
+              )}
+            </div>
+          )
+        )}
+
+        {!hasPdfOffer && !hasAmazon && (
+          <p className="font-ui text-sm text-gold-pale/80">Este producto todavía no tiene una forma de pago configurada.</p>
+        )}
+
+        {!wide && typeof product.salesCount === "number" && product.salesCount > 0 && (
+          <div className="rounded-2xl border border-gold/25 bg-gold/5 px-4 py-3 text-center">
+            <span className="font-ui text-sm font-semibold text-gold-pale">
+              {product.salesCount.toLocaleString("es-AR")} {product.salesCount === 1 ? "persona ya lo compró" : "personas ya lo compraron"}
+            </span>
+          </div>
+        )}
+
+        {showReview && !wide && (
+          <div className="rounded-2xl border border-gold/25 bg-gold/5 px-4 py-4 text-center">
+            <p className="font-ui text-sm font-semibold text-gold-pale">¿Ya lo tienes? Cuéntame qué te pareció.</p>
+            <Link href="/contacto" className={`${BTN_SECONDARY} mt-3 !min-h-[44px] !w-auto`}>
+              Enviar reseña por correo
+            </Link>
+          </div>
+        )}
+      </div>
     </>
   );
 }
@@ -708,7 +685,7 @@ function ContentSections({ product, Heading }: { product: ProductViewModel; Head
                   <div>
                     <div className="mb-3 flex gap-0.5" aria-label={`${t.stars} de 5 estrellas`}>
                       {Array.from({ length: 5 }).map((_, s) => (
-                        <span key={s} className={s < t.stars ? "text-sky-400" : "text-sky-400/25"}>
+                        <span key={s} className={s < t.stars ? "text-[#B8741A]" : "text-[#E5A93C]/30"}>
                           ★
                         </span>
                       ))}
@@ -865,13 +842,27 @@ type DetailProps = {
   initialDesignSlug?: string | null;
   // Productos de la misma categoría para la tira «Productos relacionados».
   related?: RelatedItem[];
+  // Signos que ya tienen adelanto gratis (solo la Guía Astrológica 2027, que da el adelanto por signo).
+  giftSigns?: { slug: string; name: string }[];
 };
 
+/** Adelanto gratis por signo de la Guía Astrológica 2027: bloque azul, igual al de la portada. */
+function GuiaAdelantoBlock({ slug, signs }: { slug: string; signs: { slug: string; name: string }[] }) {
+  if (signs.length === 0) return null;
+  return (
+    <div id="muestra" className="mt-4 scroll-mt-28 rounded-3xl bg-[#1B2A4A] px-5 py-6 text-white shadow-[0_14px_34px_-18px_rgba(27,42,74,0.6)] sm:px-6">
+      <p className="font-display text-xl text-white">Adelanto gratis de tu signo</p>
+      <p className="mt-1 font-ui text-sm text-[#D3D8E6]">Elige tu signo y te envío por correo las primeras páginas.</p>
+      <GuiaAdelanto slug={slug} signs={signs} />
+    </div>
+  );
+}
+
 /** Ficha de un producto común (sin diseños). */
-function SingleProduct({ product, titleAs = "h2", shareUrl, pageHref, onClose, onHeroLoad, detailRef, related }: DetailProps) {
+function SingleProduct({ product, titleAs = "h2", shareUrl, pageHref, onClose, onHeroLoad, detailRef, related, giftSigns }: DetailProps) {
   const Title = titleAs;
   const SectionTag = titleAs === "h1" ? "h2" : "h3";
-  const heroSrc = product.heroImage ?? product.coverImage;
+  const heroSrc = product.coverImage ?? product.heroImage;
   const coverAlt =
     product.coverImageAlt || `Portada de ${product.title}${product.variantLabel ? ` — ${product.variantLabel}` : ""}`;
   const parts = useDescriptionParts(product.description);
@@ -883,6 +874,7 @@ function SingleProduct({ product, titleAs = "h2", shareUrl, pageHref, onClose, o
 
       <div className={`grid gap-8 sm:gap-10 lg:grid-cols-[1.25fr_1fr]`}>
         <MediaColumn
+          tileSeed={product.slug}
           cover={heroSrc}
           alt={coverAlt}
           gallery={product.galleryImages}
@@ -896,10 +888,12 @@ function SingleProduct({ product, titleAs = "h2", shareUrl, pageHref, onClose, o
 
           <BuyPanel product={product} variant="tight" />
 
-          {product.hasSample && (
+          {product.hasSample ? (
             <div id="muestra" className="scroll-mt-28">
               <SampleRequestForm slug={product.slug} title={product.title} />
             </div>
+          ) : (
+            <GuiaAdelantoBlock slug={product.slug} signs={giftSigns ?? []} />
           )}
 
           <DescriptionIntro description={product.description} parts={parts} />
@@ -954,7 +948,7 @@ function DesignCard({
   const CardTitle = cardHeading;
   // Para comprar: el diseño con los datos de la colección (el id del pago es el del diseño).
   const buyProduct = mergeDesign(collection, design);
-  const heroSrc = design.heroImage ?? design.coverImage;
+  const heroSrc = design.coverImage ?? design.heroImage;
   const name = design.variantLabel || design.title;
   const coverAlt = design.coverImageAlt || `Portada de ${collection.title} — ${name}`;
   const particularity = looksLikeHtml(design.description) ? (htmlToPlain(design.description) ? design.description : "") : design.description.trim();
@@ -977,6 +971,7 @@ function DesignCard({
 
       <div className={`grid gap-8 sm:gap-10 lg:grid-cols-[1.25fr_1fr]`}>
         <MediaColumn
+          tileSeed={collection.slug}
           cover={heroSrc}
           alt={coverAlt}
           gallery={design.galleryImages}
@@ -1038,7 +1033,7 @@ function CollectionProduct({
   const buyName = buyDesign ? buyDesign.variantLabel || buyDesign.title : "";
   // Al elegir un diseño arriba, cambian también la portada y el video que se ven junto al título.
   const shown = buyProduct ?? product;
-  const heroSrc = shown.heroImage ?? shown.coverImage ?? designs[0]?.heroImage ?? designs[0]?.coverImage;
+  const heroSrc = shown.coverImage ?? shown.heroImage ?? designs[0]?.coverImage ?? designs[0]?.heroImage;
   const coverAlt = buyDesign
     ? buyDesign.coverImageAlt || `Portada de ${product.title} — ${buyName}`
     : product.coverImageAlt || `Portada de ${product.title}`;
@@ -1103,6 +1098,7 @@ function CollectionProduct({
 
       <div className={`grid gap-8 sm:gap-10 lg:grid-cols-[1.25fr_1fr]`}>
         <MediaColumn
+          tileSeed={product.slug}
           cover={heroSrc}
           alt={coverAlt}
           gallery={shown.galleryImages}
