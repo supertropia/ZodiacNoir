@@ -13,7 +13,13 @@ type Item = {
   /** Palabras extra para el buscador (sin tildes da igual). */
   kw?: string;
   badge?: "lecturas";
+  /** Enlace a otro sitio: se abre en una pestaña nueva. */
+  external?: boolean;
 };
+
+// Acceso directo a Microsoft Clarity (mapas de calor y grabaciones). Si todavía no está cargado el identificador, abre la portada de Clarity.
+const CLARITY_ID = process.env.NEXT_PUBLIC_CLARITY_ID;
+const CLARITY_HREF = CLARITY_ID ? `https://clarity.microsoft.com/projects/view/${CLARITY_ID}/dashboard` : "https://clarity.microsoft.com";
 
 type Group = { title: string; items: Item[] };
 
@@ -59,6 +65,7 @@ const GROUPS: Group[] = [
       { href: "/admin/regalos", label: "Regalos gratis", icon: "🎁", desc: "Páginas de regalo (guías gratis) para captar correos desde redes, con seguimiento por campaña.", kw: "guia gratis captar correos luna llena" },
       { href: "/admin/enlaces", label: "Enlaces", icon: "🔗", desc: "Copia el enlace de cualquier página con la etiqueta de la red donde lo vas a compartir (Instagram, YouTube, TikTok…).", kw: "compartir redes utm seguimiento" },
       { href: "/admin/comunidad", label: "Comunidad", icon: "💬", desc: "Crea los temas del mes y modera lo que escribe la gente.", kw: "comentarios moderar foro" },
+      { href: CLARITY_HREF, label: "Clarity", icon: "🔥", external: true, desc: "Abre Microsoft Clarity en otra pestaña: mapas de calor, grabaciones de visitas reales y dónde se frena la gente en la tienda. Entra con el correo empresarial de Zodiac Noir.", kw: "mapa de calor grabaciones comportamiento usuarios clics scroll microsoft" },
       { href: "/admin/estadisticas", label: "Estadísticas", icon: "📊", desc: "Las visitas del sitio: de dónde llegan y qué se lee más.", kw: "visitas trafico analitica" },
     ],
   },
@@ -105,6 +112,7 @@ const SHORT: Record<string, string> = {
   "/admin/carritos": "Carritos y recordatorios",
   "/admin/enlaces": "Links con seguimiento",
   "/admin/comunidad": "Temas y comentarios",
+  [CLARITY_HREF]: "Mapas de calor y grabaciones",
   "/admin/estadisticas": "Visitas",
   "/admin/visibilidad": "Mostrar u ocultar",
   "/": "Tu web pública",
@@ -113,7 +121,7 @@ const SHORT: Record<string, string> = {
 const norm = (s: string) => s.toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g, "");
 
 function isActive(pathname: string, href: string): boolean {
-  if (href === "/") return false;
+  if (href === "/" || href.startsWith("http")) return false;
   if (href === "/admin") return pathname === "/admin" || pathname.startsWith("/admin/articulos");
   return pathname === href || pathname.startsWith(`${href}/`);
 }
@@ -146,6 +154,7 @@ function NavButton({ item, active, pending, color }: { item: Item; active: boole
       <Link
         ref={ref}
         href={item.href}
+        {...(item.external ? { target: "_blank", rel: "noreferrer" } : {})}
         aria-describedby={tipId}
         aria-current={active ? "page" : undefined}
         style={{
@@ -237,6 +246,7 @@ export function AdminNav({ pendingReadings }: { pendingReadings: number }) {
                 <li key={m.href}>
                   <Link
                     href={m.href}
+                    {...(m.external ? { target: "_blank", rel: "noreferrer" } : {})}
                     onClick={() => setQuery("")}
                     className="focus-ring block rounded-xl border border-gold/30 bg-noir-bg/40 px-4 py-3 hover:border-gold hover:bg-gold/10"
                   >
@@ -265,7 +275,11 @@ export function AdminNav({ pendingReadings }: { pendingReadings: number }) {
               <ul className="mt-2 space-y-2">
                 {g.items.map((i) => (
                   <li key={i.href}>
-                    <Link href={i.href} className="focus-ring block rounded-lg px-2 py-1.5 hover:bg-gold/10">
+                    <Link
+                      href={i.href}
+                      {...(i.external ? { target: "_blank", rel: "noreferrer" } : {})}
+                      className="focus-ring block rounded-lg px-2 py-1.5 hover:bg-gold/10"
+                    >
                       <span className="font-ui text-sm font-medium text-gold-pale">
                         <span aria-hidden="true">{i.icon} </span>
                         {i.label}
