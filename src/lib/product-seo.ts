@@ -3,6 +3,7 @@
 // los dos formularios del panel de admin se comporten igual.
 
 import { SEO_LIMITS, normalizeForMatch, type FaqItem, type SeoCheck } from "@/lib/seo";
+import { DIGITAL_RETURN_POLICY, DIGITAL_SHIPPING_DETAILS } from "@/lib/offer-policies";
 
 /** Resume un texto a un largo máximo, cortando en una palabra completa y agregando «…». */
 export function summarize(text: string, max: number = SEO_LIMITS.metaDescriptionIdeal): string {
@@ -259,6 +260,8 @@ export function buildProductJsonLd(input: ProductJsonLdInput) {
             offerCount: input.designCount ?? 1,
             availability: "https://schema.org/InStock",
             itemCondition: "https://schema.org/NewCondition",
+            shippingDetails: DIGITAL_SHIPPING_DETAILS,
+            hasMerchantReturnPolicy: DIGITAL_RETURN_POLICY,
           }
         : input.priceUsd || input.priceArs
           ? {
@@ -268,6 +271,8 @@ export function buildProductJsonLd(input: ProductJsonLdInput) {
               priceCurrency: input.priceUsd ? "USD" : "ARS",
               availability: "https://schema.org/InStock",
               itemCondition: "https://schema.org/NewCondition",
+            shippingDetails: DIGITAL_SHIPPING_DETAILS,
+            hasMerchantReturnPolicy: DIGITAL_RETURN_POLICY,
             }
           : undefined,
   };
