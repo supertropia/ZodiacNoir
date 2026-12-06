@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { redirect } from "next/navigation";
 import type { Metadata } from "next";
 import { getServerSession } from "next-auth";
 import { authOptions } from "@/lib/auth";
@@ -6,7 +7,6 @@ import { prisma, safeQuery } from "@/lib/prisma";
 import { ProductGrid } from "@/components/store/ProductGrid";
 import { StoreViewTracker } from "@/components/store/StoreViewTracker";
 import { StoreNav } from "@/components/store/StoreNav";
-import { CategoryCards } from "@/components/store/CategoryCards";
 import type { ProductViewModel } from "@/lib/store-products";
 import { loadStoreCatalog } from "@/lib/store-catalog";
 import { categoryHref, categoryIdsOf } from "@/lib/store-categories";
@@ -38,7 +38,7 @@ export const dynamic = "force-dynamic";
 
 // Se usa generateMetadata (y no un objeto fijo) para que, al compartir la tienda en redes,
 // la vista previa muestre la portada de un libro real en lugar de quedar sin imagen.
-export async function generateMetadata({ searchParams }: { searchParams: { vista?: string } }): Promise<Metadata> {
+export async function generateMetadata({ searchParams }: { searchParams: { vista?: string; muestra?: string } }): Promise<Metadata> {
   let shareImage: string | null = null;
   try {
     const first = await safeQuery(() =>
@@ -73,17 +73,17 @@ export async function generateMetadata({ searchParams }: { searchParams: { vista
     },
   });
   // La vista previa del panel nunca se indexa.
-  return searchParams?.vista ? { ...metadata, robots: { index: false, follow: false } } : metadata;
+  return searchParams?.vista || searchParams?.muestra ? { ...metadata, robots: { index: false, follow: false } } : metadata;
 }
 
 const FAQ: { q: string; a: string }[] = [
   {
     q: "¿Cómo recibo el PDF después de pagar?",
-    a: "Apenas se confirma el pago, el botón de descarga aparece en la ficha del producto (si compraste con tu cuenta) y además te enviamos el enlace por correo. Si no lo ves en tu bandeja de entrada, revisa la carpeta de spam o correo no deseado.",
+    a: "Apenas se confirma el pago, el botón de descarga aparece en la ficha del producto (si compraste con tu cuenta) y además te envío el enlace por correo. Si no lo ves en tu bandeja de entrada, revisa la carpeta de spam o correo no deseado.",
   },
   {
     q: "¿En qué moneda están los precios?",
-    a: "Todos los precios están en dólares (USD), para que se mantengan estables. Si pagas con Mercado Pago, que cobra en pesos argentinos, convertimos el precio al dólar blue del día, con un pequeño margen por la variación hasta que el pago se acredita; ves el monto en pesos antes de pagar. Si pagas con PayPal, se cobra directamente en dólares.",
+    a: "Todos los precios están en dólares (USD), para que se mantengan estables. Si pagas con Mercado Pago, que cobra en pesos argentinos, convierto el precio al dólar blue del día, con un pequeño margen por la variación hasta que el pago se acredita; ves el monto en pesos antes de pagar. Si pagas con PayPal, se cobra directamente en dólares.",
   },
   {
     q: "¿Puedo comprar desde fuera de Latinoamérica?",
@@ -111,14 +111,14 @@ const FAQ: { q: string; a: string }[] = [
   },
   {
     q: "Tuve un problema con mi compra, ¿qué hago?",
-    a: "Escríbenos desde la página de contacto con el correo que usaste al pagar y te ayudamos a resolverlo.",
+    a: "Escríbeme desde la página de contacto con el correo que usaste al pagar y te ayudo a resolverlo.",
   },
 ];
 
 export default async function TiendaPage({
   searchParams,
 }: {
-  searchParams: { compra?: string; producto?: string; vista?: string };
+  searchParams: { compra?: string; producto?: string; vista?: string; muestra?: string };
 }) {
   const session = await getServerSession(authOptions);
   const email = session?.user?.email ?? null;
@@ -136,7 +136,24 @@ export default async function TiendaPage({
   const catalog = await loadStoreCatalog(email, { fxRate: quote?.rate ?? null, paypal, event });
   // Con un evento encendido, el banner se arma solo; si no, se usa el banner con imagen (si está visible).
   const banner = event ? null : await getPublicStoreBanner();
-  const { tree, products, uncategorized } = catalog;
+  const { tree, products: allProducts, uncategorized: allUncategorized } = catalog;
+
+  // Enlaces viejos del estilo /tienda?producto=...: llevan directo a la página propia del producto.
+  const requestedSlug = searchParams?.producto;
+  if (requestedSlug && !searchParams?.vista) {
+    const match = allProducts.find((p) => p.slug === requestedSlug || p.designs.some((d) => d.slug === requestedSlug));
+    if (match) {
+      const isDesign = match.designs.some((d) => d.slug === requestedSlug);
+      redirect(`/tienda/${match.slug}${isDesign ? `?diseno=${encodeURIComponent(requestedSlug)}` : ""}`);
+    }
+  }
+
+  // Filtro «Con muestra gratis»: deja solo los productos (o colecciones) que tienen muestra.
+  const hasSample = (p: ProductViewModel) => p.hasSample || p.designs.some((d) => d.hasSample);
+  const sampleCount = allProducts.filter(hasSample).length;
+  const sampleOnly = searchParams?.muestra === "1" && sampleCount > 0;
+  const products = sampleOnly ? allProducts.filter(hasSample) : allProducts;
+  const uncategorized = sampleOnly ? allUncategorized.filter(hasSample) : allUncategorized;
 
   // Una sección por categoría principal, con sus subcategorías incluidas.
   const sections = tree.map((category) => {
@@ -195,42 +212,36 @@ export default async function TiendaPage({
 
       {/* Presentación de la tienda */}
       <header className="max-w-3xl">
-        <p className="font-ui text-xs uppercase tracking-widest2 text-gold-dim">Tienda</p>
-        <h1 className="mt-2 font-display text-3xl leading-tight text-gold-pale sm:text-4xl">
-          E-books e imprimibles de astrología
+        <h1 className="font-display text-3xl leading-tight text-gold-pale sm:text-4xl">
+          {sampleOnly ? "Productos con muestra gratis" : "Tienda de astrología"}
         </h1>
-        <p className="mt-4 font-body text-xl leading-relaxed text-gold-pale/90">
-          Esta es la tienda de Zodiac Noir: e-books de astrología humanista y material imprimible (calendarios,
-          cuadernos de trabajo y más), pensados para que entiendas el cielo y lo lleves a tu vida cotidiana.
+        <p className="mt-3 font-body text-xl leading-relaxed text-gold-pale/90">
+          {sampleOnly
+            ? "Descarga la muestra en PDF de cada producto y mira cómo es por dentro antes de comprar."
+            : "E-books e imprimibles para entender el cielo y llevarlo a tu día a día. Pagas una vez y descargas al instante."}
         </p>
-        <p className="mt-3 font-body text-lg leading-relaxed text-gold-pale/80">
-          <strong className="font-semibold text-gold-pale">Elige una categoría</strong> o recorre todo el catálogo.
-          Toca cualquier producto para ver su descripción completa; los que tienen varios diseños te dejan elegir el
-          tuyo. Compra en PDF con entrega inmediata o pide los libros en Amazon desde cualquier parte del mundo.
-        </p>
-        <p className="mt-3 font-ui text-sm leading-relaxed text-gold-dim">
-          Todos los precios están en dólares (USD). {FX_NOTE} Con PayPal se cobra directamente en dólares.
-        </p>
-
-        <ul className="mt-5 flex flex-wrap gap-2.5 font-ui text-xs uppercase tracking-wide text-gold-pale">
+        <ul className="mt-4 flex flex-wrap gap-2.5 font-ui text-xs uppercase tracking-wide text-gold-pale">
           <li className="rounded-full border border-gold/40 bg-gold/10 px-3.5 py-1.5">PDF · pago único · descarga inmediata</li>
           <li className="rounded-full border border-gold/40 bg-gold/10 px-3.5 py-1.5">Libros en Kindle y papel (Amazon)</li>
           <li className="rounded-full border border-gold/40 bg-gold/10 px-3.5 py-1.5">Disponible en todo el mundo</li>
         </ul>
+        <p className="mt-4 font-ui text-sm leading-relaxed text-gold-dim">
+          Todos los precios están en dólares (USD). {FX_NOTE} Con PayPal se cobra directamente en dólares.
+        </p>
       </header>
 
       {searchParams?.compra === "1" && (
         <div className="mt-8 rounded-xl border border-gold/30 bg-gold/10 px-5 py-4 font-ui text-sm text-gold-pale" role="status">
           {isLoggedIn ? (
             <>
-              ¡Gracias por tu compra! Estamos confirmando el pago — puede tardar unos segundos.
-              Si no ves el botón de descarga todavía, actualizá esta página en un momento.
+              ¡Gracias por tu compra! Se está confirmando el pago, puede tardar unos segundos.
+              Si no ves el botón de descarga todavía, actualiza esta página en un momento.
             </>
           ) : (
             <>
-              ¡Gracias por tu compra! Revisá el correo electrónico que usaste al pagar en Mercado
-              Pago — ahí te enviamos el link de descarga de tu PDF apenas se confirme el pago
-              (puede tardar unos minutos). <strong>Si no lo ves en tu bandeja de entrada, revisá
+              ¡Gracias por tu compra! Revisa el correo electrónico que usaste al pagar en Mercado
+              Pago: ahí te llega el link de descarga de tu PDF apenas se confirme el pago
+              (puede tardar unos minutos). <strong>Si no lo ves en tu bandeja de entrada, revisa
               la carpeta de spam o correo no deseado</strong>, a veces llega ahí.
             </>
           )}
@@ -239,19 +250,19 @@ export default async function TiendaPage({
       {searchParams?.compra === "pendiente" && (
         <div className="mt-8 rounded-xl border border-gold/30 bg-gold/10 px-5 py-4 font-ui text-sm text-gold-pale" role="status">
           Tu pago quedó pendiente de confirmación (por ejemplo, si elegiste pagar en efectivo).
-          En cuanto se acredite vas a poder descargar el PDF desde acá con el mismo email.
+          En cuanto se acredite podrás descargar el PDF desde aquí con el mismo email.
         </div>
       )}
       {searchParams?.compra === "error" && (
         <div className="mt-8 rounded-xl border border-wine/50 bg-wine/10 px-5 py-4 font-ui text-sm text-wine-bright" role="alert">
-          Hubo un problema con el pago y no se completó. Podés intentarlo de nuevo cuando quieras.
+          Hubo un problema con el pago y no se completó. Puedes intentarlo de nuevo cuando quieras.
         </div>
       )}
 
       {/* Navegación por categorías */}
       {tree.length > 0 && (
         <div className="mt-10">
-          <StoreNav tree={tree} totalCount={products.length} />
+          <StoreNav tree={tree} totalCount={allProducts.length} sampleOnly={sampleOnly} sampleCount={sampleCount} />
         </div>
       )}
 
@@ -261,23 +272,43 @@ export default async function TiendaPage({
             Catálogo
           </h2>
           <div className="mt-6 rounded-xl border border-gold/20 bg-noir-surface/50 p-6 font-ui text-sm text-gold-dim">
-            Todavía no hay productos disponibles. Vuelve pronto: estamos preparando material nuevo.
+            Todavía no hay productos disponibles. Vuelve pronto: estoy preparando material nuevo.
           </div>
         </section>
       ) : (
         <>
-          {/* Explorar por categoría */}
-          {tree.length > 1 && (
-            <section aria-labelledby="explorar-titulo" className="mt-10">
-              <h2 id="explorar-titulo" className="font-display text-2xl text-gold-pale">
-                Explora por categoría
-              </h2>
-              <CategoryCards categories={tree} />
+          {/* Franja de la muestra gratis */}
+          {!sampleOnly && sampleCount > 0 && (
+            <section
+              aria-labelledby="muestra-titulo"
+              className="mt-8 flex flex-wrap items-center justify-between gap-5 rounded-2xl border-2 border-dashed border-[#E5A93C] bg-noir-surface px-6 py-5"
+            >
+              <div className="max-w-3xl">
+                <h2 id="muestra-titulo" className="font-display text-xl text-gold-pale">
+                  Prueba antes de comprar
+                </h2>
+                <p className="mt-1 font-body text-lg leading-relaxed text-gold-pale/80">
+                  Cada producto con esta etiqueta tiene una muestra gratis en PDF. Déjame tu correo y te la envío al instante.
+                </p>
+              </div>
+              <Link
+                href="/tienda?muestra=1"
+                className="focus-ring inline-flex min-h-[48px] items-center rounded-full border-2 border-gold-pale px-6 font-ui text-sm font-bold text-gold-pale transition hover:bg-gold-pale/10"
+              >
+                Ver productos con muestra gratis
+              </Link>
             </section>
+          )}
+          {sampleOnly && (
+            <p className="mt-8 font-ui text-sm text-gold-dim">
+              <Link href="/tienda" className="focus-ring text-gold-pale underline decoration-gold decoration-2 underline-offset-4 hover:text-gold">
+                ← Ver toda la tienda
+              </Link>
+            </p>
           )}
 
           {/* Una sección por categoría */}
-          {sections.map(({ category, items }) => {
+          {sections.filter(({ items }) => !sampleOnly || items.length > 0).map(({ category, items }) => {
             const showAll = items.length <= PRODUCTS_PER_SECTION || hasRequested(items);
             const shown = showAll ? items : items.slice(0, PRODUCTS_PER_SECTION);
             return (
@@ -322,6 +353,27 @@ export default async function TiendaPage({
           )}
         </>
       )}
+
+      {/* Cómo funciona */}
+      <section aria-labelledby="como-funciona-titulo" className="mt-16">
+        <h2 id="como-funciona-titulo" className="font-display text-2xl text-gold-pale">
+          Cómo funciona
+        </h2>
+        <ol className="mt-6 grid gap-6 md:grid-cols-3">
+          {[
+            ["1", "Elige", "tu producto y, si quieres, descarga primero la muestra gratis."],
+            ["2", "Agrega al carrito", "y paga con Mercado Pago o PayPal al final."],
+            ["3", "Descarga", "el PDF al instante; también te llega por correo."],
+          ].map(([n, bold, rest]) => (
+            <li key={n} className="flex items-start gap-4">
+              <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-[#E5A93C] font-ui text-lg font-bold text-[#1B2A4A]">{n}</span>
+              <span className="font-body text-lg leading-relaxed text-gold-pale/90">
+                <strong className="font-semibold text-gold-pale">{bold}</strong> {rest}
+              </span>
+            </li>
+          ))}
+        </ol>
+      </section>
 
       {/* Cómo conseguir los libros */}
       <section aria-labelledby="formas-titulo" className="mt-16">
