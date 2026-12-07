@@ -2,7 +2,8 @@ import type { Metadata } from "next";
 import { prisma, safeQuery } from "@/lib/prisma";
 import { parseOptionalUrl } from "@/lib/media";
 import { normalizeSeoFields } from "@/lib/seo";
-import { EMPTY_PAGE_SEO, getSeoPage, type PageSeoStored } from "@/lib/page-seo-shared";
+import { EMPTY_PAGE_SEO, SEO_PAGES, getSeoPage, type PageSeoStored } from "@/lib/page-seo-shared";
+import { PAGE_SEO_DEFAULTS } from "@/lib/page-seo-defaults";
 
 // El SEO de cada página se guarda en la tabla de ajustes del sitio (SiteSetting), un registro por página.
 // Por eso no hace falta tocar la base de datos para usarlo.
@@ -26,23 +27,42 @@ function parseStored(raw: string | null | undefined): PageSeoStored {
   }
 }
 
+/**
+ * Completa con los textos de partida (src/lib/page-seo-defaults.ts) lo que no se cargó en el panel.
+ * Lo guardado en el panel siempre gana; la imagen para compartir no tiene texto de partida.
+ */
+function withDefaults(key: string, stored: PageSeoStored): PageSeoStored {
+  const d = PAGE_SEO_DEFAULTS[key];
+  if (!d) return stored;
+  return {
+    metaTitle: stored.metaTitle ?? d.metaTitle,
+    metaDescription: stored.metaDescription ?? d.metaDescription,
+    focusKeyword: stored.focusKeyword ?? d.focusKeyword,
+    tags: stored.tags.length > 0 ? stored.tags : d.tags,
+    shareImage: stored.shareImage,
+    shareImageAlt: stored.shareImageAlt,
+  };
+}
+
 export async function getPageSeo(key: string): Promise<PageSeoStored> {
   try {
     const row = await safeQuery(() => prisma.siteSetting.findUnique({ where: { key: `${PREFIX}${key}` } }));
-    return parseStored(row?.value);
+    return withDefaults(key, parseStored(row?.value));
   } catch {
-    return { ...EMPTY_PAGE_SEO };
+    return withDefaults(key, { ...EMPTY_PAGE_SEO });
   }
 }
 
 export async function getAllPageSeo(): Promise<Record<string, PageSeoStored>> {
-  const result: Record<string, PageSeoStored> = {};
+  const saved: Record<string, PageSeoStored> = {};
   try {
     const rows = await safeQuery(() => prisma.siteSetting.findMany({ where: { key: { startsWith: PREFIX } } }));
-    for (const row of rows) result[row.key.slice(PREFIX.length)] = parseStored(row.value);
+    for (const row of rows) saved[row.key.slice(PREFIX.length)] = parseStored(row.value);
   } catch {
-    // Sin base de datos, el panel muestra todo como pendiente.
+    // Sin base de datos, se usan solo los textos de partida.
   }
+  const result: Record<string, PageSeoStored> = {};
+  for (const page of SEO_PAGES) result[page.key] = withDefaults(page.key, saved[page.key] ?? { ...EMPTY_PAGE_SEO });
   return result;
 }
 
