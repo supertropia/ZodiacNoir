@@ -1,5 +1,6 @@
 "use client";
 
+import { LecturaHero } from "@/components/lecturas/LecturaHero";
 import { BTN_PRIMARY, BTN_SECONDARY, NOTE_BOX } from "@/lib/ui-buttons";
 import Link from "next/link";
 import { useEffect, useRef, useState, type FormEvent } from "react";
@@ -231,7 +232,7 @@ export function LecturasShop({
         {services.length === 0 && (
           <p className="font-body text-lg text-gold-pale/80">Pronto vas a poder elegir tu lectura acá.</p>
         )}
-        {services.map((s) => {
+        {services.map((s, serviceIndex) => {
           const active = s.key === selected;
           return (
             <article
@@ -240,17 +241,23 @@ export function LecturasShop({
                 active ? "border-gold shadow-[0_0_40px_rgba(201,162,75,0.18)]" : "border-gold/25 hover:border-gold/60"
               }`}
             >
-              {s.coverImage && (
-                // eslint-disable-next-line @next/next/no-img-element
-                <img
-                  src={s.coverImage}
-                  alt={s.coverImageAlt || s.name}
-                  loading="lazy"
-                  className="mb-5 aspect-[16/9] w-full rounded-2xl border border-gold/20 object-cover"
+              {s.coverImage ? (
+                <LecturaHero
+                  name={s.name}
+                  kicker={s.eyebrow}
+                  coverImage={s.coverImage}
+                  coverAlt={s.coverImageAlt || s.name}
+                  pageImage={s.sampleImages[0] ?? null}
+                  toneIndex={serviceIndex}
+                  onCta={() => choose(s.key)}
+                  ctaId={`lectura-pedir-cabecera:${s.key}`}
                 />
+              ) : (
+                <>
+                  <p className="font-ui text-xs uppercase tracking-widest2 text-gold-dim">{s.eyebrow}</p>
+                  <h3 className="mt-2 font-display text-2xl text-gold-pale sm:text-3xl">{s.name}</h3>
+                </>
               )}
-              <p className="font-ui text-xs uppercase tracking-widest2 text-gold-dim">{s.eyebrow}</p>
-              <h3 className="mt-2 font-display text-2xl text-gold-pale sm:text-3xl">{s.name}</h3>
 
               <div className="mt-4">
                 {discountApplies && s.memberPriceUsd ? (
