@@ -2,17 +2,22 @@
 
 import { useEffect, useRef, useState } from "react";
 
+type FullscreenVideo = HTMLVideoElement & { webkitEnterFullscreen?: () => void };
+
 /**
  * Reproductor del video de presentación de un producto.
- * Se adapta a la forma del video: los horizontales ocupan el ancho de la ficha y los verticales (tipo reel)
- * quedan en una columna angosta, para que no aparezcan enormes franjas negras a los costados.
+ * Respeta la forma real de cada video: uno vertical (tipo reel) se muestra vertical, en una columna angosta y alta;
+ * uno horizontal ocupa todo el ancho y trae un botón con una manito que invita a verlo en pantalla completa.
  */
 export function ProductVideo({ src, title, autoPlay = false }: { src: string; title: string; autoPlay?: boolean }) {
-  const [vertical, setVertical] = useState(false);
+  // Medidas reales del video, que se conocen cuando el navegador lee sus datos. Hasta entonces se reserva un espacio 16:9.
+  const [size, setSize] = useState<{ w: number; h: number } | null>(null);
   const [failed, setFailed] = useState(false);
   // Mientras el video no esté reproduciéndose por primera vez, se muestra un botón de play grande al centro.
   const [started, setStarted] = useState(false);
   const videoRef = useRef<HTMLVideoElement>(null);
+
+  const vertical = size ? size.h > size.w : false;
 
   // Si se abrió tocando una miniatura, arranca solo. Si el navegador no lo permite, queda el botón de play.
   useEffect(() => {
@@ -30,6 +35,29 @@ export function ProductVideo({ src, title, autoPlay = false }: { src: string; ti
     if (p && typeof p.catch === "function") p.catch(() => undefined);
   };
 
+  // Pantalla completa. En el celular, además, intenta poner la pantalla en horizontal.
+  const goFullscreen = () => {
+    const v = videoRef.current as FullscreenVideo | null;
+    if (!v) return;
+    const p = v.play();
+    if (p && typeof p.catch === "function") p.catch(() => undefined);
+    if (typeof v.requestFullscreen === "function") {
+      v.requestFullscreen()
+        .then(() => {
+          try {
+            const orientation = screen.orientation as unknown as { lock?: (o: string) => Promise<void> } | undefined;
+            const locked = orientation?.lock?.("landscape");
+            if (locked) locked.catch(() => undefined);
+          } catch {
+            /* no todos los navegadores lo permiten */
+          }
+        })
+        .catch(() => undefined);
+    } else if (typeof v.webkitEnterFullscreen === "function") {
+      v.webkitEnterFullscreen();
+    }
+  };
+
   if (failed) {
     return (
       <p className="rounded-xl border border-gold/25 bg-gold/5 px-4 py-3 text-center font-ui text-sm text-gold-pale">
@@ -41,34 +69,52 @@ export function ProductVideo({ src, title, autoPlay = false }: { src: string; ti
   // "#t=0.1" hace que los celulares muestren un primer cuadro del video en lugar de un recuadro negro.
   const videoSrc = src.includes("#") ? src : `${src}#t=0.1`;
 
+  // La caja tiene la forma exacta del video. El vertical se limita en alto (así no ocupa toda la pantalla) y su ancho sale de esa altura.
+  const ratio = size ? size.w / size.h : 16 / 9;
+  const boxStyle = vertical
+    ? { aspectRatio: `${ratio}`, width: `min(100%, calc(min(72vh, 580px) * ${ratio}))` }
+    : { aspectRatio: `${ratio}`, width: "100%" };
+
   return (
-    <div className={`relative mx-auto w-full ${vertical ? "max-w-xs sm:max-w-sm" : "max-w-3xl"}`}>
-      <video
-        ref={videoRef}
-        src={videoSrc}
-        controls
-        playsInline
-        preload="metadata"
-        controlsList="nodownload noplaybackrate"
-        disablePictureInPicture
-        aria-label={`Video de presentación: ${title}`}
-        onContextMenu={(e) => e.preventDefault()}
-        onLoadedMetadata={(e) => {
-          const v = e.currentTarget;
-          if (v.videoWidth && v.videoHeight) setVertical(v.videoHeight > v.videoWidth);
-        }}
-        onPlay={() => setStarted(true)}
-        onError={() => setFailed(true)}
-        className="block max-h-[75vh] w-full rounded-2xl border border-gold/30 bg-black shadow-[0_18px_40px_-20px_rgba(38,24,63,0.45)]"
-      />
-      {!started && (
+    <div className="mx-auto w-full">
+      <div className="relative mx-auto" style={boxStyle}>
+        <video
+          ref={videoRef}
+          src={videoSrc}
+          controls
+          playsInline
+          preload="metadata"
+          controlsList="nodownload noplaybackrate"
+          disablePictureInPicture
+          aria-label={`Video de presentación: ${title}`}
+          onContextMenu={(e) => e.preventDefault()}
+          onLoadedMetadata={(e) => {
+            const v = e.currentTarget;
+            if (v.videoWidth && v.videoHeight) setSize({ w: v.videoWidth, h: v.videoHeight });
+          }}
+          onPlay={() => setStarted(true)}
+          onError={() => setFailed(true)}
+          className="block h-full w-full rounded-2xl border border-gold/30 bg-black object-contain shadow-[0_18px_40px_-20px_rgba(38,24,63,0.45)]"
+        />
+        {!started && (
+          <button
+            type="button"
+            onClick={playNow}
+            aria-label={`Reproducir el video: ${title}`}
+            className="focus-ring absolute left-1/2 top-1/2 flex h-20 w-20 -translate-x-1/2 -translate-y-1/2 items-center justify-center rounded-full bg-white/95 text-3xl text-[#7A1F38] shadow-xl transition hover:scale-105"
+          >
+            <span aria-hidden="true" className="ml-1">▶</span>
+          </button>
+        )}
+      </div>
+      {size && !vertical && (
         <button
           type="button"
-          onClick={playNow}
-          aria-label={`Reproducir el video: ${title}`}
-          className="focus-ring absolute left-1/2 top-1/2 flex h-20 w-20 -translate-x-1/2 -translate-y-1/2 items-center justify-center rounded-full bg-white/95 text-3xl text-[#7A1F38] shadow-xl transition hover:scale-105"
+          onClick={goFullscreen}
+          className="focus-ring mx-auto mt-3 flex min-h-[48px] items-center gap-2.5 rounded-full border-2 border-[#E5A93C] bg-[#FBF1DB] px-5 py-2 font-ui text-sm font-bold text-[#1B2A4A] transition hover:bg-[#F5E2B5]"
         >
-          <span aria-hidden="true" className="ml-1">▶</span>
+          <span aria-hidden="true" className="animate-bounce text-2xl leading-none">👆</span>
+          Toca aquí para ver el video en pantalla completa
         </button>
       )}
     </div>
