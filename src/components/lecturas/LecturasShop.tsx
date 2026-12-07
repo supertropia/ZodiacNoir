@@ -227,12 +227,33 @@ export function LecturasShop({
         </div>
       )}
 
+      {/* Banners de las lecturas: texto a la izquierda, medallón y tablet a la derecha */}
+      {services.some((s) => s.coverImage) && (
+        <div className="mx-auto mb-10 flex max-w-3xl flex-col gap-6">
+          {services.map((s, serviceIndex) =>
+            s.coverImage ? (
+              <LecturaHero
+                key={s.key}
+                name={s.name}
+                kicker={s.eyebrow}
+                coverImage={s.coverImage}
+                coverAlt={s.coverImageAlt || s.name}
+                pageImage={s.sampleImages[1] ?? s.sampleImages[0] ?? null}
+                toneIndex={serviceIndex}
+                onCta={() => choose(s.key)}
+                ctaId={`lectura-pedir-cabecera:${s.key}`}
+              />
+            ) : null
+          )}
+        </div>
+      )}
+
       {/* Tarjetas de los servicios */}
       <div className="grid gap-6 lg:grid-cols-2">
         {services.length === 0 && (
           <p className="font-body text-lg text-gold-pale/80">Pronto vas a poder elegir tu lectura acá.</p>
         )}
-        {services.map((s, serviceIndex) => {
+        {services.map((s) => {
           const active = s.key === selected;
           return (
             <article
@@ -241,23 +262,8 @@ export function LecturasShop({
                 active ? "border-gold shadow-[0_0_40px_rgba(201,162,75,0.18)]" : "border-gold/25 hover:border-gold/60"
               }`}
             >
-              {s.coverImage ? (
-                <LecturaHero
-                  name={s.name}
-                  kicker={s.eyebrow}
-                  coverImage={s.coverImage}
-                  coverAlt={s.coverImageAlt || s.name}
-                  pageImage={s.sampleImages[0] ?? null}
-                  toneIndex={serviceIndex}
-                  onCta={() => choose(s.key)}
-                  ctaId={`lectura-pedir-cabecera:${s.key}`}
-                />
-              ) : (
-                <>
-                  <p className="font-ui text-xs uppercase tracking-widest2 text-gold-dim">{s.eyebrow}</p>
-                  <h3 className="mt-2 font-display text-2xl text-gold-pale sm:text-3xl">{s.name}</h3>
-                </>
-              )}
+              <p className="font-ui text-xs uppercase tracking-widest2 text-gold-dim">{s.eyebrow}</p>
+              <h3 className="mt-2 font-display text-2xl text-gold-pale sm:text-3xl">{s.name}</h3>
 
               <div className="mt-4">
                 {discountApplies && s.memberPriceUsd ? (
