@@ -238,7 +238,7 @@ export function LecturasShop({
                 kicker={s.eyebrow}
                 coverImage={s.coverImage}
                 coverAlt={s.coverImageAlt || s.name}
-                pageImage={s.sampleImages[1] ?? s.sampleImages[0] ?? null}
+                pageImage={s.sampleImages[2] ?? s.sampleImages[1] ?? s.sampleImages[0] ?? null}
                 toneIndex={serviceIndex}
                 onCta={() => choose(s.key)}
                 ctaId={`lectura-pedir-cabecera:${s.key}`}
