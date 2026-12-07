@@ -14,6 +14,7 @@ import { ProductsCarousel } from "@/components/store/ProductsCarousel";
 import { ArticlePaywall } from "@/components/ArticlePaywall";
 import { ArticleTableOfContents } from "@/components/ArticleTableOfContents";
 import { ArticleNewsletterCard, NewsletterPopup } from "@/components/ArticleNewsletter";
+import { ArticleInvite } from "@/components/ArticleInvite";
 import { ArticleVideo } from "@/components/ArticleVideo";
 import { ArticleComments, type CommentView } from "@/components/ArticleComments";
 import { displayName, formatCommunityDate } from "@/lib/community";
@@ -219,6 +220,8 @@ export default async function ArticlePage({ params }: { params: { slug: string }
         <ShareButtons url={url} title={article.title} image={article.coverImage} />
       </div>
 
+      <ArticleInvite canComment={!isLocked} />
+
       <ArticleTableOfContents headings={headings} locked={isLocked} />
 
       {videoId && !isLocked && (
@@ -305,11 +308,11 @@ export default async function ArticlePage({ params }: { params: { slug: string }
         />
       )}
 
+      <ArticleNewsletterCard />
+
       {!isLocked && <NextStep product={nextStepProduct} variant="end" />}
 
       {!isLocked && !split?.codeInside && <ArticleCodeBanner />}
-
-      <ArticleNewsletterCard />
 
       {!isMember && !isLocked && (
         <section
