@@ -1,5 +1,6 @@
-// Cabecera comercial de cada lectura: texto claro con botón a la izquierda y, debajo, la ilustración en un medallón
-// con una tablet vertical que muestra una página del informe. Los colores son los de la portada del sitio.
+// Banner comercial de cada lectura: texto claro con botón a la izquierda y, a la derecha, la ilustración en un medallón
+// con una tablet vertical que muestra una página del informe. En el celular el arte pasa debajo del texto.
+// Los colores son los de la portada del sitio.
 
 const TONES = [
   "linear-gradient(160deg, #3B5C94, #18264A)", // azul
@@ -24,7 +25,7 @@ export function LecturaHero({
   kicker: string;
   coverImage: string;
   coverAlt: string;
-  /** Primera imagen de ejemplo del informe; va dentro de la tablet. Sin imagen, no se muestra la tablet. */
+  /** Página del informe que va dentro de la tablet (la segunda imagen de ejemplo). Sin imagen, no se muestra la tablet. */
   pageImage: string | null;
   toneIndex: number;
   ctaLabel?: string;
@@ -33,10 +34,11 @@ export function LecturaHero({
 }) {
   return (
     <div
-      className="mb-6 overflow-hidden rounded-3xl p-6 text-white sm:p-8"
+      className="overflow-hidden rounded-3xl p-6 text-white sm:p-8 md:flex md:items-center md:justify-between md:gap-4"
       style={{ background: TONES[toneIndex % TONES.length] }}
     >
-      <h3 className="font-ui text-sm font-bold uppercase tracking-[0.18em] text-white">{name}</h3>
+      <div className="md:min-w-0 md:flex-1">
+      <p className="font-ui text-sm font-bold uppercase tracking-[0.18em] text-white">{name}</p>
       <div aria-hidden="true" className="mt-3 h-[3px] w-14 rounded-full bg-[#E5A93C]" />
       <p className="mt-5 font-ui text-3xl font-bold leading-[1.1] sm:text-[40px]">
         Solicita tu lectura
@@ -54,9 +56,10 @@ export function LecturaHero({
         <span aria-hidden="true" className="text-lg leading-none">→</span>
       </button>
       <p className="mt-3 font-ui text-xs text-white/90">Informe en PDF · Entrega por correo</p>
+      </div>
 
       {/* Medallón con la ilustración y tablet vertical con una página del informe, juntos y centrados */}
-      <div className="relative mx-auto mt-7 h-[250px] w-[330px] max-w-full">
+      <div className="relative mx-auto mt-7 h-[250px] w-[330px] max-w-full md:mx-0 md:mt-0 md:shrink-0">
         <div
           className={`absolute top-0 h-[220px] w-[220px] overflow-hidden rounded-full border-[6px] border-[#FBF1DB] bg-[#F6EFE4] ${
             pageImage ? "left-0" : "left-1/2 -translate-x-1/2"
