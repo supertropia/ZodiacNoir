@@ -210,12 +210,13 @@ export function ArticleNewsletterCard() {
       aria-labelledby="article-newsletter-title"
       className="mt-12 rounded-3xl border border-gold/30 bg-noir-surface/60 px-6 py-9 text-center sm:px-10"
     >
-      <p className="font-ui text-xs uppercase tracking-widest2 text-gold-dim">Gratis · Cada Viernes</p>
+      <p className="font-ui text-xs uppercase tracking-widest2 text-gold-dim">Newsletter 100 % gratuito</p>
       <h2 id="article-newsletter-title" className="mt-2 font-display text-2xl text-gold-pale">
-        Recibe el cielo en tu correo
+        ¿Disfrutaste el contenido?
       </h2>
       <p className="mx-auto mt-3 max-w-md font-body text-lg leading-relaxed text-gold-pale/80">
-        Suscríbete al newsletter de Zodiac Noir. Es gratis y puedes darte de baja cuando quieras.
+        Te invito a sumarte al newsletter de Zodiac Noir. Es gratuito y te envío tips, recomendaciones y mucho más
+        directo a tu correo. Puedes darte de baja cuando quieras.
       </p>
 
       {status === "success" ? (
@@ -258,7 +259,7 @@ export function ArticleNewsletterCard() {
               disabled={status === "loading"}
               className="focus-ring shrink-0 rounded-full bg-gold px-6 py-3 font-ui text-sm font-medium uppercase tracking-wide text-noir-bg transition hover:bg-gold-bright disabled:opacity-60"
             >
-              {status === "loading" ? "Enviando…" : "Suscribirme"}
+              {status === "loading" ? "Enviando…" : "Sumarme gratis"}
             </button>
           </div>
           <div aria-live="polite">
