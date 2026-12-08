@@ -12,5 +12,8 @@ export const BTN_SECONDARY = `${BASE} border-2 border-gold-pale text-gold-pale h
 /** Muestra gratis: mostaza clara, para distinguirla del botón de compra. */
 export const BTN_SAMPLE = `${BASE} border-2 border-[#E5A93C] bg-[#FBF1DB] text-[#1B2A4A] hover:bg-[#F5E2B5]`;
 
+/** «Ver cómo es por dentro»: violeta con letras turquesa. Va justo debajo de las imágenes de la ficha. */
+export const BTN_PEEK = `${BASE} border-2 border-[#43E0D0]/60 bg-[#3A2470] text-[#43E0D0] hover:bg-[#4A2E8C]`;
+
 /** Aviso de beneficio (descuento de miembro, etc.): fondo claro y texto oscuro, con buen contraste. */
 export const NOTE_BOX = "rounded-xl border-2 border-[#E5A93C]/70 bg-[#FBF1DB] px-4 py-3 font-ui text-sm leading-relaxed text-[#1B2A4A]";
