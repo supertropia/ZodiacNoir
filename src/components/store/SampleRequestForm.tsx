@@ -3,7 +3,7 @@
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import { createPortal } from "react-dom";
 import { TurnstileWidget, turnstileOn } from "@/components/TurnstileWidget";
-import { BTN_SAMPLE } from "@/lib/ui-buttons";
+import { BTN_PEEK } from "@/lib/ui-buttons";
 
 /**
  * Muestra gratis de un producto: botón «Ver cómo es por dentro».
@@ -291,8 +291,8 @@ export function SampleRequestForm({ slug, title }: { slug: string; title: string
   const close = () => setOpen(false);
 
   return (
-    <div className="mt-4">
-      <button type="button" onClick={() => setOpen(true)} data-cta="ver-por-dentro" className={BTN_SAMPLE}>
+    <div className="mt-3">
+      <button type="button" onClick={() => setOpen(true)} data-cta="ver-por-dentro" className={BTN_PEEK}>
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" className="h-5 w-5 shrink-0" aria-hidden="true">
           <path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z" />
           <circle cx="12" cy="12" r="3" />
