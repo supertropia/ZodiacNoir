@@ -185,6 +185,15 @@ export default async function EstadisticasPage({
           pestaña). Las <strong className="font-semibold text-gold-pale">vistas</strong> son las páginas que abrió, y las{" "}
           <strong className="font-semibold text-gold-pale">entradas</strong> son las veces que alguien empezó su visita en esa página.
         </p>
+        <a
+          href="/api/admin/estadisticas/exportar"
+          className="focus-ring mt-4 inline-flex min-h-[48px] items-center rounded-full bg-gold px-6 font-ui text-sm font-medium uppercase tracking-wide text-noir-bg transition hover:bg-gold-bright"
+        >
+          Descargar estadísticas (Excel)
+        </a>
+        <p className="mt-2 max-w-3xl font-ui text-xs text-gold-dim">
+          Un solo archivo con todas las pestañas: productos, artículos, páginas, fuentes, países, botones, enlaces cortos, suscriptores y muestras gratis.
+        </p>
       </div>
 
       <nav aria-label="Período" className="flex flex-wrap gap-2">
