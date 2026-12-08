@@ -127,6 +127,7 @@ export function SampleBulkPanel({ rows }: { rows: SampleRow[] }) {
           </summary>
           <p className="mt-2 font-ui text-xs text-gold-dim">
             Para estos, sube el PDF completo al editar el producto y vuelve aquí, o sube una muestra ya armada en su ficha del panel.
+            Mientras tanto, un diseño sin muestra propia muestra «Ver cómo es por dentro» con la de otro diseño de su misma colección.
           </p>
           <ul className="mt-2 list-disc space-y-1 pl-5 font-ui text-sm text-gold-pale">
             {withoutFull.map((r) => (
