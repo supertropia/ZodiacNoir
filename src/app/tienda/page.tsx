@@ -31,9 +31,6 @@ const PAGE_TITLE = "Tienda de astrología: e-books e imprimibles";
 const PAGE_DESCRIPTION =
   "E-books de astrología humanista y material imprimible (calendarios astrológicos, cuadernos de trabajo): tránsitos, lunaciones y efemérides. Descarga el PDF al instante o pide los libros en Amazon desde cualquier país.";
 
-// Cuántos productos se muestran por categoría en la tienda general antes del botón «Ver todos».
-const PRODUCTS_PER_SECTION = 8;
-
 export const dynamic = "force-dynamic";
 
 // Se usa generateMetadata (y no un objeto fijo) para que, al compartir la tienda en redes,
@@ -161,10 +158,7 @@ export default async function TiendaPage({
     return { category, items: products.filter((p) => p.categoryId !== null && ids.has(p.categoryId)) };
   });
 
-  // Si el enlace trae ?producto=..., esa sección se muestra completa para que la ficha pueda abrirse.
   const requested = searchParams?.producto;
-  const hasRequested = (items: ProductViewModel[]) =>
-    Boolean(requested) && items.some((p) => p.slug === requested || p.designs.some((d) => d.slug === requested));
 
   // Datos estructurados (schema.org): le explican a Google que esta página es un catálogo,
   // con el nombre, la descripción, la portada y el precio de cada producto.
@@ -217,7 +211,7 @@ export default async function TiendaPage({
         </h1>
         <p className="mt-3 font-body text-xl leading-relaxed text-gold-pale/90">
           {sampleOnly
-            ? "Descarga la muestra en PDF de cada producto y mira cómo es por dentro antes de comprar."
+            ? "Toca «Ver cómo es por dentro» en cada producto y mira cómo es antes de comprar."
             : "E-books e imprimibles para entender el cielo y llevarlo a tu día a día. Pagas una vez y descargas al instante."}
         </p>
         <ul className="mt-4 flex flex-wrap gap-2.5 font-ui text-xs uppercase tracking-wide text-gold-pale">
@@ -288,7 +282,7 @@ export default async function TiendaPage({
                   Prueba antes de comprar
                 </h2>
                 <p className="mt-1 font-body text-lg leading-relaxed text-gold-pale/80">
-                  Cada producto con esta etiqueta tiene una muestra gratis en PDF. Déjame tu correo y te la envío al instante.
+                  Los productos con la etiqueta «Muestra gratis» te dejan ver cómo son por dentro. Toca «Ver cómo es por dentro» en su ficha, déjame tu correo y te envío la muestra al instante.
                 </p>
               </div>
               <Link
@@ -309,8 +303,6 @@ export default async function TiendaPage({
 
           {/* Una sección por categoría */}
           {sections.filter(({ items }) => !sampleOnly || items.length > 0).map(({ category, items }) => {
-            const showAll = items.length <= PRODUCTS_PER_SECTION || hasRequested(items);
-            const shown = showAll ? items : items.slice(0, PRODUCTS_PER_SECTION);
             return (
               <section key={category.id} aria-labelledby={`seccion-${category.slug}`} className="mt-16">
                 <div className="flex flex-wrap items-end justify-between gap-2">
@@ -327,17 +319,7 @@ export default async function TiendaPage({
                 {category.description && (
                   <p className="mt-3 max-w-3xl font-body text-lg leading-relaxed text-gold-pale/80">{category.description}</p>
                 )}
-                <ProductGrid products={shown} initialProductSlug={requested} sectionId={`cat-${category.slug}`} />
-                {!showAll && (
-                  <div className="mt-6 text-center">
-                    <Link
-                      href={categoryHref(category.slug)}
-                      className="focus-ring inline-block rounded-full border border-gold/50 px-5 py-2.5 font-ui text-sm uppercase tracking-wide text-gold-pale transition hover:bg-gold/10"
-                    >
-                      Ver los {items.length} productos de {category.name}
-                    </Link>
-                  </div>
-                )}
+                <ProductGrid products={items} initialProductSlug={requested} sectionId={`cat-${category.slug}`} layout="row" />
               </section>
             );
           })}
@@ -348,7 +330,7 @@ export default async function TiendaPage({
               <h2 id="otros-titulo" className="font-display text-2xl text-gold-pale">
                 Otros productos
               </h2>
-              <ProductGrid products={uncategorized} initialProductSlug={requested} sectionId="otros" />
+              <ProductGrid products={uncategorized} initialProductSlug={requested} sectionId="otros" layout="row" />
             </section>
           )}
         </>
@@ -361,7 +343,7 @@ export default async function TiendaPage({
         </h2>
         <ol className="mt-6 grid gap-6 md:grid-cols-3">
           {[
-            ["1", "Elige", "tu producto y, si quieres, descarga primero la muestra gratis."],
+            ["1", "Elige", "tu producto y, si quieres, mira primero cómo es por dentro con la muestra gratis."],
             ["2", "Agrega al carrito", "y paga con Mercado Pago o PayPal al final."],
             ["3", "Descarga", "el PDF al instante; también te llega por correo."],
           ].map(([n, bold, rest]) => (
