@@ -10,6 +10,7 @@ import { ConvertPricesToUsdButton } from "@/components/admin/ConvertPricesToUsdB
 import { formatUsdAmount } from "@/lib/pricing";
 import { buildCategoryTree, ensureDefaultCategories, loadCategoryRows } from "@/lib/store-categories";
 import { AdminBlocks, type AdminBlock } from "@/components/admin/AdminBlocks";
+import { SampleBulkPanel, type SampleRow } from "@/components/admin/SampleBulkPanel";
 
 export const dynamic = "force-dynamic";
 
@@ -42,6 +43,18 @@ export default async function AdminProductsPage() {
     list.sort((a, b) => new Date(a.createdAt).getTime() - new Date(b.createdAt).getTime())
   );
   const topLevel = products.filter((product) => !product.parentId);
+
+  // Para armar las muestras de todos los productos: cada producto (o diseño) que se compra, no las colecciones.
+  const titleById = new Map(products.map((p) => [p.id, p.title]));
+  const sampleRows: SampleRow[] = products
+    .filter((p) => !p.isCollection)
+    .map((p) => ({
+      id: p.id,
+      label: p.parentId ? `${titleById.get(p.parentId) ?? "Colección"} · ${p.variantLabel || p.title}` : p.title,
+      published: p.published,
+      hasFull: Boolean(p.fileUrl),
+      hasSample: Boolean(p.sampleUrl),
+    }));
 
   const renderProduct = (p: Product, isDesign: boolean) => {
     const stats = viewStats.get(productTarget(p.id));
@@ -180,6 +193,8 @@ export default async function AdminProductsPage() {
       </div>
 
       <ConvertPricesToUsdButton />
+
+      <SampleBulkPanel rows={sampleRows} />
 
       {/* Visitas: la página /tienda y cada libro (se cuenta una vez por visitante y pestaña; tus visitas no suman) */}
       <section className="mb-8 rounded-xl border border-gold/15 bg-noir-surface/40 p-5">
