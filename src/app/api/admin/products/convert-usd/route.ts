@@ -7,6 +7,21 @@ import { formatUsdAmount } from "@/lib/pricing";
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 
+// Lee un monto escrito como texto ("USD 10", "US$ 9,99", "ARS 14.800", "$ 8.000").
+// Devuelve la moneda y el número, o null si no se entiende. Formato argentino: punto de miles, coma decimal.
+function parsePriceLabel(label: string | null | undefined): { currency: "USD" | "ARS"; amount: number } | null {
+  if (!label) return null;
+  const isUsd = /usd|us\$|u\$s|d[óo]lar/i.test(label);
+  const match = label.match(/\d[\d.,]*/);
+  if (!match) return null;
+  let raw = match[0].replace(/[.,]+$/, "");
+  if (raw.includes(",")) raw = raw.replace(/\./g, "").replace(",", ".");
+  else if (/^\d{1,3}(\.\d{3})+$/.test(raw)) raw = raw.replace(/\./g, "");
+  const amount = Number(raw);
+  if (!Number.isFinite(amount) || amount <= 0) return null;
+  return { currency: isUsd ? "USD" : "ARS", amount };
+}
+
 // Pasa a dólares los productos que todavía tienen solo precio en pesos.
 // - { apply: false }: solo muestra la conversión propuesta (no cambia nada).
 // - { apply: true }: guarda el precio en USD de cada producto.
@@ -34,12 +49,24 @@ export async function POST(req: Request) {
       select: { id: true, title: true, priceArs: true, priceLabel: true },
     });
 
-    const items = products.map((p) => {
-      if (!p.priceArs || p.priceArs <= 0) {
-        return { id: p.id, title: p.title, priceArs: null as number | null, priceUsd: null as number | null };
+    type Item = { id: string; title: string; priceArs: number | null; priceUsd: number | null; fromLabel: string | null };
+
+    const items: Item[] = products.map((p) => {
+      // 1) Precio en pesos guardado como número.
+      if (p.priceArs && p.priceArs > 0) {
+        const usd = Math.max(1, Math.round(p.priceArs / quote.baseRate));
+        return { id: p.id, title: p.title, priceArs: p.priceArs, priceUsd: usd, fromLabel: null };
       }
-      const usd = Math.max(1, Math.round(p.priceArs / quote.baseRate));
-      return { id: p.id, title: p.title, priceArs: p.priceArs, priceUsd: usd as number | null };
+      // 2) Si no hay número, se lee el texto del precio ("USD 10" o "ARS 8.000").
+      const parsed = parsePriceLabel(p.priceLabel);
+      if (parsed?.currency === "USD") {
+        return { id: p.id, title: p.title, priceArs: null, priceUsd: Math.round(parsed.amount * 100) / 100, fromLabel: p.priceLabel };
+      }
+      if (parsed?.currency === "ARS") {
+        const usd = Math.max(1, Math.round(parsed.amount / quote.baseRate));
+        return { id: p.id, title: p.title, priceArs: parsed.amount, priceUsd: usd, fromLabel: p.priceLabel };
+      }
+      return { id: p.id, title: p.title, priceArs: null, priceUsd: null, fromLabel: p.priceLabel || null };
     });
 
     let updated = 0;
