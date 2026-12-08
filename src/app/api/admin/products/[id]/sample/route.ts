@@ -3,6 +3,7 @@ import { put } from "@vercel/blob";
 import { PDFDocument } from "pdf-lib";
 import { prisma } from "@/lib/prisma";
 import { requireAdminSession } from "@/lib/require-admin";
+import { autoSamplePages, describePages } from "@/lib/sample-pages";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -30,14 +31,16 @@ function parsePages(text: string, total: number): number[] | null {
 /**
  * Arma el PDF de muestra a partir del PDF completo del producto, copiando solo las páginas elegidas
  * (por ejemplo «1-8»), lo guarda en Vercel Blob y lo deja asignado como muestra del producto.
+ * Con { auto: true } las páginas las elige el sistema (ver lib/sample-pages.ts): portada, 2 siguientes y el resto repartidas.
  */
 export async function POST(req: Request, { params }: { params: { id: string } }) {
   const session = await requireAdminSession();
   if (!session) return NextResponse.json({ error: "No autorizado" }, { status: 403 });
 
   try {
-    const body = (await req.json().catch(() => ({}))) as { pages?: unknown };
+    const body = (await req.json().catch(() => ({}))) as { pages?: unknown; auto?: unknown };
     const pagesText = typeof body.pages === "string" ? body.pages : "";
+    const auto = body.auto === true;
 
     const product = await prisma.product.findUnique({ where: { id: params.id } });
     if (!product) return NextResponse.json({ error: "No encontrado" }, { status: 404 });
@@ -54,8 +57,8 @@ export async function POST(req: Request, { params }: { params: { id: string } })
 
     const original = await PDFDocument.load(source, { ignoreEncryption: true });
     const total = original.getPageCount();
-    const pages = parsePages(pagesText, total);
-    if (!pages) {
+    const pages = auto ? autoSamplePages(total) : parsePages(pagesText, total);
+    if (!pages || pages.length === 0) {
       return NextResponse.json({ error: `Escribe las páginas así: 1-8 o 1-5, 10 (el PDF tiene ${total} páginas).` }, { status: 400 });
     }
     if (pages.length > MAX_SAMPLE_PAGES) {
@@ -75,7 +78,7 @@ export async function POST(req: Request, { params }: { params: { id: string } })
     });
 
     await prisma.product.update({ where: { id: product.id }, data: { sampleUrl: blob.url } });
-    return NextResponse.json({ ok: true, url: blob.url, pages: pages.length, total });
+    return NextResponse.json({ ok: true, url: blob.url, pages: pages.length, total, which: describePages(pages) });
   } catch (error) {
     console.error("Error generando la muestra del producto:", error);
     return NextResponse.json({ error: "No se pudo armar la muestra. Revisa que el PDF completo no tenga contraseña." }, { status: 500 });
