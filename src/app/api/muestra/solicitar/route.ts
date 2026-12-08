@@ -4,6 +4,7 @@ import { validateEmail } from "@/lib/email-validation";
 import { TURNSTILE_FAIL_MESSAGE, verifyTurnstile } from "@/lib/turnstile";
 import { getSign } from "@/data/signs";
 import { guiaMuestraUrl } from "@/lib/guia-muestra";
+import { resolveSample } from "@/lib/sample-source";
 import { isResendConfigured, syncContactToResend } from "@/lib/resend-contacts";
 import {
   buildSampleEmail,
@@ -58,18 +59,11 @@ export async function POST(req: Request) {
     const product = slug ? await prisma.product.findFirst({ where: { slug, published: true } }) : null;
     if (!product) return NextResponse.json({ error: "No encontramos ese producto." }, { status: 404 });
 
-    // Un diseño usa su propia muestra o, si no tiene, la de su colección.
-    let sampleUrl = product.sampleUrl;
-    let landingSlug = product.slug;
-    let landingTitle = product.title;
-    if (product.parentId) {
-      const parent = await prisma.product.findFirst({ where: { id: product.parentId, published: true } });
-      if (parent) {
-        sampleUrl = sampleUrl || parent.sampleUrl;
-        landingSlug = parent.slug;
-        landingTitle = parent.title;
-      }
-    }
+    // Un diseño usa su propia muestra o, si no tiene, la de su colección o la de otro diseño de la misma colección.
+    const source = await resolveSample(product);
+    let sampleUrl = source.url;
+    const landingSlug = source.landingSlug;
+    let landingTitle = source.landingTitle;
     // Guía Astrológica 2027: el adelanto es el de cada signo (se carga en Admin › Adelantos de la guía).
     const isGuia = /gu[ií]a/i.test(product.title) && /2027/.test(product.title);
     if (isGuia) {
