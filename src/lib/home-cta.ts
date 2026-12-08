@@ -19,6 +19,7 @@ export const CTA_LABELS = {
   "newsletter-enviar": "Formularios de suscripción (botón de enviar)",
   "blog-producto": "Portada · invitación debajo de un artículo del blog",
   "siguiente-paso-guia": "Artículos · «Siguiente paso» → producto",
+  "ver-por-dentro": "Ficha de producto · «Ver cómo es por dentro» (abre la muestra gratis)",
 } as const;
 
 export type CtaName = keyof typeof CTA_LABELS;
