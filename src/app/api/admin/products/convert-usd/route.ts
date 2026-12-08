@@ -26,7 +26,8 @@ function parsePriceLabel(label: string | null | undefined): { currency: "USD" | 
 // - { apply: false }: solo muestra la conversión propuesta (no cambia nada).
 // - { apply: true }: guarda el precio en USD de cada producto.
 // Se usa el dólar blue de hoy SIN margen (el margen se aplica recién al cobrar en pesos) y se redondea
-// al dólar entero más cercano. Los productos que ya tienen precio en USD no se tocan.
+// al dólar entero más cercano. Los productos que ya tienen precio en USD no se tocan, ni tampoco las colecciones
+// (una colección no tiene precio propio: muestra el más bajo de sus diseños).
 export async function POST(req: Request) {
   const session = await requireAdminSession();
   if (!session) return NextResponse.json({ error: "No autorizado" }, { status: 403 });
@@ -44,7 +45,7 @@ export async function POST(req: Request) {
     }
 
     const products = await prisma.product.findMany({
-      where: { priceUsd: null },
+      where: { priceUsd: null, isCollection: false },
       orderBy: { createdAt: "asc" },
       select: { id: true, title: true, priceArs: true, priceLabel: true },
     });
