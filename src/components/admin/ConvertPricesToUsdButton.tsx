@@ -3,7 +3,7 @@
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 
-type Item = { id: string; title: string; priceArs: number | null; priceUsd: number | null };
+type Item = { id: string; title: string; priceArs: number | null; priceUsd: number | null; fromLabel?: string | null };
 type Result = { applied: boolean; updated: number; rate: number; items: Item[] };
 
 // Pasa a dólares, de una sola vez, los productos que todavía tienen solo precio en pesos.
@@ -80,10 +80,11 @@ export function ConvertPricesToUsdButton() {
                     <span className="text-gold-dim">
                       {i.priceUsd ? (
                         <>
-                          ARS {i.priceArs?.toLocaleString("es-AR")} → <strong className="text-gold">USD {i.priceUsd}</strong>
+                          {i.priceArs ? `ARS ${i.priceArs.toLocaleString("es-AR")}` : `Texto «${i.fromLabel}»`} →{" "}
+                          <strong className="text-gold">USD {i.priceUsd}</strong>
                         </>
                       ) : (
-                        "Sin precio en pesos: cárgalo a mano"
+                        i.fromLabel ? `No se entiende el texto «${i.fromLabel}»: cárgalo a mano` : "Sin precio: cárgalo a mano"
                       )}
                     </span>
                   </li>
