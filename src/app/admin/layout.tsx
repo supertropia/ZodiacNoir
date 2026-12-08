@@ -6,6 +6,7 @@ import { isAdminEmail } from "@/lib/admin";
 import { prisma } from "@/lib/prisma";
 import { FloatingTopButton } from "@/components/admin/FloatingTopButton";
 import { AdminNav } from "@/components/admin/AdminNav";
+import { DailySummaryModal } from "@/components/admin/DailySummaryModal";
 
 export default async function AdminLayout({ children }: { children: React.ReactNode }) {
   const session = await getServerSession(authOptions);
@@ -37,6 +38,7 @@ export default async function AdminLayout({ children }: { children: React.ReactN
       </div>
       <div className="mx-auto max-w-5xl px-5 py-10">{children}</div>
       <FloatingTopButton />
+      <DailySummaryModal />
     </div>
   );
 }
