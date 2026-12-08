@@ -247,6 +247,28 @@ function MediaColumn({
   return <MediaGallery key={`${cover ?? ""}|${videoUrl ?? ""}`} slides={slides} onFirstImageLoad={onCoverLoad} />;
 }
 
+/**
+ * La galería con el botón «Ver cómo es por dentro» justo debajo de las imágenes (violeta con letras turquesa).
+ * `sample` trae el producto o diseño del que se pide la muestra; sin él, no hay botón.
+ * `anchorId` es el ancla #muestra: solo debe existir una vez en la página.
+ */
+function MediaWithSample({
+  sample,
+  anchorId,
+  ...media
+}: Parameters<typeof MediaColumn>[0] & { sample?: { slug: string; title: string } | null; anchorId?: string }) {
+  return (
+    <div className="min-w-0">
+      <MediaColumn {...media} />
+      {sample && (
+        <div id={anchorId} className="scroll-mt-28">
+          <SampleRequestForm slug={sample.slug} title={sample.title} />
+        </div>
+      )}
+    </div>
+  );
+}
+
 // Precio corto de un diseño para su tarjeta de selección.
 function designPriceText(design: ProductViewModel): string {
   if (design.priceUsd && design.priceUsd > 0) return formatUsdAmount(design.priceUsd);
@@ -873,7 +895,7 @@ function SingleProduct({ product, titleAs = "h2", shareUrl, pageHref, onClose, o
       <TopLinks pageHref={pageHref} onClose={onClose} />
 
       <div className={`grid gap-8 sm:gap-10 lg:grid-cols-[1.25fr_1fr]`}>
-        <MediaColumn
+        <MediaWithSample
           tileSeed={product.slug}
           cover={heroSrc}
           alt={coverAlt}
@@ -881,6 +903,8 @@ function SingleProduct({ product, titleAs = "h2", shareUrl, pageHref, onClose, o
           videoUrl={product.videoUrl}
           videoTitle={product.title}
           onCoverLoad={onHeroLoad}
+          sample={product.hasSample ? { slug: product.slug, title: product.title } : null}
+          anchorId="muestra"
         />
 
         <div ref={detailRef} className="scroll-mt-36 sm:scroll-mt-24">
@@ -888,13 +912,7 @@ function SingleProduct({ product, titleAs = "h2", shareUrl, pageHref, onClose, o
 
           <BuyPanel product={product} variant="tight" />
 
-          {product.hasSample ? (
-            <div id="muestra" className="scroll-mt-28">
-              <SampleRequestForm slug={product.slug} title={product.title} />
-            </div>
-          ) : (
-            <GuiaAdelantoBlock slug={product.slug} signs={giftSigns ?? []} />
-          )}
+          {!product.hasSample && <GuiaAdelantoBlock slug={product.slug} signs={giftSigns ?? []} />}
 
           <DescriptionIntro description={product.description} parts={parts} />
           {product.contentHighlights.length > 0 && <ReceiveButton />}
@@ -970,13 +988,14 @@ function DesignCard({
       </div>
 
       <div className={`grid gap-8 sm:gap-10 lg:grid-cols-[1.25fr_1fr]`}>
-        <MediaColumn
+        <MediaWithSample
           tileSeed={collection.slug}
           cover={heroSrc}
           alt={coverAlt}
           gallery={design.galleryImages}
           videoUrl={design.videoUrl}
           videoTitle={`${collection.title} — ${name}`}
+          sample={buyProduct.hasSample ? { slug: design.slug, title: `${collection.title} — ${name}` } : null}
         />
 
         <div>
@@ -1097,7 +1116,7 @@ function CollectionProduct({
       <TopLinks pageHref={pageHref} onClose={onClose} />
 
       <div className={`grid gap-8 sm:gap-10 lg:grid-cols-[1.25fr_1fr]`}>
-        <MediaColumn
+        <MediaWithSample
           tileSeed={product.slug}
           cover={heroSrc}
           alt={coverAlt}
@@ -1105,6 +1124,8 @@ function CollectionProduct({
           videoUrl={shown.videoUrl}
           videoTitle={buyName ? `${product.title} — ${buyName}` : product.title}
           onCoverLoad={onCoverLoad}
+          sample={shown.hasSample ? { slug: buyDesign ? buyDesign.slug : product.slug, title: product.title } : null}
+          anchorId="muestra"
         />
 
         <div ref={detailRef} className="scroll-mt-36 sm:scroll-mt-24">
@@ -1140,11 +1161,6 @@ function CollectionProduct({
                 </div>
               )}
               <BuyPanel product={buyProduct} showReview={false} variant="tight" />
-              {buyProduct.hasSample && (
-                <div id="muestra" className="scroll-mt-28">
-                  <SampleRequestForm slug={buyDesign ? buyDesign.slug : product.slug} title={product.title} />
-                </div>
-              )}
             </div>
           )}
 
