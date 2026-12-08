@@ -69,16 +69,22 @@ export function buildSampleEmail(opts: { name?: string | null; productTitle: str
   const productUrl = productPageUrl(productSlug);
 
   const intro = `${greeting(name)}\n\nAquí tienes la muestra gratis de «${productTitle}», como la pediste. Es un adelanto para que veas cómo es el material por dentro, sin compromiso.`;
-  const outro = `Léela con calma. En Zodiac Noir miramos la astrología con un enfoque humanista y arquetípico, y la acompañamos con arteterapia: la idea es que te conozcas mejor y vivas con más claridad y plenitud.\n\nSi después de verla quieres el material completo, lo encuentras aquí:\n${productUrl}\n\nTambién te sumamos al boletín semanal de Zodiac Noir, con los tránsitos del cielo y cómo acompañarlos. Puedes darte de baja cuando quieras desde el enlace al final de este correo.\n\nUn abrazo,\nZodiac Noir`;
+  const outroA = `Léela con calma. En Zodiac Noir miramos la astrología con un enfoque humanista y arquetípico, y la acompañamos con arteterapia: la idea es que te conozcas mejor y vivas con más claridad y plenitud.\n\nSi después de verla quieres el material completo, lo encuentras en la tienda:`;
+  const outroB = `También te sumamos al boletín semanal de Zodiac Noir, con los tránsitos del cielo y cómo acompañarlos. Puedes darte de baja cuando quieras desde el enlace al final de este correo.\n\nUn abrazo,\nZodiac Noir`;
 
   const html = buildNewsletterHtml(
-    textToEmailHtml(intro) + buttonHtml(sampleUrl, "Abrir mi muestra (PDF)") + fallbackLinkHtml(sampleUrl) + textToEmailHtml(outro),
+    textToEmailHtml(intro) +
+      buttonHtml(sampleUrl, "Abrir mi muestra (PDF)") +
+      fallbackLinkHtml(sampleUrl) +
+      textToEmailHtml(outroA) +
+      buttonHtml(productUrl, "Ver el producto en la tienda") +
+      textToEmailHtml(outroB),
     token
   );
   return {
     subject: `Zodiac Noir | Tu muestra gratis de ${productTitle}`,
     html: arial(html),
-    text: textToPlain(`${intro}\n\n${sampleUrl}\n\n${outro}`, token),
+    text: textToPlain(`${intro}\n\n${sampleUrl}\n\n${outroA}\n${productUrl}\n\n${outroB}`, token),
     headers: headersFor(token),
   };
 }
