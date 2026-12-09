@@ -18,7 +18,7 @@ export default function SignsPage() {
       <p className="font-ui text-xs uppercase tracking-widest2 text-gold-dim">Guía</p>
       <h1 className="mt-3 font-display text-4xl text-gold-pale">Los doce signos</h1>
       <p className="mt-4 max-w-2xl font-body text-lg text-gold-pale/80">
-        Cada signo describe una forma de procesar la experiencia, no un destino fijo. Elegí uno
+        Cada signo describe una forma de procesar la experiencia, no un destino fijo. Elige uno
         para ver su elemento, modalidad y regente.
       </p>
 
