@@ -211,7 +211,7 @@ export default async function ArticlePage({ params }: { params: { slug: string }
               href="/membresia"
               className="focus-ring mt-2 inline-block rounded-full bg-gold px-5 py-2 font-ui text-xs font-medium uppercase tracking-wide text-noir-bg transition hover:bg-gold-bright"
             >
-              Sumate a la membresía
+              Súmate a la membresía
             </Link>
           )}
         </div>
@@ -324,7 +324,7 @@ export default async function ArticlePage({ params }: { params: { slug: string }
         >
           <p className="font-ui text-xs uppercase tracking-widest2 text-gold-dim">Membresía Zodiac Noir</p>
           <h2 id="article-membership-title" className="mt-2 font-display text-2xl text-gold-pale">
-            Leé el cielo completo
+            Lee el cielo completo
           </h2>
           <p className="mx-auto mt-3 max-w-lg font-body text-lg leading-relaxed text-gold-pale/85">
             Artículos premium, efemérides completas y Newsletter cada Viernes en tu correo todo en un mismo lugar.
@@ -348,7 +348,7 @@ export default async function ArticlePage({ params }: { params: { slug: string }
           )}
           {featuredProducts.length > 0 && (
             <div className="flex flex-col">
-              <h2 className="mb-6 min-h-[4rem] font-display text-2xl text-gold-pale">Completá tu lectura</h2>
+              <h2 className="mb-6 min-h-[4rem] font-display text-2xl text-gold-pale">Completa tu lectura</h2>
               <ProductsCarousel products={featuredProducts} />
             </div>
           )}
