@@ -55,8 +55,8 @@ export default async function BlogPage({
       <p className="font-ui text-xs uppercase tracking-widest2 text-gold-dim">Archivo</p>
       <h1 className="mt-3 font-display text-4xl text-gold-pale">Blog</h1>
       <p className="mt-4 max-w-2xl font-body text-lg text-gold-pale/80">
-        Cada texto está firmado y revisado por un especialista en ejercicio. Usá el buscador del
-        encabezado para encontrar un tema puntual.
+        Tránsitos semanales, lunaciones, eclipses y psicología astrológica, escritos desde una
+        mirada humanista. Usa el buscador del encabezado para encontrar un tema puntual.
       </p>
 
       <nav aria-label="Filtrar por categoría" className="mt-8 flex flex-wrap gap-2">
