@@ -14,7 +14,7 @@ import { isPageLive } from "@/lib/page-visibility";
 export async function generateMetadata() {
   return pageMetadata("membresia", {
     title: "Membresía",
-    description: "Súmate a Zodiac Noir Plus: artículos exclusivos y acceso a los tránsitos de la semana.",
+    description: "Súmate a Zodiac Noir Plus: artículos exclusivos y el calendario completo de efemérides.",
     alternates: { canonical: "/membresia" },
   });
 }
@@ -44,7 +44,7 @@ export default async function MembresiaPage() {
       <p className="font-ui text-xs uppercase tracking-widest2 text-gold-dim">Membresía</p>
       <h1 className="mt-2 font-display text-4xl text-gold-pale">Zodiac Noir Plus</h1>
       <p className="mt-4 max-w-2xl font-body text-lg text-gold-pale/85">
-        Lectura completa de los artículos premium y acceso exclusivo a los tránsitos de la semana.
+        Lectura completa de los artículos premium y el calendario completo de efemérides hasta diciembre de 2027.
         Puedes cancelar cuando quieras.
       </p>
 
