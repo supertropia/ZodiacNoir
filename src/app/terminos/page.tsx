@@ -12,9 +12,9 @@ export default function TerminosPage() {
 
       <div className="mt-8 space-y-6 leading-relaxed">
         <p>
-          Este es un modelo general de términos y condiciones para orientarte. No reemplaza el
-          asesoramiento de un abogado: revísalo con uno antes de publicarlo, especialmente si
-          vendes productos pagos, lecturas o membresías.
+          Al usar Zodiac Noir, suscribirte al boletín o comprar nuestros productos y lecturas,
+          aceptas los términos que se detallan a continuación. Si no estás de acuerdo con alguno,
+          te pedimos que no uses el sitio.
         </p>
 
         <section>
