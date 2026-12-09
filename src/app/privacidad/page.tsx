@@ -12,9 +12,9 @@ export default function PrivacidadPage() {
 
       <div className="mt-8 space-y-6 leading-relaxed">
         <p>
-          Este es un modelo general para orientarte y cumplir con los requisitos básicos de Google
-          AdSense y normativas de privacidad habituales (como GDPR/CCPA). Te recomendamos que un
-          abogado lo revise antes de publicarlo, sobre todo si tienes visitantes en la Unión Europea.
+          En Zodiac Noir cuidamos tus datos. Esta política explica qué información recopilamos
+          cuando visitas el sitio, te suscribes al boletín, compras un producto o pides una
+          lectura, para qué la usamos y qué derechos tienes sobre ella.
         </p>
 
         <section>
@@ -132,3 +132,31 @@ export default function PrivacidadPage() {
     </div>
   );
 }
+PASO 3 de 3
+ Hecho
+src/app/terminos/page.tsx
+Carpeta: src/app/terminos/ · Reemplazar el contenido completo
+
+Cambia el párrafo inicial que decía «Este es un modelo general… revísalo con un abogado antes de publicarlo».
+
+En GitHub: abre el archivo → lápiz (Edit) → Ctrl+A, borra todo → pega → Commit changes.
+
+Copiar código
+export const metadata = {
+  title: "Términos y condiciones",
+  alternates: { canonical: "/terminos" },
+};
+
+export default function TerminosPage() {
+  return (
+    <div className="mx-auto max-w-3xl px-5 py-16 font-body text-gold-pale/90">
+      <p className="font-ui text-xs uppercase tracking-widest2 text-gold-dim">Legal</p>
+      <h1 className="mt-2 font-display text-4xl text-gold-pale">Términos y condiciones</h1>
+      <p className="mt-3 font-ui text-xs text-gold-dim">Última actualización: 28 de noviembre de 2026.</p>
+
+      <div className="mt-8 space-y-6 leading-relaxed">
+        <p>
+          Al usar Zodiac Noir, suscribirte al boletín o comprar nuestros productos y lecturas,
+          aceptas los términos que se detallan a continuación. Si no estás de acuerdo con alguno,
+          te pedimos que no uses el sitio.
+        </p>
