@@ -782,7 +782,8 @@ export function LecturasShop({
               </label>
               <p className="mb-3 font-ui text-sm leading-relaxed text-gold-pale/80">
                 Siéntete libre de contarme qué te acerca a esta lectura. Mientras más sincera sea tu consulta, más a medida será tu lectura. Lo
-                que escribas aquí es confidencial: lo leo solo yo y lo uso únicamente para preparar tu lectura.
+                que escribas aquí es confidencial: lo uso únicamente para preparar tu lectura y nunca se publica. Para prepararla puedo apoyarme en herramientas de
+                inteligencia artificial, y cada lectura la reviso yo antes de enviártela.
               </p>
               <textarea
                 id="lec-about"
