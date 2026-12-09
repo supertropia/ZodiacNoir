@@ -25,7 +25,7 @@ export function ArticlePaywall({ isLoggedIn }: { isLoggedIn: boolean }) {
         <p className="font-ui text-xs uppercase tracking-wide text-gold-dim">Contenido exclusivo</p>
         <h3 className="mt-2 font-display text-2xl text-gold-pale">Este artículo es solo para miembros</h3>
         <p className="mt-3 font-body text-base text-gold-pale/80">
-          Sumate a Zodiac Noir Plus para leerlo completo, junto con el resto de los artículos exclusivos.
+          Súmate a Zodiac Noir Plus para leerlo completo, junto con el resto de los artículos exclusivos.
         </p>
         <div className="mt-6 flex flex-wrap justify-center gap-3">
           <Link
@@ -44,9 +44,9 @@ export function ArticlePaywall({ isLoggedIn }: { isLoggedIn: boolean }) {
         </div>
         {!isLoggedIn && (
           <p className="mt-4 font-ui text-xs text-gold-dim">
-            Si ya sos miembro,{" "}
+            Si ya eres miembro,{" "}
             <Link href="/ingresar" className="text-gold underline">
-              iniciá sesión con Google
+              inicia sesión con Google
             </Link>{" "}
             para desbloquear el artículo.
           </p>
@@ -62,18 +62,18 @@ export function ArticlePaywall({ isLoggedIn }: { isLoggedIn: boolean }) {
             <h3 className="font-display text-xl text-gold-pale">Cómo hacerte miembro</h3>
             <ol className="mt-4 space-y-3 font-ui text-sm text-gold-pale/85">
               <li>
-                <span className="text-gold">1.</span> Iniciá sesión con tu cuenta de Google (arriba a la derecha).
+                <span className="text-gold">1.</span> Inicia sesión con tu cuenta de Google (arriba a la derecha).
               </li>
               <li>
-                <span className="text-gold">2.</span> Entrá a{" "}
+                <span className="text-gold">2.</span> Entra a{" "}
                 <Link href="/membresia" className="text-gold underline">
                   Membresía
                 </Link>{" "}
-                y elegí el plan.
+                y elige el plan.
               </li>
               <li>
-                <span className="text-gold">3.</span> Pagá con Mercado Pago — es una suscripción mensual con
-                renovación automática, y podés cancelarla cuando quieras desde{" "}
+                <span className="text-gold">3.</span> Paga con Mercado Pago — es una suscripción mensual con
+                renovación automática, y puedes cancelarla cuando quieras desde{" "}
                 <Link href="/mi-cuenta" className="text-gold underline">
                   Mi cuenta
                 </Link>
