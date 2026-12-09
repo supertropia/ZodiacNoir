@@ -1,223 +1,157 @@
-export const metadata = {
-  title: "Términos y condiciones",
-  alternates: { canonical: "/terminos" },
-};
+"use client";
 
-export default function TerminosPage() {
+import { useEffect, useState } from "react";
+
+export function ShareButtons({
+  url,
+  title,
+  image,
+}: {
+  url: string;
+  title: string;
+  image?: string | null;
+}) {
+  const [copied, setCopied] = useState(false);
+  const [canNativeShare, setCanNativeShare] = useState(false);
+  const encodedUrl = encodeURIComponent(url);
+  const encodedTitle = encodeURIComponent(title);
+
+  // El menú de compartir del dispositivo solo existe en algunos navegadores (sobre todo en el celular).
+  // Desde ahí la persona puede elegir Instagram, TikTok, Truth Social o cualquier otra app instalada.
+  useEffect(() => {
+    setCanNativeShare(typeof navigator !== "undefined" && typeof navigator.share === "function");
+  }, []);
+
+  // Pinterest necesita una imagen para crear el pin. Se usa la portada del artículo, con dirección completa.
+  let pinterestMedia = "";
+  if (image) {
+    try {
+      pinterestMedia = `&media=${encodeURIComponent(new URL(image, url).toString())}`;
+    } catch {
+      pinterestMedia = "";
+    }
+  }
+
+  const links = [
+    {
+      name: "X",
+      href: `https://x.com/intent/tweet?text=${encodedTitle}&url=${encodedUrl}`,
+      external: true,
+      icon: (
+        <path d="M18.9 3H21l-6.4 7.3L22.2 21h-6.9l-5.4-6.6L3.7 21H1.5l6.8-7.8L1 3h7l4.9 6.1L18.9 3z" />
+      ),
+    },
+    {
+      name: "Facebook",
+      href: `https://www.facebook.com/sharer/sharer.php?u=${encodedUrl}`,
+      external: true,
+      icon: <path d="M13.5 21v-8h2.7l.4-3.1h-3.1V8c0-.9.25-1.5 1.55-1.5H17V3.7c-.3 0-1.28-.1-2.4-.1-2.4 0-4.1 1.45-4.1 4.1v2.2H8V13h2.5v8h3z" />,
+    },
+    {
+      name: "WhatsApp",
+      href: `https://wa.me/?text=${encodedTitle}%20${encodedUrl}`,
+      external: true,
+      icon: <path d="M20.5 3.5A11 11 0 003.9 17.6L2 22l4.5-1.8A11 11 0 1020.5 3.5zM12 20a8 8 0 01-4.1-1.1l-.3-.2-3 1.2 1-2.9-.2-.3A8 8 0 1112 20zm4.6-5.8c-.3-.1-1.6-.8-1.9-.9-.2-.1-.4-.1-.6.1-.2.3-.6.9-.8 1-.1.2-.3.2-.6.1-.3-.2-1.2-.5-2.3-1.5-.9-.8-1.4-1.8-1.6-2.1-.2-.3 0-.5.1-.6l.4-.5c.1-.2.2-.3.3-.5.1-.2 0-.4 0-.5L8.6 7.3c-.2-.4-.4-.4-.6-.4h-.5c-.2 0-.5.1-.7.3-.2.3-.9.9-.9 2.2s1 2.6 1.1 2.8c.1.2 2 3 4.7 4.2.7.3 1.2.5 1.6.6.7.2 1.3.2 1.8.1.6-.1 1.6-.7 1.9-1.3.2-.6.2-1.1.2-1.2-.1-.1-.3-.2-.6-.3z" />,
+    },
+    {
+      name: "Pinterest",
+      href: `https://pinterest.com/pin/create/button/?url=${encodedUrl}&description=${encodedTitle}${pinterestMedia}`,
+      external: true,
+      icon: <path d="M12 2a10 10 0 00-3.6 19.3c0-.8 0-1.8.2-2.6l1.4-6s-.4-.7-.4-1.8c0-1.7.9-2.9 2.1-2.9 1 0 1.5.7 1.5 1.6 0 1-.6 2.4-1 3.8-.2 1 .5 1.9 1.6 1.9 1.9 0 3.2-2.4 3.2-5.3 0-2.2-1.5-3.8-4.2-3.8-3 0-4.9 2.2-4.9 4.7 0 .8.3 1.4.7 1.9.2.2.2.3.1.5l-.3 1c0 .2-.2.3-.4.2-1.2-.5-1.8-1.9-1.8-3.4 0-2.5 2.1-5.6 6.4-5.6 3.4 0 5.7 2.5 5.7 5.1 0 3.5-1.9 6.1-4.7 6.1-.9 0-1.8-.5-2.1-1.1l-.6 2.3c-.2.9-.6 1.9-1 2.6A10 10 0 1012 2z" />,
+    },
+    {
+      name: "Telegram",
+      href: `https://t.me/share/url?url=${encodedUrl}&text=${encodedTitle}`,
+      external: true,
+      // Avión de papel dibujado con línea, a juego con el resto de los íconos del sitio
+      icon: (
+        <g fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
+          <path d="M21 3L3 10.5l6 2.5 2.5 6L21 3z" />
+          <path d="M9 13l5-4" />
+        </g>
+      ),
+    },
+    {
+      name: "correo",
+      // Abre el programa de correo de la persona (Gmail, Outlook, etc.) con el mensaje ya escrito
+      href: `mailto:?subject=${encodedTitle}&body=${encodedTitle}%0A%0A${encodedUrl}`,
+      external: false,
+      icon: (
+        <g fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
+          <rect x="3" y="5.5" width="18" height="13" rx="2" />
+          <path d="M3.5 7l8.5 6 8.5-6" />
+        </g>
+      ),
+    },
+  ];
+
+  const copyLink = async () => {
+    try {
+      await navigator.clipboard.writeText(url);
+      setCopied(true);
+      setTimeout(() => setCopied(false), 2000);
+    } catch {
+      setCopied(false);
+    }
+  };
+
+  const nativeShare = async () => {
+    try {
+      await navigator.share({ title, url });
+    } catch {
+      // La persona cerró el menú sin elegir nada: no hay nada que hacer.
+    }
+  };
+
+  const pillClass =
+    "focus-ring flex h-9 items-center gap-1.5 rounded-full border border-gold/40 px-3 font-ui text-xs text-gold transition hover:border-gold hover:bg-gold/10";
+
   return (
-    <div className="mx-auto max-w-3xl px-5 py-16 font-body text-gold-pale/90">
-      <p className="font-ui text-xs uppercase tracking-widest2 text-gold-dim">Legal</p>
-      <h1 className="mt-2 font-display text-4xl text-gold-pale">Términos y condiciones</h1>
-      <p className="mt-3 font-ui text-xs text-gold-dim">Última actualización: 28 de noviembre de 2026.</p>
+    <div className="flex flex-wrap items-center gap-2" role="group" aria-label="Compartir en redes sociales">
+      {links.map((l) => (
+        <a
+          key={l.name}
+          href={l.href}
+          {...(l.external ? { target: "_blank", rel: "noopener noreferrer" } : {})}
+          aria-label={`Compartir por ${l.name}`}
+          title={`Compartir por ${l.name}`}
+          className="focus-ring flex h-9 w-9 items-center justify-center rounded-full border border-gold/40 text-gold transition hover:border-gold hover:bg-gold/10"
+        >
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+            {l.icon}
+          </svg>
+        </a>
+      ))}
 
-      <div className="mt-8 space-y-6 leading-relaxed">
-        <p>
-          Al usar Zodiac Noir, suscribirte al boletín o comprar nuestros productos y lecturas,
-          aceptas los términos que se detallan a continuación. Si no estás de acuerdo con alguno,
-          te pedimos que no uses el sitio.
-        </p>
+      {canNativeShare && (
+        <button
+          type="button"
+          onClick={nativeShare}
+          title="Elige cualquier app instalada: Instagram, TikTok, Truth Social, Mensajes…"
+          className={pillClass}
+        >
+          <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+            <circle cx="18" cy="5" r="2.5" />
+            <circle cx="6" cy="12" r="2.5" />
+            <circle cx="18" cy="19" r="2.5" />
+            <path d="M8.2 10.8l7.6-4.4M8.2 13.2l7.6 4.4" />
+          </svg>
+          Compartir…
+        </button>
+      )}
 
-        <section>
-          <h2 className="font-display text-xl text-gold">1. Objeto</h2>
-          <p className="mt-2">
-            Zodiac Noir ("el sitio", "nosotros") ofrece contenido editorial sobre astrología,
-            tarot y psicología astrológica con fines de entretenimiento y autoconocimiento, así
-            como lecturas astrológicas personalizadas (carta natal y revolución solar), productos
-            digitales (PDFs) y membresías pagas de acceso a contenido exclusivo.
-          </p>
-        </section>
-
-        <section>
-          <h2 className="font-display text-xl text-gold">2. Naturaleza del contenido</h2>
-          <p className="mt-2">
-            El contenido publicado y las lecturas tienen fines de entretenimiento, autoconocimiento
-            y reflexión personal. La astrología que practicamos es un lenguaje simbólico: no
-            predice hechos ni garantiza resultados, y no constituye asesoramiento médico,
-            psicológico, legal ni financiero. Las decisiones importantes de tu vida deben tomarse
-            con el acompañamiento de profesionales calificados en cada materia.
-          </p>
-        </section>
-
-        <section>
-          <h2 className="font-display text-xl text-gold">3. Cuentas y acceso</h2>
-          <p className="mt-2">
-            Para acceder a ciertas funciones (comentarios, contenido exclusivo, carrito de compras)
-            puedes iniciar sesión con tu cuenta de Google o con tu correo electrónico: en ese caso
-            no usas contraseña, te enviamos un enlace de un solo uso que vence a los 15 minutos.
-            Eres responsable de mantener la confidencialidad de tu acceso y de usar un correo que
-            sea tuyo. Para comprar PDF en la tienda necesitas tener una cuenta. Para pedir una
-            lectura personalizada no es necesario tener una cuenta.
-          </p>
-          <p className="mt-2">
-            Para proteger el sitio de usos automáticos (robots), algunos formularios (ingreso,
-            códigos de descuento, muestras y regalos gratis) usan una verificación de Cloudflare
-            Turnstile, que puede analizar datos técnicos de tu visita para distinguir a una persona
-            de un programa automático.
-          </p>
-        </section>
-
-        <section>
-          <h2 className="font-display text-xl text-gold">4. Membresías y compras</h2>
-          <p className="mt-2">
-            Las membresías se cobran de forma recurrente (mensual o anual, según el plan elegido)
-            a través de nuestro proveedor de pagos (Lemon Squeezy). Puedes cancelar tu membresía en
-            cualquier momento desde el enlace de gestión que recibes por email; la cancelación
-            evita el próximo cobro pero no genera reembolsos proporcionales del período ya pagado,
-            salvo que se indique lo contrario en la página del plan.
-          </p>
-          <p className="mt-2">
-            <strong>Carrito de compras.</strong> Puedes agregar uno o varios PDF al carrito y elegir
-            allí el medio de pago (Mercado Pago o PayPal). Si agregas productos sin haber ingresado,
-            el carrito queda guardado en tu navegador; si ingresas, también se guarda en tu cuenta
-            para que lo encuentres desde otro dispositivo. Agregar un producto al carrito no lo
-            reserva ni congela su precio: el precio y las ofertas que valen son los vigentes en el
-            momento de pagar. Si ya compraste un PDF, no hace falta que lo pagues de nuevo: lo
-            encuentras en tu cuenta.
-          </p>
-          <p className="mt-2">
-            Los productos digitales (PDFs) se cobran como pago único y se entregan por descarga
-            inmediata o por email tras la confirmación del pago. Por tratarse de contenido digital
-            entregado de inmediato, las compras no son reembolsables salvo error nuestro o lo que
-            exija la ley aplicable en tu país.
-          </p>
-        </section>
-
-        <section>
-          <h2 className="font-display text-xl text-gold">5. Lecturas personalizadas</h2>
-          <p className="mt-2">
-            Las lecturas (carta natal arquetípica y revolución solar) son textos elaborados para
-            una persona en particular a partir de sus datos de nacimiento, y se entregan en formato
-            PDF por correo electrónico. Para pedirlas debes ser mayor de 18 años.
-          </p>
-          <ul className="mt-3 list-disc space-y-2 pl-5">
-            <li>
-              <strong>Tus datos.</strong> Eres responsable de que la fecha, la hora y el lugar de
-              nacimiento que cargas sean correctos: de ellos depende la precisión de la lectura. Si
-              no conoces la hora, la lectura se realiza sin Ascendente ni casas. Si notas un error
-              en tus datos antes de recibir la lectura, escríbenos desde Contacto y lo corregimos.
-            </li>
-            <li>
-              <strong>Precio y pago.</strong> Los precios se publican en dólares estadounidenses
-              (USD). El pago puede realizarse con Mercado Pago, en pesos argentinos: al continuar,
-              convertimos el precio al dólar blue del día con un pequeño margen por la variación
-              hasta la acreditación del pago. Ves el monto exacto en pesos antes de pagar y no
-              cambia después. También puede ofrecerse el pago con PayPal, que se cobra directamente
-              en dólares, sin conversión. Las comisiones del medio de pago que correspondan a tu
-              medio de pago son ajenas al sitio.
-            </li>
-
-            <li>
-              <strong>Plazo de entrega.</strong> La lectura se entrega en un plazo de 10 a 15 días hábiles
-              desde la confirmación del pago, por correo electrónico, al correo que indicaste. Revisa también la carpeta de
-              correo no deseado. Si por una causa ajena se produjera una demora, te avisaremos.
-            </li>
-            <li>
-              <strong>Cancelaciones y devoluciones.</strong> Por tratarse de un contenido
-              confeccionado a partir de tus datos, una vez entregada la lectura no corresponde la
-              devolución del pago, salvo error nuestro o lo que exija la ley aplicable. Si necesitas
-              cancelar el pedido antes de que te enviemos la lectura, si no la recibes dentro del
-              plazo o si hay un problema con ella, escríbenos desde Contacto: lo resolveremos o, si
-              no fuera posible, te devolveremos el pago.
-            </li>
-            <li>
-              <strong>Uso de la lectura.</strong> Es para tu uso personal. No está permitido
-              reproducirla, publicarla ni revenderla sin autorización.
-            </li>
-          </ul>
-        </section>
-
-        <section>
-          <h2 className="font-display text-xl text-gold">6. Propiedad intelectual</h2>
-          <p className="mt-2">
-            Los textos, ilustraciones, lecturas y PDFs publicados o entregados por el sitio son
-            propiedad de Zodiac Noir o de sus autores y se licencian para uso personal. No está
-            permitida su reproducción, reventa o distribución sin autorización previa.
-          </p>
-        </section>
-
-        <section>
-          <h2 className="font-display text-xl text-gold">7. Publicidad</h2>
-          <p className="mt-2">
-            El sitio puede mostrar anuncios de terceros (por ejemplo, Google AdSense) para
-            financiar el contenido gratuito. Estos anuncios pueden usar cookies propias y de
-            terceros; más detalle en nuestra{" "}
-            <a href="/privacidad" className="text-gold underline">Política de privacidad</a>.
-          </p>
-        </section>
-
-        <section>
-          <h2 className="font-display text-xl text-gold">8. Descuentos, ofertas y códigos</h2>
-          <ul className="mt-2 list-disc space-y-2 pl-6">
-            <li>
-              Cada descuento u oferta se publica con su fecha de inicio y de fin, por ejemplo «Válido del 27 de
-              noviembre al 30 de noviembre de 2026». Las fechas son de Argentina. Fuera de ese período se cobra el
-              precio de lista.
-            </li>
-            <li>
-              Algunas ofertas muestran una cuenta regresiva. Es una ayuda para que sepas cuánto falta: la fecha y la
-              hora de fin que rigen son las de Argentina y las que calcula nuestro sistema. Cuando la oferta termina, el
-              precio vuelve automáticamente al precio de lista, aunque el producto siga en tu carrito.
-            </li>
-            <li>
-              Podemos terminar o suspender una oferta antes de su fecha de fin, sin aviso previo. Esto no afecta a las
-              compras que ya se pagaron: el precio que ves en el momento de pagar es el que se cobra.
-            </li>
-            <li>
-              Los descuentos de campaña (Black Friday, Navidad y similares) valen únicamente para los PDF descargables
-              que se compran en esta tienda con Mercado Pago o PayPal. No valen para compras en Amazon (Kindle o libro
-              físico), que tienen sus propios precios y ofertas, ni para las membresías.
-            </li>
-            <li>
-              Si un producto ya tiene una oferta propia vigente, se aplica esa oferta y no se acumula con el descuento
-              general de la campaña. El precio que ves en la tienda y en el pago es siempre el que se cobra.
-            </li>
-            <li>
-              Los descuentos de campaña, el descuento de miembro y los códigos de descuento se suman entre sí, con un
-              tope total de 90 %. Los descuentos no se aplican a compras ya realizadas ni se pueden canjear por dinero.
-            </li>
-            <li>
-              Los códigos de descuento son de uso personal. Cada código puede tener fecha de inicio y de fin, un máximo
-              de usos totales y, si se indica, un solo uso por persona (identificada por su correo electrónico).
-              Mientras pagas, el uso del código queda reservado por unas horas; si el pago no se completa, ese uso se
-              libera.
-            </li>
-            <li>
-              Los códigos valen para los PDF descargables de la tienda y para las lecturas de Zodiac Noir, salvo que se
-              indique otra cosa en el momento en que se ofrecen.
-            </li>
-            <li>
-              Si detectamos un uso indebido de los códigos (por ejemplo, intentos automáticos o repetidos para
-              adivinarlos), podemos anular los códigos y las compras involucradas.
-            </li>
-          </ul>
-        </section>
-
-        <section>
-          <h2 className="font-display text-xl text-gold">9. Boletín</h2>
-          <p className="mt-2">
-            Puedes recibir nuestro boletín (lunaciones, eclipses y novedades) si lo pides: la casilla para recibirlo
-            siempre es opcional y viene sin marcar, y no hace falta para ingresar ni para comprar. Si pides una muestra o
-            un regalo gratis, también te sumamos al boletín, y te lo decimos en el mismo formulario. Puedes darte de baja
-            cuando quieras desde el enlace que aparece al final de cada correo.
-          </p>
-        </section>
-
-        <section>
-          <h2 className="font-display text-xl text-gold">10. Modificaciones</h2>
-          <p className="mt-2">
-            Podemos actualizar estos términos en cualquier momento; los cambios importantes se
-            anunciarán en el sitio o por email a las personas suscriptas.
-          </p>
-        </section>
-
-        <section>
-          <h2 className="font-display text-xl text-gold">11. Contacto</h2>
-          <p className="mt-2">
-            Para consultas sobre estos términos, escríbenos desde la página de{" "}
-            <a href="/contacto" className="text-gold underline">Contacto</a>.
-          </p>
-        </section>
-      </div>
+      <button
+        type="button"
+        onClick={copyLink}
+        title="Copiá el enlace para pegarlo en Instagram, TikTok, Truth Social o donde quieras"
+        className={pillClass}
+      >
+        <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true">
+          <rect x="9" y="9" width="12" height="12" rx="2" />
+          <path d="M5 15V5a2 2 0 012-2h10" />
+        </svg>
+        {copied ? "¡Copiado!" : "Copiar enlace"}
+      </button>
     </div>
   );
 }
