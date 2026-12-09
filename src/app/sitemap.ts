@@ -22,6 +22,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     { url: `${siteUrl}/signos`, changeFrequency: "monthly", priority: 0.7 },
     { url: `${siteUrl}/efemerides`, changeFrequency: "weekly", priority: 0.8 },
     { url: `${siteUrl}/tienda`, changeFrequency: "weekly", priority: 0.9 },
+    { url: `${siteUrl}/guia-2027`, changeFrequency: "weekly", priority: 0.8 },
     { url: `${siteUrl}/membresia`, changeFrequency: "monthly", priority: 0.6 },
     { url: `${siteUrl}/sobre-nosotros`, changeFrequency: "yearly", priority: 0.3 },
     { url: `${siteUrl}/contacto`, changeFrequency: "yearly", priority: 0.3 },
@@ -35,11 +36,13 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     priority: 0.7,
   }));
 
-  const articles = await prisma.article.findMany({
-    where: livePublicationFilter(),
-    select: { slug: true, updatedAt: true },
-    orderBy: { publishedAt: "desc" },
-  });
+  const articles = await safeQuery(() =>
+    prisma.article.findMany({
+      where: livePublicationFilter(),
+      select: { slug: true, updatedAt: true },
+      orderBy: { publishedAt: "desc" },
+    })
+  );
 
   const articlePages: MetadataRoute.Sitemap = articles.map((article) => ({
     url: `${siteUrl}/blog/${article.slug}`,
