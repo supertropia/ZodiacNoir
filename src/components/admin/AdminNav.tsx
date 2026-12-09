@@ -33,6 +33,7 @@ const GROUPS: Group[] = [
       { href: "/admin/novedad", label: "Novedad", icon: "📣", desc: "Un aviso destacado en la portada (por ejemplo, para anunciar un producto). Lo muestras u ocultas con un botón.", kw: "portada anuncio aviso" },
       { href: "/admin/siguiente-paso", label: "Siguiente paso", icon: "🧭", desc: "Elige qué producto se ofrece en el recuadro «Siguiente paso» que sale en los artículos y en los signos.", kw: "recomendar producto recuadro" },
       { href: "/admin/guia-muestra", label: "Adelantos de la guía", icon: "📖", desc: "Sube el adelanto gratuito de cada signo de la Guía Astrológica 2027.", kw: "guia 2027 muestra" },
+      { href: "/admin/correcciones", label: "Corregir textos", icon: "🧹", desc: "Busca y corrige de una vez erratas y preguntas repetidas en lecturas, productos y membresías. Primero ves los cambios y después los guardas.", kw: "erratas corregir texto errores ortografia repetidos" },
       { href: "/admin/importar", label: "Importar", icon: "📥", desc: "Crea muchos artículos o productos de una vez subiendo una carpeta con tus Word, imágenes y PDF.", kw: "subir carpeta zip word masivo" },
     ],
   },
