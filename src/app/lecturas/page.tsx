@@ -82,7 +82,7 @@ const FAQ: { q: string; a: string }[] = [
   },
   {
     q: "¿Por qué el precio está en dólares si pago en pesos?",
-    a: "Los precios de las lecturas se fijan en dólares para que se mantengan estables en el tiempo. Mercado Pago cobra en pesos argentinos, así que al continuar convertimos el precio al dólar blue del día más un pequeño margen por la variación hasta que el pago se acredita. Ves el monto exacto en pesos antes de pagar y no cambia después. Si prefieres pagar en dólares, también puedes hacerlo con PayPal cuando esté disponible.",
+    a: "Los precios de las lecturas se fijan en dólares para que se mantengan estables en el tiempo. Mercado Pago cobra en pesos argentinos, así que al continuar convertimos el precio al dólar blue del día más un pequeño margen por la variación hasta que el pago se acredita. Ves el monto exacto en pesos antes de pagar y no cambia después.",
   },
   {
     q: "¿Qué es una revolución solar?",
