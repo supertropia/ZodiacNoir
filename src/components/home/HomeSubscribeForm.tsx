@@ -3,6 +3,7 @@
 import { useState, type FormEvent } from "react";
 import { getAttribution } from "@/components/SiteTracker";
 import { trackCta } from "@/components/BuyClickTracker";
+import { TurnstileWidget, turnstileOn } from "@/components/TurnstileWidget";
 
 // Formulario de suscripción al newsletter para la portada (calendario y bloque "Súmate") y los artículos.
 // Usa la misma lista de suscriptores que el resto del sitio: hay una sola.
@@ -27,31 +28,57 @@ export function HomeSubscribeForm({
   const [sign, setSign] = useState("");
   const [state, setState] = useState<"idle" | "loading" | "success" | "error">("idle");
   const [message, setMessage] = useState("");
+  const [website, setWebsite] = useState(""); // campo trampa para robots (solo en el regalo del adelanto)
+  const [turnstileToken, setTurnstileToken] = useState("");
+  const [turnstileReset, setTurnstileReset] = useState(0);
 
   const withSign = Boolean(signs && signs.length > 0);
 
   const onSubmit = async (e: FormEvent) => {
     e.preventDefault();
+    if (state === "loading") return;
+    if (withSign && turnstileOn && !turnstileToken) {
+      setState("error");
+      setMessage("Un momento: estamos comprobando que eres una persona. Inténtalo de nuevo en unos segundos.");
+      return;
+    }
     setState("loading");
     trackCta("newsletter-enviar");
     try {
       const attr = getAttribution();
-      const res = await fetch("/api/newsletter/subscribe", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          name,
-          email,
-          utm: attr?.utm ?? "",
-          ref: attr?.ref ?? "",
-          ...(withSign ? { sign } : {}),
-        }),
-      });
-      const data = await res.json();
+      // Con el regalo del adelanto se usa el mismo envío que la ficha de la Guía: con verificación, con el pedido
+      // registrado en el panel (Seguimiento de interés) y con aviso honesto si el correo no pudo salir.
+      const res = withSign
+        ? await fetch("/api/muestra/solicitar", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({
+              name,
+              email,
+              slug: "",
+              sign,
+              website,
+              turnstileToken,
+              utm: attr?.utm ?? "",
+              ref: attr?.ref ?? "",
+              campaign: attr?.campaign ?? "",
+            }),
+          })
+        : await fetch("/api/newsletter/subscribe", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({
+              name,
+              email,
+              utm: attr?.utm ?? "",
+              ref: attr?.ref ?? "",
+            }),
+          });
+      const data = await res.json().catch(() => ({}));
       if (!res.ok) throw new Error(data.error || "No pude suscribirte.");
       setState("success");
       setMessage(
-        data.gift
+        withSign
           ? "Revisa tu bandeja de entrada, te he enviado el adelanto gratuito."
           : "Listo: ya estás en el newsletter. Revisa tu correo."
       );
@@ -60,6 +87,10 @@ export function HomeSubscribeForm({
     } catch (err) {
       setState("error");
       setMessage(err instanceof Error ? err.message : "Algo salió mal. Inténtalo de nuevo.");
+      if (withSign) {
+        setTurnstileToken("");
+        setTurnstileReset((n) => n + 1);
+      }
     }
   };
 
@@ -132,6 +163,18 @@ export function HomeSubscribeForm({
           {state === "loading" ? "Enviando…" : button}
         </button>
       </div>
+      {withSign && (
+        <>
+          {/* Campo trampa: las personas no lo ven; los robots sí lo completan. */}
+          <div aria-hidden="true" style={{ position: "absolute", left: "-9999px", width: 1, height: 1, overflow: "hidden" }}>
+            <label>
+              Sitio web
+              <input type="text" tabIndex={-1} autoComplete="off" value={website} onChange={(e) => setWebsite(e.target.value)} />
+            </label>
+          </div>
+          <TurnstileWidget onToken={setTurnstileToken} resetKey={turnstileReset} />
+        </>
+      )}
       {message && (
         <p role="status" className={`mt-3 font-ui text-sm ${state === "error" ? errClass : okClass}`}>
           {message}
