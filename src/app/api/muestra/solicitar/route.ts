@@ -3,6 +3,7 @@ import { prisma } from "@/lib/prisma";
 import { validateEmail } from "@/lib/email-validation";
 import { TURNSTILE_FAIL_MESSAGE, verifyTurnstile } from "@/lib/turnstile";
 import { getSign } from "@/data/signs";
+import { classifyTraffic, sanitizeCampaign } from "@/lib/traffic-sources";
 import { guiaMuestraUrl } from "@/lib/guia-muestra";
 import { resolveSample } from "@/lib/sample-source";
 import { isResendConfigured, syncContactToResend } from "@/lib/resend-contacts";
@@ -33,7 +34,17 @@ const MAX_PRODUCTS_PER_DAY = 5; // por correo
  */
 export async function POST(req: Request) {
   try {
-    const body = (await req.json().catch(() => ({}))) as { email?: unknown; name?: unknown; slug?: unknown; sign?: unknown; website?: unknown; turnstileToken?: unknown };
+    const body = (await req.json().catch(() => ({}))) as {
+      email?: unknown;
+      name?: unknown;
+      slug?: unknown;
+      sign?: unknown;
+      website?: unknown;
+      turnstileToken?: unknown;
+      utm?: unknown;
+      ref?: unknown;
+      campaign?: unknown;
+    };
 
     // Campo trampa para robots: las personas no lo ven ni lo completan.
     if (typeof body.website === "string" && body.website.trim() !== "") {
@@ -110,11 +121,26 @@ export async function POST(req: Request) {
       }
     }
 
+    // De dónde llegó la persona (el utm del enlace o el sitio de origen). Se guarda solo la primera vez.
+    const origin = classifyTraffic({
+      utmSource: typeof body.utm === "string" ? body.utm.slice(0, 40) : "",
+      referrerHost: typeof body.ref === "string" ? body.ref.slice(0, 120) : "",
+    });
+    const originCampaign = sanitizeCampaign(body.campaign);
+
     // Registro del pedido (queda aunque el envío falle, para poder reenviarla a mano).
     const record = await prisma.sampleRequest.upsert({
       where: { email_productId: { email, productId: product.id } },
-      update: { requestCount: { increment: 1 }, name, productTitle: landingTitle, productSlug: landingSlug },
+      update: {
+        requestCount: { increment: 1 },
+        name,
+        productTitle: landingTitle,
+        productSlug: landingSlug,
+        ...(existingRequest && !existingRequest.source ? { source: origin, campaign: originCampaign } : {}),
+      },
       create: {
+        source: origin,
+        campaign: originCampaign,
         email,
         name,
         productId: product.id,
