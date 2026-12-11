@@ -6,6 +6,7 @@ import { authOptions } from "@/lib/auth";
 import { prisma, safeQuery } from "@/lib/prisma";
 import { ProductGrid } from "@/components/store/ProductGrid";
 import { StoreViewTracker } from "@/components/store/StoreViewTracker";
+import { ScrollToHash } from "@/components/store/ScrollToHash";
 import { StoreNav } from "@/components/store/StoreNav";
 import type { ProductViewModel } from "@/lib/store-products";
 import { loadStoreCatalog } from "@/lib/store-catalog";
@@ -195,32 +196,25 @@ export default async function TiendaPage({
   const jsonLdString = serializeJsonLd(jsonLd);
 
   const page = (
-    <div className="mx-auto max-w-6xl px-5 py-12 sm:py-16">
+    <div className="mx-auto max-w-6xl px-5 py-8 sm:py-10">
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: jsonLdString }} />
       <StoreViewTracker kind="page" />
+      <ScrollToHash />
 
       {/* Banner automático del evento del calendario (Admin › Calendario de campañas) */}
       {event && <EventBanner event={event} />}
       {/* Banner con imagen (se cambia desde Admin › Campañas) */}
       {banner && <StoreBanner banner={banner} />}
 
-      {/* Presentación de la tienda */}
-      <header className="max-w-3xl">
-        <h1 className="font-display text-3xl leading-tight text-gold-pale sm:text-4xl">
+      {/* Presentación de la tienda: dos líneas, para que lo que se vende sea lo primero que se ve */}
+      <header>
+        <h1 className="font-display text-2xl leading-tight text-gold-pale sm:text-3xl">
           {sampleOnly ? "Productos con muestra gratis" : "Tienda de astrología"}
         </h1>
-        <p className="mt-3 font-body text-xl leading-relaxed text-gold-pale/90">
+        <p className="mt-1 font-ui text-sm leading-snug text-gold-pale/85 sm:text-base">
           {sampleOnly
             ? "Toca «Ver cómo es por dentro» en cada producto y mira cómo es antes de comprar."
-            : "E-books e imprimibles para entender el cielo y llevarlo a tu día a día. Pagas una vez y descargas al instante."}
-        </p>
-        <ul className="mt-4 flex flex-wrap gap-2.5 font-ui text-xs uppercase tracking-wide text-gold-pale">
-          <li className="rounded-full border border-gold/40 bg-gold/10 px-3.5 py-1.5">PDF · pago único · descarga inmediata</li>
-          <li className="rounded-full border border-gold/40 bg-gold/10 px-3.5 py-1.5">Libros en Kindle y papel (Amazon)</li>
-          <li className="rounded-full border border-gold/40 bg-gold/10 px-3.5 py-1.5">Disponible en todo el mundo</li>
-        </ul>
-        <p className="mt-4 font-ui text-sm leading-relaxed text-gold-dim">
-          Todos los precios están en dólares (USD). {FX_NOTE} Con PayPal se cobra directamente en dólares.
+            : "E-books e imprimibles en PDF · pago único · descarga inmediata · desde cualquier país."}
         </p>
       </header>
 
@@ -255,7 +249,7 @@ export default async function TiendaPage({
 
       {/* Navegación por categorías */}
       {tree.length > 0 && (
-        <div className="mt-10">
+        <div className="mt-6">
           <StoreNav tree={tree} totalCount={allProducts.length} sampleOnly={sampleOnly} sampleCount={sampleCount} />
         </div>
       )}
@@ -271,30 +265,8 @@ export default async function TiendaPage({
         </section>
       ) : (
         <>
-          {/* Franja de la muestra gratis */}
-          {!sampleOnly && sampleCount > 0 && (
-            <section
-              aria-labelledby="muestra-titulo"
-              className="mt-8 flex flex-wrap items-center justify-between gap-5 rounded-2xl border-2 border-dashed border-[#E5A93C] bg-noir-surface px-6 py-5"
-            >
-              <div className="max-w-3xl">
-                <h2 id="muestra-titulo" className="font-display text-xl text-gold-pale">
-                  Prueba antes de comprar
-                </h2>
-                <p className="mt-1 font-body text-lg leading-relaxed text-gold-pale/80">
-                  Los productos con la etiqueta «Muestra gratis» te dejan ver cómo son por dentro. Toca «Ver cómo es por dentro» en su ficha, déjame tu correo y te envío la muestra al instante.
-                </p>
-              </div>
-              <Link
-                href="/tienda?muestra=1"
-                className="focus-ring inline-flex min-h-[48px] items-center rounded-full border-2 border-gold-pale px-6 font-ui text-sm font-bold text-gold-pale transition hover:bg-gold-pale/10"
-              >
-                Ver productos con muestra gratis
-              </Link>
-            </section>
-          )}
           {sampleOnly && (
-            <p className="mt-8 font-ui text-sm text-gold-dim">
+            <p className="mt-6 font-ui text-sm text-gold-dim">
               <Link href="/tienda" className="focus-ring text-gold-pale underline decoration-gold decoration-2 underline-offset-4 hover:text-gold">
                 ← Ver toda la tienda
               </Link>
@@ -302,11 +274,16 @@ export default async function TiendaPage({
           )}
 
           {/* Una sección por categoría */}
-          {sections.filter(({ items }) => !sampleOnly || items.length > 0).map(({ category, items }) => {
+          {sections.filter(({ items }) => !sampleOnly || items.length > 0).map(({ category, items }, index) => {
             return (
-              <section key={category.id} aria-labelledby={`seccion-${category.slug}`} className="mt-16">
+              <section
+                key={category.id}
+                id={`seccion-${category.slug}`}
+                aria-labelledby={`titulo-${category.slug}`}
+                className={`scroll-mt-28 ${index === 0 ? "mt-8" : "mt-16"}`}
+              >
                 <div className="flex flex-wrap items-end justify-between gap-2">
-                  <h2 id={`seccion-${category.slug}`} className="font-display text-2xl text-gold-pale">
+                  <h2 id={`titulo-${category.slug}`} className="font-display text-2xl text-gold-pale">
                     {category.name}
                   </h2>
                   <Link
@@ -336,8 +313,12 @@ export default async function TiendaPage({
         </>
       )}
 
+      <p className="mt-10 font-ui text-xs leading-relaxed text-gold-dim">
+        Todos los precios están en dólares (USD). {FX_NOTE} Con PayPal se cobra directamente en dólares.
+      </p>
+
       {/* Cómo funciona */}
-      <section aria-labelledby="como-funciona-titulo" className="mt-16">
+      <section aria-labelledby="como-funciona-titulo" className="mt-10">
         <h2 id="como-funciona-titulo" className="font-display text-2xl text-gold-pale">
           Cómo funciona
         </h2>
