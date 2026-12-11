@@ -52,7 +52,7 @@ export function HomeSubscribeForm({
       setState("success");
       setMessage(
         data.gift
-          ? "Listo: ya estás en el newsletter. Revisa tu correo, ahí te envié tu adelanto."
+          ? "Revisa tu bandeja de entrada, te he enviado el adelanto gratuito."
           : "Listo: ya estás en el newsletter. Revisa tu correo."
       );
       setName("");
@@ -90,7 +90,7 @@ export function HomeSubscribeForm({
         placeholder="tu nombre"
         className={`focus-ring mb-3 w-full min-w-0 rounded-full px-5 py-3.5 font-ui text-[15px] ${inputClass}`}
       />
-      <div className="flex flex-col gap-3 sm:flex-row">
+      <div className={`flex flex-col gap-3 ${withSign ? "" : "sm:flex-row"}`}>
         {withSign && (
           <>
             <label htmlFor={`${id}-signo`} className="sr-only">
@@ -101,7 +101,7 @@ export function HomeSubscribeForm({
               required
               value={sign}
               onChange={(e) => setSign(e.target.value)}
-              className={`focus-ring min-w-0 rounded-full px-5 py-3.5 font-ui text-[15px] ${inputClass}`}
+              className={`focus-ring w-full min-w-0 rounded-full px-5 py-3.5 font-ui text-[15px] ${inputClass}`}
             >
               <option value="">Tu signo</option>
               {signs!.map((s) => (
@@ -122,12 +122,12 @@ export function HomeSubscribeForm({
           value={email}
           onChange={(e) => setEmail(e.target.value)}
           placeholder={placeholder}
-          className={`focus-ring min-w-0 flex-1 rounded-full px-5 py-3.5 font-ui text-[15px] ${inputClass}`}
+          className={`focus-ring w-full min-w-0 flex-1 rounded-full px-5 py-3.5 font-ui text-[15px] ${inputClass}`}
         />
         <button
           type="submit"
           disabled={state === "loading"}
-          className={`focus-ring shrink-0 rounded-full px-6 py-3.5 font-ui text-sm font-bold uppercase tracking-[0.08em] transition disabled:opacity-60 ${buttonClass}`}
+          className={`focus-ring shrink-0 rounded-full px-6 py-3.5 font-ui text-sm font-bold uppercase tracking-[0.08em] transition disabled:opacity-60 ${withSign ? "w-full" : ""} ${buttonClass}`}
         >
           {state === "loading" ? "Enviando…" : button}
         </button>
