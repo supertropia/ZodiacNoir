@@ -2,6 +2,7 @@
 
 import { useState, type FormEvent } from "react";
 import { trackCta } from "@/components/BuyClickTracker";
+import { getAttribution } from "@/components/SiteTracker";
 import { TurnstileWidget, turnstileOn } from "@/components/TurnstileWidget";
 
 // «Quiero ver un adelanto gratis»: la persona deja su nombre, elige su signo y escribe su correo.
@@ -35,7 +36,17 @@ export function GuiaAdelanto({ slug, signs }: { slug: string; signs: { slug: str
       const res = await fetch("/api/muestra/solicitar", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ name, email, slug, sign, website, turnstileToken }),
+        body: JSON.stringify({
+          name,
+          email,
+          slug,
+          sign,
+          website,
+          turnstileToken,
+          utm: getAttribution()?.utm ?? "",
+          ref: getAttribution()?.ref ?? "",
+          campaign: getAttribution()?.campaign ?? "",
+        }),
       });
       const data = await res.json().catch(() => ({}));
       if (!res.ok) throw new Error(data.error || "No pudimos enviar el adelanto. Inténtalo de nuevo.");
