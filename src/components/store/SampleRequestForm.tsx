@@ -4,6 +4,7 @@ import { useEffect, useRef, useState, type FormEvent } from "react";
 import { createPortal } from "react-dom";
 import { TurnstileWidget, turnstileOn } from "@/components/TurnstileWidget";
 import { BTN_PEEK } from "@/lib/ui-buttons";
+import { getAttribution } from "@/components/SiteTracker";
 
 /**
  * Muestra gratis de un producto: botón «Ver cómo es por dentro».
@@ -166,7 +167,16 @@ function SampleGate({ slug, title, onClose }: { slug: string; title: string; onC
       const res = await fetch("/api/muestra/solicitar", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ name, email, slug, website, turnstileToken }),
+        body: JSON.stringify({
+          name,
+          email,
+          slug,
+          website,
+          turnstileToken,
+          utm: getAttribution()?.utm ?? "",
+          ref: getAttribution()?.ref ?? "",
+          campaign: getAttribution()?.campaign ?? "",
+        }),
       });
       const data = await res.json().catch(() => ({}));
       if (!res.ok) throw new Error(data.error || "No pude enviar la muestra. Inténtalo de nuevo.");
