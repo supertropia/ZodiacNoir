@@ -197,14 +197,22 @@ export function DailySummaryModal() {
             {error && <p className="mt-4 font-ui text-sm text-red-300">{error}</p>}
 
             <div className="mt-6 flex flex-wrap items-center justify-between gap-3">
-              <button
-                type="button"
-                onClick={refreshNow}
-                disabled={busy}
-                className="focus-ring rounded-full border border-gold/40 px-4 py-2 font-ui text-xs uppercase tracking-wide text-gold-pale/80 transition hover:border-gold disabled:opacity-60"
-              >
-                {busy ? "Calculando…" : "Calcular ahora"}
-              </button>
+              <div className="flex flex-wrap gap-2">
+                <button
+                  type="button"
+                  onClick={refreshNow}
+                  disabled={busy}
+                  className="focus-ring rounded-full border border-gold/40 px-4 py-2 font-ui text-xs uppercase tracking-wide text-gold-pale/80 transition hover:border-gold disabled:opacity-60"
+                >
+                  {busy ? "Calculando…" : "Calcular ahora"}
+                </button>
+                <a
+                  href="/admin/historial"
+                  className="focus-ring rounded-full border border-gold bg-gold/10 px-4 py-2 font-ui text-xs font-semibold uppercase tracking-wide text-gold-pale transition hover:bg-gold/20"
+                >
+                  Ver historial
+                </a>
+              </div>
               <div className="flex gap-3">
                 <button
                   type="button"
