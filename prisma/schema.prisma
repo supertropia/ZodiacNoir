@@ -797,6 +797,10 @@ model SampleRequest {
   followUpSentAt  DateTime?
   // Motivo por el que NO se envió el seguimiento: "baja" (se dio de baja del newsletter), "compro" o "vencido".
   followUpSkipped String?
+  // De dónde llegó la persona cuando pidió la muestra ("youtube", "instagram", "directo"…) y el nombre de campaña del enlace.
+  // Vacío en los pedidos anteriores a este registro.
+  source          String    @default("")
+  campaign        String    @default("")
 
   @@unique([email, productId])
   @@index([createdAt])
