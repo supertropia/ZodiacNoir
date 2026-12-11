@@ -38,6 +38,8 @@ export function MediaGallery({ slides, onFirstImageLoad }: { slides: GallerySlid
   const count = slides.length;
   const current = Math.min(index, Math.max(count - 1, 0));
   const slide = slides[current];
+  // La portada sirve de imagen de fondo del video antes de reproducirlo (así no se ve un recuadro negro).
+  const posterSrc = slides[0] && slides[0].type !== "video" ? slides[0].src : undefined;
 
   const go = useCallback((step: number) => setIndex((i) => (count === 0 ? 0 : (i + step + count) % count)), [count]);
 
@@ -104,7 +106,7 @@ export function MediaGallery({ slides, onFirstImageLoad }: { slides: GallerySlid
             </button>
           ) : (
             <div className="p-3 sm:p-5">
-              <ProductVideo key={slide.src} src={slide.src} title={slide.title} />
+              <ProductVideo key={slide.src} src={slide.src} title={slide.title} poster={posterSrc} />
             </div>
           )}
           {count > 1 && (
@@ -142,9 +144,10 @@ export function MediaGallery({ slides, onFirstImageLoad }: { slides: GallerySlid
                 ) : s.type === "image" ? (
                   <img src={s.src} alt="" loading="lazy" className="h-full w-full object-cover" />
                 ) : (
-                  <span className="flex h-full w-full flex-col items-center justify-center gap-0.5 bg-gold-pale font-ui text-[10px] font-bold uppercase text-noir-bg">
-                    <span aria-hidden="true" className="text-lg leading-none">▶</span>
-                    Video
+                  <span className="relative flex h-full w-full flex-col items-center justify-center gap-0.5 bg-[#1B2A4A] font-ui text-[10px] font-bold uppercase text-white">
+                    {posterSrc && <img src={posterSrc} alt="" loading="lazy" className="absolute inset-0 h-full w-full object-cover opacity-45" />}
+                    <span aria-hidden="true" className="relative flex h-7 w-7 items-center justify-center rounded-full bg-[#E5A93C] text-xs text-[#1B2A4A]">▶</span>
+                    <span className="relative">Video</span>
                   </span>
                 )}
               </button>
