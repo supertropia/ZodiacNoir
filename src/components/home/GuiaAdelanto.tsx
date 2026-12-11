@@ -62,10 +62,11 @@ export function GuiaAdelanto({ slug, signs }: { slug: string; signs: { slug: str
   if (state === "done") {
     return (
       <div role="status" className="mt-2 max-w-[520px] rounded-2xl border border-[#E5A93C]/60 bg-white/10 px-5 py-4">
-        <p className="font-display text-xl text-white">Listo{name.trim() ? `, ${name.trim()}` : ""}, te enviamos tu adelanto</p>
+        <p className="font-display text-xl text-white">Listo{name.trim() ? `, ${name.trim()}` : ""}</p>
         <p className="mt-1 font-ui text-sm leading-relaxed text-[#D3D8E6]">
-          Revisa tu correo (<span className="break-all font-bold text-[#F3DDB0]">{email}</span>). Si no lo ves en unos minutos, mira
-          también la carpeta de promociones o de spam.
+          Revisa tu bandeja de entrada, te he enviado el adelanto gratuito a{" "}
+          <span className="break-all font-bold text-[#F3DDB0]">{email}</span>. Si no lo ves en unos minutos, mira también la carpeta de
+          promociones o de spam.
         </p>
       </div>
     );
