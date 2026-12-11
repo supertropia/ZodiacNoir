@@ -28,14 +28,15 @@ export function isValidCode(value: unknown): value is string {
 
 /**
  * Solo se aceptan páginas propias del sitio: empiezan con una sola "/", sin "//", sin "\\", sin parámetros,
- * y no pueden ser el panel ni la API. Así el acortador nunca puede mandar a una persona a otro sitio.
+ * y no pueden ser el panel ni la API. Puede terminar en un #ancla simple (por ejemplo /tienda#seccion-imprimibles)
+ * para llevar directo a una parte de la página. Así el acortador nunca puede mandar a una persona a otro sitio.
  */
 export function isSafeInternalPath(value: unknown): value is string {
   if (typeof value !== "string") return false;
   if (value.length === 0 || value.length > 200) return false;
-  if (!/^\/[a-zA-Z0-9\-_./%]*$/.test(value)) return false;
+  if (!/^\/[a-zA-Z0-9\-_./%]*(#[a-z0-9-]{1,60})?$/.test(value)) return false;
   if (value.startsWith("//") || value.includes("..")) return false;
-  if (/^\/(admin|api|ingresar|_next)(\/|$)/.test(value)) return false;
+  if (/^\/(admin|api|ingresar|_next)(\/|#|$)/.test(value)) return false;
   return true;
 }
 
