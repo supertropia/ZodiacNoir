@@ -103,15 +103,18 @@ export function sanitizeCampaign(value: unknown): string {
 /** Parámetros de seguimiento que se conservan cuando una dirección redirige a otra. */
 export const TRACKING_PARAMS = ["utm_source", "utm_medium", "utm_campaign"] as const;
 
-/** Arma el link con seguimiento: dirección + utm_source + utm_medium (+ utm_campaign). */
+/** Arma el link con seguimiento: dirección + utm_source + utm_medium (+ utm_campaign). Si la dirección trae un #ancla, se conserva al final. */
 export function buildTrackedUrl(origin: string, path: string, sourceKey: string, campaign = ""): string {
   const base = origin.replace(/\/+$/, "");
-  const cleanPath = path.startsWith("/") ? path : `/${path}`;
+  const withSlash = path.startsWith("/") ? path : `/${path}`;
+  const hashAt = withSlash.indexOf("#");
+  const cleanPath = hashAt === -1 ? withSlash : withSlash.slice(0, hashAt);
+  const hash = hashAt === -1 ? "" : withSlash.slice(hashAt);
   const source = TRAFFIC_SOURCES.find((s) => s.key === sourceKey && s.shareable);
-  if (!source) return `${base}${cleanPath}`;
+  if (!source) return `${base}${cleanPath}${hash}`;
   const params = new URLSearchParams({ utm_source: source.utm, utm_medium: source.medium });
   const name = sanitizeCampaign(campaign);
   if (name) params.set("utm_campaign", name);
   const joiner = cleanPath.includes("?") ? "&" : "?";
-  return `${base}${cleanPath}${joiner}${params.toString()}`;
+  return `${base}${cleanPath}${joiner}${params.toString()}${hash}`;
 }
