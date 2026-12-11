@@ -13,6 +13,7 @@ export const HOME_TEXTS = {
   heroCtaPrimary: "Ver la Guía Astrológica 2027",
   heroCtaPrimaryNoGuide: "Ver la tienda",
   heroCtaSecondary: "Recibir el newsletter gratis",
+  heroNewsletterLink: "¿Qué es el newsletter?",
 
   formatPhysicalTitle: "Libro físico",
   formatPhysicalText: "Disponible en Amazon.",
