@@ -5,6 +5,7 @@ import { signs } from "@/data/signs";
 import { getPageState } from "@/lib/page-visibility";
 import { formatArDateTime, type PageKey } from "@/lib/page-visibility-shared";
 import { TrackedLinkMenu } from "@/components/admin/TrackedLinkMenu";
+import { loadCategoryRows } from "@/lib/store-categories";
 
 export const metadata = { title: "Enlaces para compartir · Panel" };
 export const dynamic = "force-dynamic";
@@ -54,11 +55,12 @@ function Row({ item, badge }: { item: Item; badge?: { text: string; className: s
 }
 
 export default async function AdminEnlacesPage() {
-  const [lecturas, comunidad, cursos, carrito, articles] = await Promise.all([
+  const [lecturas, comunidad, cursos, carrito, categoryRows, articles] = await Promise.all([
     getPageState("lecturas"),
     getPageState("comunidad"),
     getPageState("cursos"),
     getPageState("carrito"),
+    loadCategoryRows(),
     safeQuery(() =>
       prisma.article.findMany({
         where: livePublicationFilter(),
@@ -69,6 +71,15 @@ export default async function AdminEnlacesPage() {
     ),
   ]);
   const states = { lecturas, comunidad, cursos, carrito };
+
+  // Secciones de la tienda: cada categoría principal tiene su propio enlace, que abre la tienda ya ubicada en esa parte.
+  const storeSections: Item[] = categoryRows
+    .filter((c) => c.parentId === null && c.visible)
+    .map((c) => ({
+      path: `/tienda#seccion-${c.slug}`,
+      label: `Tienda · sección ${c.name}`,
+      note: `Abre la tienda directo en la parte de «${c.name}», con la página ya ubicada ahí.`,
+    }));
 
   function badgeFor(item: Item): { text: string; className: string } | undefined {
     if (!item.pageKey) return undefined;
@@ -113,6 +124,23 @@ export default async function AdminEnlacesPage() {
           ))}
         </ul>
       </section>
+
+      {storeSections.length > 0 && (
+        <section aria-labelledby="enlaces-tienda" className="space-y-3">
+          <h2 id="enlaces-tienda" className="font-display text-2xl text-gold-pale">
+            Secciones de la tienda
+          </h2>
+          <p className="max-w-3xl font-ui text-sm text-gold-pale/75">
+            Usa estos enlaces para mostrar solo una parte de la tienda: por ejemplo, el de Imprimibles lleva a quien lo toca
+            directo a los imprimibles y calendarios, sin pasar por el resto.
+          </p>
+          <ul className="space-y-3">
+            {storeSections.map((item) => (
+              <Row key={item.path} item={item} />
+            ))}
+          </ul>
+        </section>
+      )}
 
       <section aria-labelledby="enlaces-signos" className="space-y-3">
         <h2 id="enlaces-signos" className="font-display text-2xl text-gold-pale">
