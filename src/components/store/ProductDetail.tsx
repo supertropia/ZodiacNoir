@@ -9,6 +9,7 @@ import { FormattedText } from "@/components/store/FormattedText";
 import { htmlToPlain, looksLikeHtml } from "@/lib/html-text";
 import { StoreViewTracker } from "@/components/store/StoreViewTracker";
 import { DescriptionCards } from "@/components/store/DescriptionCards";
+import { CollapsibleOnMobile } from "@/components/store/CollapsibleOnMobile";
 import { RelatedProducts } from "@/components/store/RelatedProducts";
 import { MediaGallery, type GallerySlide } from "@/components/store/MediaGallery";
 import { tileIndexFor } from "@/components/store/CoverTile";
@@ -183,10 +184,20 @@ function useDescriptionParts(description: string) {
 
 function DescriptionIntro({ description, parts }: { description: string; parts: ReturnType<typeof splitDescription> }) {
   if (parts.cards.length === 0) {
-    return <RichDescription text={description} className="mt-5 font-body leading-relaxed text-gold-pale/85" />;
+    return (
+      <div className="mt-5">
+        <CollapsibleOnMobile maxRem={13} moreLabel="Ver toda la descripción" lessLabel="Ver menos">
+          <RichDescription text={description} className="font-body leading-relaxed text-gold-pale/85" />
+        </CollapsibleOnMobile>
+      </div>
+    );
   }
   return (
-    <p className="mt-5 whitespace-pre-line font-body text-lg leading-relaxed text-gold-pale/85">{parts.intro}</p>
+    <div className="mt-5">
+      <CollapsibleOnMobile maxRem={11} moreLabel="Seguir leyendo" lessLabel="Ver menos">
+        <p className="whitespace-pre-line font-body text-lg leading-relaxed text-gold-pale/85">{parts.intro}</p>
+      </CollapsibleOnMobile>
+    </div>
   );
 }
 
@@ -247,24 +258,23 @@ function MediaColumn({
   return <MediaGallery key={`${cover ?? ""}|${videoUrl ?? ""}`} slides={slides} onFirstImageLoad={onCoverLoad} />;
 }
 
-/**
- * La galería con el botón «Ver cómo es por dentro» justo debajo de las imágenes (violeta con letras turquesa).
- * `sample` trae el producto o diseño del que se pide la muestra; sin él, no hay botón.
- * `anchorId` es el ancla #muestra: solo debe existir una vez en la página.
- */
-function MediaWithSample({
-  sample,
-  anchorId,
-  ...media
-}: Parameters<typeof MediaColumn>[0] & { sample?: { slug: string; title: string } | null; anchorId?: string }) {
+/** La galería de la ficha (el formulario de muestra gratis va en la columna de compra, debajo del precio). */
+function MediaWithSample(media: Parameters<typeof MediaColumn>[0]) {
   return (
     <div className="min-w-0">
       <MediaColumn {...media} />
-      {sample && (
-        <div id={anchorId} className="scroll-mt-28">
-          <SampleRequestForm slug={sample.slug} title={sample.title} />
-        </div>
-      )}
+    </div>
+  );
+}
+
+/**
+ * Formulario de muestra gratis a la vista (nombre, correo y verificación), debajo del precio.
+ * `anchorId` es el ancla #muestra: solo debe existir una vez en la página.
+ */
+function SampleBlock({ slug, title, anchorId }: { slug: string; title: string; anchorId?: string }) {
+  return (
+    <div id={anchorId} className="scroll-mt-28">
+      <SampleRequestForm key={slug} slug={slug} title={title} />
     </div>
   );
 }
@@ -665,10 +675,12 @@ function ContentSections({ product, Heading }: { product: ProductViewModel; Head
         <section className={SECTION_CLASS}>
           <SectionTag className={SECTION_TITLE_CLASS}>Para quién es esto</SectionTag>
           <div className="rounded-xl border border-gold/25 bg-gold/5 p-5 sm:p-7">
-            <FormattedText
-              text={product.audienceText}
-              className="font-body text-lg leading-relaxed text-gold-pale/90 sm:text-xl"
-            />
+            <CollapsibleOnMobile maxRem={12} moreLabel="Seguir leyendo">
+              <FormattedText
+                text={product.audienceText}
+                className="font-body text-lg leading-relaxed text-gold-pale/90 sm:text-xl"
+              />
+            </CollapsibleOnMobile>
           </div>
         </section>
       )}
@@ -676,6 +688,7 @@ function ContentSections({ product, Heading }: { product: ProductViewModel; Head
       {product.contentHighlights.length > 0 && (
         <section id={RECEIVE_ID} className={`${SECTION_CLASS} scroll-mt-24`}>
           <SectionTag className={SECTION_TITLE_CLASS}>Qué vas a recibir</SectionTag>
+          <CollapsibleOnMobile maxRem={30} moreLabel={`Ver los ${product.contentHighlights.length} puntos`}>
           <ul role="list" className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
             {product.contentHighlights.map((h, i) => (
               <li
@@ -690,6 +703,7 @@ function ContentSections({ product, Heading }: { product: ProductViewModel; Head
               </li>
             ))}
           </ul>
+          </CollapsibleOnMobile>
         </section>
       )}
 
@@ -903,8 +917,6 @@ function SingleProduct({ product, titleAs = "h2", shareUrl, pageHref, onClose, o
           videoUrl={product.videoUrl}
           videoTitle={product.title}
           onCoverLoad={onHeroLoad}
-          sample={product.hasSample ? { slug: product.slug, title: product.title } : null}
-          anchorId="muestra"
         />
 
         <div ref={detailRef} className="scroll-mt-36 sm:scroll-mt-24">
@@ -912,7 +924,11 @@ function SingleProduct({ product, titleAs = "h2", shareUrl, pageHref, onClose, o
 
           <BuyPanel product={product} variant="tight" />
 
-          {!product.hasSample && <GuiaAdelantoBlock slug={product.slug} signs={giftSigns ?? []} />}
+          {product.hasSample ? (
+            <SampleBlock slug={product.slug} title={product.title} anchorId="muestra" />
+          ) : (
+            <GuiaAdelantoBlock slug={product.slug} signs={giftSigns ?? []} />
+          )}
 
           <DescriptionIntro description={product.description} parts={parts} />
           {product.contentHighlights.length > 0 && <ReceiveButton />}
@@ -995,13 +1011,14 @@ function DesignCard({
           gallery={design.galleryImages}
           videoUrl={design.videoUrl}
           videoTitle={`${collection.title} — ${name}`}
-          sample={buyProduct.hasSample ? { slug: design.slug, title: `${collection.title} — ${name}` } : null}
         />
 
         <div>
           <CardTitle className="font-display text-2xl leading-tight text-gold-pale">{name}</CardTitle>
 
           <BuyPanel product={buyProduct} showReview={false} variant="tight" />
+
+          {buyProduct.hasSample && <SampleBlock slug={design.slug} title={`${collection.title} — ${name}`} />}
 
           {particularity && (
             <div className="mt-4 rounded-xl border border-gold/20 bg-gold/5 p-4">
@@ -1124,8 +1141,6 @@ function CollectionProduct({
           videoUrl={shown.videoUrl}
           videoTitle={buyName ? `${product.title} — ${buyName}` : product.title}
           onCoverLoad={onCoverLoad}
-          sample={shown.hasSample ? { slug: buyDesign ? buyDesign.slug : product.slug, title: product.title } : null}
-          anchorId="muestra"
         />
 
         <div ref={detailRef} className="scroll-mt-36 sm:scroll-mt-24">
@@ -1162,6 +1177,14 @@ function CollectionProduct({
               )}
               <BuyPanel product={buyProduct} showReview={false} variant="tight" />
             </div>
+          )}
+
+          {shown.hasSample && (
+            <SampleBlock
+              slug={buyDesign ? buyDesign.slug : product.slug}
+              title={product.title}
+              anchorId="muestra"
+            />
           )}
 
           <DescriptionIntro description={product.description} parts={parts} />
