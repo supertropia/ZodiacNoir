@@ -67,7 +67,13 @@ export async function POST(req: Request) {
     const email = check.email;
 
     const slug = typeof body.slug === "string" ? body.slug.slice(0, 200) : "";
-    const product = slug ? await prisma.product.findFirst({ where: { slug, published: true } }) : null;
+    let product = slug ? await prisma.product.findFirst({ where: { slug, published: true } }) : null;
+    // Los formularios de la portada y de los artículos no conocen el producto: piden el adelanto de un signo (sin slug)
+    // y aquí se busca la Guía Astrológica 2027 publicada.
+    if (!product && !slug && typeof body.sign === "string" && body.sign.trim()) {
+      const candidates = await prisma.product.findMany({ where: { published: true, title: { contains: "2027" } } });
+      product = candidates.find((candidate) => /gu[ií]a/i.test(candidate.title)) ?? null;
+    }
     if (!product) return NextResponse.json({ error: "No encontramos ese producto." }, { status: 404 });
 
     // Un diseño usa su propia muestra o, si no tiene, la de su colección o la de otro diseño de la misma colección.
