@@ -11,10 +11,13 @@ import { viewDayKey, viewDayKeyDaysAgo } from "@/lib/views";
  * Claves en SiteSetting:
  * - "daily-summary": los últimos días resumidos (JSON, del más viejo al más nuevo).
  * - "daily-summary-seen": el último día que ya viste (AAAA-MM-DD). Lo nuevo es lo posterior a ese día.
+ * - "daily-summary-hist:AAAA-MM": el HISTORIAL. Cada día resumido también se guarda aquí, en una fila por mes, y
+ *   no se borra. La ventanita sigue leyendo solo los últimos días; el historial se lee en /admin/historial.
  */
 
 export const SUMMARY_KEY = "daily-summary";
 export const SEEN_KEY = "daily-summary-seen";
+export const HISTORY_PREFIX = "daily-summary-hist:";
 const KEEP_DAYS = 14;
 const CATCH_UP_DAYS = 7;
 
@@ -178,6 +181,48 @@ export async function readSummaries(): Promise<DaySummary[]> {
   }
 }
 
+function parseDays(value: string | null | undefined): DaySummary[] {
+  if (!value) return [];
+  try {
+    const parsed = JSON.parse(value) as unknown;
+    return Array.isArray(parsed) ? (parsed as DaySummary[]) : [];
+  } catch {
+    return [];
+  }
+}
+
+/** Guarda los resúmenes en el historial (una fila por mes). Si un día ya estaba, se reemplaza; nunca se borra nada. */
+export async function archiveSummaries(summaries: DaySummary[]): Promise<void> {
+  const byMonth = new Map<string, DaySummary[]>();
+  for (const summary of summaries) {
+    const month = summary.day.slice(0, 7);
+    byMonth.set(month, [...(byMonth.get(month) ?? []), summary]);
+  }
+  for (const [month, list] of Array.from(byMonth.entries())) {
+    const key = `${HISTORY_PREFIX}${month}`;
+    const row = await safeQuery(() => prisma.siteSetting.findUnique({ where: { key } }));
+    const merged = new Map<string, DaySummary>();
+    for (const day of parseDays(row?.value)) merged.set(day.day, day);
+    for (const day of list) merged.set(day.day, day);
+    const value = JSON.stringify(Array.from(merged.values()).sort((a, b) => a.day.localeCompare(b.day)));
+    await prisma.siteSetting.upsert({ where: { key }, update: { value }, create: { key, value } });
+  }
+}
+
+/** El historial guardado (los últimos `months` meses), del día más nuevo al más viejo. */
+export async function readHistory(months = 12): Promise<DaySummary[]> {
+  const rows = await safeQuery(() =>
+    prisma.siteSetting.findMany({
+      where: { key: { startsWith: HISTORY_PREFIX } },
+      orderBy: { key: "desc" },
+      take: months,
+    })
+  );
+  return rows
+    .flatMap((row) => parseDays(row.value))
+    .sort((a, b) => b.day.localeCompare(a.day));
+}
+
 export async function readSeenDay(): Promise<string> {
   try {
     const row = await safeQuery(() => prisma.siteSetting.findUnique({ where: { key: SEEN_KEY } }));
@@ -216,6 +261,12 @@ export async function refreshDailySummaries(now: Date = new Date()): Promise<{ a
   if (added.length > 0) {
     const value = JSON.stringify(kept);
     await prisma.siteSetting.upsert({ where: { key: SUMMARY_KEY }, update: { value }, create: { key: SUMMARY_KEY, value } });
+  }
+  // El historial guarda todos los días resumidos (también los 14 que ya estaban, la primera vez). Si falla, la ventanita sigue andando.
+  try {
+    await archiveSummaries(kept);
+  } catch (error) {
+    console.error("No se pudo guardar el historial de novedades:", error);
   }
   return { added, total: kept.length };
 }
