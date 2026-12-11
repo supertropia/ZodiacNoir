@@ -9,6 +9,43 @@ import type { ProductViewModel } from "@/lib/store-products";
 // Bloques de la portada. No tienen lógica propia: reciben los datos ya preparados desde src/app/page.tsx.
 // Las tarjetas oscuras y las de color usan colores fijos de la paleta (se ven igual en modo claro y oscuro).
 
+// Texto de la tarjeta «Qué es» del newsletter (portada).
+const NEWSLETTER_RECIBES = [
+  {
+    title: "El cielo de la semana",
+    text: "Los tránsitos y aspectos importantes, explicados en lenguaje sencillo, con sugerencias concretas para atravesarlos.",
+  },
+  {
+    title: "El mundo en el espejo",
+    text: "Tres hechos importantes de esa misma semana, verificados y con las fuentes enlazadas. Se leen astrológicamente, sin tomar partido, para dar sentido a lo que se ve en las noticias.",
+  },
+  {
+    title: "Un ritual de arteterapia de 20 minutos",
+    text: "Una práctica para hacer sola, con papel y lápiz, en el journal.",
+  },
+  {
+    title: "Lo que viene",
+    text: "Los próximos eventos astrológicos, qué significan y cómo aprovecharlos, con una pregunta para escribir.",
+  },
+  { title: "Recursos y novedades", text: "Artículos, videos y los productos de Zodiac Noir, sin presión." },
+  { title: "Una puerta abierta", text: "Se puede responder al correo y llega a una persona real." },
+];
+
+const NEWSLETTER_POR_QUE = [
+  {
+    title: "Entiende lo que está viviendo",
+    text: "Mucha gente siente que la semana «pesa» sin saber por qué. El newsletter le pone nombre y le da una forma de atravesarlo.",
+  },
+  {
+    title: "Se lleva una práctica, no solo información",
+    text: "Cada edición deja algo para hacer (el ritual) y algo para escribir (las preguntas del journal). Eso lo distingue de un horóscopo que se lee y se olvida.",
+  },
+  {
+    title: "Encuentra sentido a las noticias sin ruido",
+    text: "Los hechos del mundo se leen con calma y sin bando. Eso es poco común.",
+  },
+];
+
 export type HomeProduct = {
   slug: string;
   title: string;
@@ -139,6 +176,13 @@ export function HomeHero({ starSlug }: { starSlug: string | null }) {
               {HOME_TEXTS.heroCtaSecondary}
             </a>
           </div>
+          <a
+            href="#que-es-el-newsletter"
+            data-cta="hero-que-es-newsletter"
+            className="focus-ring font-ui text-sm text-white underline decoration-white/50 underline-offset-4 transition hover:decoration-white"
+          >
+            {HOME_TEXTS.heroNewsletterLink}
+          </a>
         </div>
       </div>
     </section>
@@ -479,8 +523,9 @@ export function HomeJoin({
         </h2>
       </div>
 
-      <div className="flex flex-wrap gap-6">
-        <div className="flex flex-[1_1_420px] flex-col gap-4 rounded-[32px] border border-noir-line bg-noir-surface p-8 sm:p-10">
+      {/* Primero lo gratuito: el formulario del newsletter y, al lado, qué es. La membresía va debajo. */}
+      <div className="grid grid-cols-1 items-start gap-6 lg:grid-cols-2">
+        <div className="flex flex-col gap-4 rounded-[32px] border-2 border-[#E5A93C]/60 bg-noir-surface p-8 shadow-[0_18px_40px_-24px_rgba(27,42,74,0.45)] sm:p-10">
           <div>
             <span className="inline-block rounded-full bg-[#F3DDB0] px-3 py-1 font-ui text-[11px] font-bold uppercase tracking-[0.12em] text-[#6B4300]">
               {gift ? HOME_TEXTS.giftChip : HOME_TEXTS.newsletterChip}
@@ -503,7 +548,42 @@ export function HomeJoin({
           <span className="font-ui text-[13px] text-gold-dim">{HOME_TEXTS.newsletterNote}</span>
         </div>
 
-        <div className="flex flex-[1_1_420px] flex-col gap-4 rounded-[32px] bg-[#1B2A4A] p-8 text-white sm:p-10">
+        <aside
+          id="que-es-el-newsletter"
+          aria-labelledby="que-es-el-newsletter-titulo"
+          className="scroll-mt-24 rounded-[32px] border border-noir-line bg-noir-surface p-8 sm:p-10"
+        >
+          <h3 id="que-es-el-newsletter-titulo" className="font-display text-[26px] leading-[1.15] text-gold-pale">
+            Qué es
+          </h3>
+          <p className="mt-3 font-body text-[15px] leading-relaxed text-gold-dim">
+            Zodiac Noir hace astrología humanista, arquetípica y junguiana, con arteterapia. No es horóscopo ni oráculo. Usa el cielo
+            como un lenguaje simbólico para entenderse mejor, no para predecir. El lema de la marca es «El cielo como espejo». El
+            newsletter es la forma de tener ese enfoque una vez por semana, con tiempo para leerlo con calma.
+          </p>
+
+          <h4 className="mt-6 font-ui text-xs font-bold uppercase tracking-[0.14em] text-gold">Qué recibe la persona cada viernes</h4>
+          <ul className="mt-3 flex flex-col gap-2.5">
+            {NEWSLETTER_RECIBES.map((it) => (
+              <li key={it.title} className="font-body text-[15px] leading-relaxed text-gold-dim">
+                <span className="font-bold text-gold-pale">{it.title}.</span> {it.text}
+              </li>
+            ))}
+          </ul>
+
+          <h4 className="mt-6 font-ui text-xs font-bold uppercase tracking-[0.14em] text-gold">Por qué alguien querría suscribirse</h4>
+          <ul className="mt-3 flex flex-col gap-2.5">
+            {NEWSLETTER_POR_QUE.map((it) => (
+              <li key={it.title} className="font-body text-[15px] leading-relaxed text-gold-dim">
+                <span className="font-bold text-gold-pale">{it.title}.</span> {it.text}
+              </li>
+            ))}
+          </ul>
+        </aside>
+      </div>
+
+      <div className="mt-6 flex flex-col gap-4 rounded-[32px] bg-[#1B2A4A] p-8 text-white sm:p-10 md:flex-row md:items-center md:justify-between md:gap-10">
+        <div className="flex max-w-[640px] flex-col gap-3">
           <div>
             <span className="inline-block rounded-full bg-[#D9694A] px-3 py-1 font-ui text-[11px] font-bold uppercase tracking-[0.12em] text-[#101A33]">
               {HOME_TEXTS.memberChip}
@@ -521,15 +601,15 @@ export function HomeJoin({
               </li>
             ))}
           </ul>
-          <div className="mt-auto flex flex-wrap items-center gap-[18px] pt-1.5">
-            <Link
-              href="/membresia"
-              className="focus-ring inline-block rounded-full bg-[#D9694A] px-[30px] py-[15px] font-ui text-sm font-bold uppercase tracking-[0.08em] text-[#101A33] transition hover:bg-[#E8805F]"
-            >
-              {HOME_TEXTS.memberCta}
-            </Link>
-            {planPrice && <span className="font-ui text-xl font-bold text-white">{planPrice}</span>}
-          </div>
+        </div>
+        <div className="flex flex-wrap items-center gap-[18px]">
+          <Link
+            href="/membresia"
+            className="focus-ring inline-block rounded-full bg-[#D9694A] px-[30px] py-[15px] font-ui text-sm font-bold uppercase tracking-[0.08em] text-[#101A33] transition hover:bg-[#E8805F]"
+          >
+            {HOME_TEXTS.memberCta}
+          </Link>
+          {planPrice && <span className="font-ui text-xl font-bold text-white">{planPrice}</span>}
         </div>
       </div>
     </section>
